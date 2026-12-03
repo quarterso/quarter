@@ -1,0 +1,58 @@
+# Quarter plugin
+
+Finance tools for AI coders. Version 0.1.0, pre-release. Everything here reads; nothing moves money. Nothing leaves your machine.
+
+| Inside | What it is | Status |
+|---|---|---|
+| **Quarter Files** (MCP server `quarter-files`) | Read, check and clean bank and payment export files: OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon. Each record cites its source line. | Works. Build the binary first: `cargo build --release -p quarter-files`. |
+| **Cent** (skills) | Six skills that teach an AI coder to handle money correctly. | Works. Plain markdown, each skill citing its sources. |
+| **Quarter Data MCP** | Public US bank, enforcement, Treasury and stablecoin data, each answer with its source. | Coming. Not in this plugin yet. |
+
+## Cent skills
+
+| Skill | Teaches |
+|---|---|
+| `money-in-minor-units` | Integer minor units, currency exponents, exact parsing, rounding, splitting |
+| `business-days-and-arrivals` | Fed holidays and observed dates, business days, dates against instants, payout arrival windows |
+| `stripe-webhooks-idempotent` | Signature checks on the raw body, deduplicating events, ordering, retries, idempotency keys |
+| `stripe-app-sync` | Subscription status to access, fulfilment from webhooks, nightly reconciliation |
+| `double-entry-ledger` | Balanced, append-only entries, reversals, a schema sketch, mapping payment movements |
+| `reconcile-payouts` | Payout to transactions, payout to bank deposit, deposit to books, an honest answer per payout |
+
+Each skill names its sources and what it does not cover.
+
+## Use it in Claude Code
+
+```sh
+cargo build --release -p quarter-files
+claude --plugin-dir plugins/quarter
+```
+
+The plugin asks for two settings:
+
+| Setting | What to give |
+|---|---|
+| `files_root` | The one folder Quarter Files may read. Nothing outside it is opened. |
+| `files_bin` | The `quarter-files` binary (default `quarter-files` on PATH) |
+
+Check it with `claude plugin validate plugins/quarter`, then run `/mcp` in a session to see the server.
+
+## Use it in other clients
+
+**Cent everywhere.** `python3 export_cent.py` writes Cursor rules (`exports/cursor/.cursor/rules/*.mdc`), an
+`exports/AGENTS.md` for clients that read one, and `exports/prompt-pack.md` to paste into any chat.
+`--check` fails when the copies drift from the skills.
+
+**Quarter Files in any MCP client.** The server runs over stdio:
+
+```json
+{"mcpServers": {"quarter-files": {"command": "quarter-files", "args": ["mcp", "--root", "/path/to/exports"]}}}
+```
+
+That is the shape Cursor (`.cursor/mcp.json`) and Claude Desktop use. VS Code (`.vscode/mcp.json`) names the key
+`servers` and needs `"type": "stdio"` on the server.
+
+## Names
+
+Quarter has three named products. **Dime** is monitoring. **Nickel** is reconciliation. **Cent** is these skills.
+Dime and Nickel are not in this repository yet. Everything else has a plain name.

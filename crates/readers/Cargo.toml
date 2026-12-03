@@ -1,0 +1,27 @@
+[package]
+name = "readers"
+description = "Quarter's file readers: bank, processor, marketplace and books exports read into one record shape, each row citing its line."
+readme = "README.md"
+keywords = ["finance", "csv", "ofx", "bai2", "reconciliation"]
+categories = ["finance", "parser-implementations"]
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hex.workspace = true
+# Processor reports write times in the zone the report was run in.
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+# camt.053 is XML; roxmltree is read only and refuses DTDs by default.
+roxmltree = "0.21"
+schema = { path = "../schema", version = "0.1.0" }
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[lints]
+workspace = true

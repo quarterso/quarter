@@ -1,0 +1,7 @@
+Account,Operating Checking
+Statement period,11/01/2026 to 11/30/2026
+
+Posting Date,Transaction Description,Withdrawals,Deposits,Running Balance
+11/09/2026,ACH KEYSTREL ROBOTICS,,"22,500.00","40,000.00"
+11/06/2026,PAYROLL GUSTO,"8,250.00",,"17,500.00"
+11/02/2026,WIRE FEE,15.00,,"25,750.00"

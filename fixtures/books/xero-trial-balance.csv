@@ -1,0 +1,19 @@
+Trial Balance
+Thimblequartz Ltd
+As at 31 October 2026
+
+Account,Debit,Credit
+Revenue
+Sales (200),,"282,570.00"
+Customer Refunds (210),250.00,
+Expense
+Stripe Fees (404),"1,761.42",
+Hosting (485),"11,328.00",
+Rent (469),"54,000.00",
+Asset
+Business Bank Account (090),"195,960.58",
+Savings Account (091),"20,000.00",
+Stripe Holding Account (092),,250.00
+Liability
+Accounts Payable (800),,480.00
+Total,"283,300.00","283,300.00"

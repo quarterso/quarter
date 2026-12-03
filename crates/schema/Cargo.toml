@@ -1,0 +1,26 @@
+[package]
+name = "schema"
+description = "Quarter's record schema: one canonical, hashed shape for financial records, with its JSON Schema."
+readme = "README.md"
+keywords = ["finance", "json-schema", "canonical-json", "sha256", "masking"]
+categories = ["finance", "data-structures", "encoding"]
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+jsonschema = { version = "0.60", default-features = false }
+
+[lints]
+workspace = true

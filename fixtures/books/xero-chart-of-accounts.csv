@@ -1,0 +1,12 @@
+*Code,*Name,*Type,*Tax Code,Description,Dashboard,Expense Claims,Enable Payments,Balance
+090,Business Bank Account,Bank,Tax Exempt (0%),,No,No,No,
+091,Savings Account,Bank,Tax Exempt (0%),,No,No,No,
+092,Stripe Holding Account,Current Asset,Tax Exempt (0%),,No,No,No,
+610,Accounts Receivable,Current Asset,Tax Exempt (0%),,No,No,No,
+800,Accounts Payable,Current Liability,Tax Exempt (0%),,No,No,No,
+200,Sales,Revenue,Tax Exempt (0%),,No,No,No,
+210,Customer Refunds,Revenue,Tax Exempt (0%),,No,No,No,
+404,Stripe Fees,Expense,Tax Exempt (0%),,No,No,No,
+485,Hosting,Expense,Tax Exempt (0%),,No,No,No,
+469,Rent,Expense,Tax Exempt (0%),,No,No,No,
+970,Owner Funds,Equity,Tax Exempt (0%),,No,No,No,

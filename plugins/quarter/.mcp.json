@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "quarter-files": {
+      "command": "${user_config.files_bin}",
+      "args": [
+        "mcp",
+        "--root",
+        "${user_config.files_root}"
+      ]
+    }
+  }
+}

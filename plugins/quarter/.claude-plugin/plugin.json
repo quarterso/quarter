@@ -1,0 +1,31 @@
+{
+  "name": "quarter",
+  "displayName": "Quarter",
+  "version": "0.1.0",
+  "description": "Finance tools for AI coders. Quarter Files: read, check and clean bank and payment export files, each record citing its source line. Cent: skills for handling money correctly (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only. The Quarter Data MCP is coming.",
+  "author": {
+    "name": "Quarter"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "finance",
+    "stripe",
+    "bank-files",
+    "reconciliation",
+    "mcp"
+  ],
+  "userConfig": {
+    "files_root": {
+      "type": "directory",
+      "title": "Files folder",
+      "description": "The one folder whose files Quarter Files may read. Nothing outside it is read.",
+      "required": true
+    },
+    "files_bin": {
+      "type": "string",
+      "title": "Quarter Files command",
+      "description": "The quarter-files binary, a name on PATH or a full path.",
+      "default": "quarter-files"
+    }
+  }
+}

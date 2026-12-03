@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/quarter-files", "crates/readers", "crates/receipt", "crates/schema"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+rust-version = "1.100.0"
+license = "Apache-2.0"
+repository = "https://github.com/quarterso/quarter"
+# Nothing here can be uploaded by accident. The owner turns this off to publish.
+publish = false
+
+[workspace.dependencies]
+clap = { version = "4.6", features = ["derive"] }
+hex = "0.4"
+rand = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# These ask for a doc section on every public fn.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"

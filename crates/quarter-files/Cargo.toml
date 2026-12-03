@@ -1,0 +1,24 @@
+[package]
+name = "quarter-files"
+description = "Check and read finance export files on your own machine, and serve them to an AI assistant over MCP. Reads only; no network."
+readme = "README.md"
+keywords = ["finance", "mcp", "csv", "ofx", "reconciliation"]
+categories = ["finance", "command-line-utilities"]
+edition.workspace = true
+version.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+hex.workspace = true
+readers = { path = "../readers", version = "0.1.0" }
+schema = { path = "../schema", version = "0.1.0" }
+serde_json.workspace = true
+sha2.workspace = true
+time.workspace = true
+
+[lints]
+workspace = true

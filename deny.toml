@@ -1,0 +1,25 @@
+# Run with: cargo deny check
+[advisories]
+# Every advisory is an error, unmaintained and yanked crates included. An ignore names the advisory and the reason.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+# Only licenses in use, so a dependency under any other is a decision, not a default.
+[licenses]
+# Zlib and MIT-0: foldhash and borrow-or-share, dev-only crates pulled in by jsonschema.
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Zlib", "MIT-0"]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# An older major that a dependency still builds on; it goes when that dependency moves up.
+skip = [
+    { crate = "syn@2", reason = "curve25519-dalek-derive and strum_macros build on syn 2" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

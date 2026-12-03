@@ -1,0 +1,478 @@
+Thimblequartz Inc.
+Journal
+November 2025 - October 2026
+
+,Date,Transaction Type,Num,Name,Memo/Description,Account,Debit,Credit
+,11/01/2025,Invoice,1001,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,000.00",
+,,,,,,Subscription Revenue,,"12,000.00"
+,,,,,,,"$12,000.00","$12,000.00"
+
+,11/02/2025,Invoice,1002,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,500.00",
+,,,,,,Subscription Revenue,,"6,500.00"
+,,,,,,,"$6,500.00","$6,500.00"
+
+,11/02/2025,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,11/05/2025,Bill,NH-202511,Northwind Hosting,,Software,899.00,
+,,,,,,Accounts Payable (A/P),,899.00
+,,,,,,,$899.00,$899.00
+
+,11/14/2025,Payment,2001,Brightfen Labs Inc.,,Mercury Checking,"12,000.00",
+,,,,,,Accounts Receivable (A/R),,"12,000.00"
+,,,,,,,"$12,000.00","$12,000.00"
+
+,11/15/2025,Payment,2002,Cobaltmere Media LLC,,Mercury Checking,"6,500.00",
+,,,,,,Accounts Receivable (A/R),,"6,500.00"
+,,,,,,,"$6,500.00","$6,500.00"
+
+,11/20/2025,Sales Receipt,,Stripe,,Stripe Clearing,"4,800.00",
+,,,,,,Subscription Revenue,,"4,800.00"
+,,,,,,,"$4,800.00","$4,800.00"
+
+,11/23/2025,Deposit,,Stripe,,Mercury Checking,"4,657.20",
+,,,,,,Stripe Fees,142.80,
+,,,,,,Stripe Clearing,,"4,800.00"
+,,,,,,,"$4,800.00","$4,800.00"
+
+,11/25/2025,Bill Payment (Check),NH-202511,Northwind Hosting,,Accounts Payable (A/P),899.00,
+,,,,,,Mercury Checking,,899.00
+,,,,,,,$899.00,$899.00
+
+,12/01/2025,Invoice,1003,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,010.00",
+,,,,,,Subscription Revenue,,"12,010.00"
+,,,,,,,"$12,010.00","$12,010.00"
+
+,12/02/2025,Invoice,1004,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,510.00",
+,,,,,,Subscription Revenue,,"6,510.00"
+,,,,,,,"$6,510.00","$6,510.00"
+
+,12/02/2025,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,12/05/2025,Bill,NH-202512,Northwind Hosting,,Software,904.00,
+,,,,,,Accounts Payable (A/P),,904.00
+,,,,,,,$904.00,$904.00
+
+,12/14/2025,Payment,2003,Brightfen Labs Inc.,,Mercury Checking,"12,010.00",
+,,,,,,Accounts Receivable (A/R),,"12,010.00"
+,,,,,,,"$12,010.00","$12,010.00"
+
+,12/15/2025,Payment,2004,Cobaltmere Media LLC,,Mercury Checking,"6,510.00",
+,,,,,,Accounts Receivable (A/R),,"6,510.00"
+,,,,,,,"$6,510.00","$6,510.00"
+
+,12/20/2025,Sales Receipt,,Stripe,,Stripe Clearing,"4,825.00",
+,,,,,,Subscription Revenue,,"4,825.00"
+,,,,,,,"$4,825.00","$4,825.00"
+
+,12/23/2025,Deposit,,Stripe,,Mercury Checking,"4,681.48",
+,,,,,,Stripe Fees,143.52,
+,,,,,,Stripe Clearing,,"4,825.00"
+,,,,,,,"$4,825.00","$4,825.00"
+
+,12/25/2025,Bill Payment (Check),NH-202512,Northwind Hosting,,Accounts Payable (A/P),904.00,
+,,,,,,Mercury Checking,,904.00
+,,,,,,,$904.00,$904.00
+
+,12/28/2025,Journal Entry,JE-202512,,,Software,120.00,
+,,,,,,Accounts Payable (A/P),,120.00
+,,,,,,,$120.00,$120.00
+
+,01/01/2026,Invoice,1005,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,020.00",
+,,,,,,Subscription Revenue,,"12,020.00"
+,,,,,,,"$12,020.00","$12,020.00"
+
+,01/02/2026,Invoice,1006,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,520.00",
+,,,,,,Subscription Revenue,,"6,520.00"
+,,,,,,,"$6,520.00","$6,520.00"
+
+,01/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,01/05/2026,Bill,NH-202601,Northwind Hosting,,Software,909.00,
+,,,,,,Accounts Payable (A/P),,909.00
+,,,,,,,$909.00,$909.00
+
+,01/14/2026,Payment,2005,Brightfen Labs Inc.,,Mercury Checking,"12,020.00",
+,,,,,,Accounts Receivable (A/R),,"12,020.00"
+,,,,,,,"$12,020.00","$12,020.00"
+
+,01/15/2026,Payment,2006,Cobaltmere Media LLC,,Mercury Checking,"6,520.00",
+,,,,,,Accounts Receivable (A/R),,"6,520.00"
+,,,,,,,"$6,520.00","$6,520.00"
+
+,01/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,850.00",
+,,,,,,Subscription Revenue,,"4,850.00"
+,,,,,,,"$4,850.00","$4,850.00"
+
+,01/23/2026,Deposit,,Stripe,,Mercury Checking,"4,705.75",
+,,,,,,Stripe Fees,144.25,
+,,,,,,Stripe Clearing,,"4,850.00"
+,,,,,,,"$4,850.00","$4,850.00"
+
+,01/25/2026,Bill Payment (Check),NH-202601,Northwind Hosting,,Accounts Payable (A/P),909.00,
+,,,,,,Mercury Checking,,909.00
+,,,,,,,$909.00,$909.00
+
+,01/27/2026,Transfer,,,,Mercury Savings,"10,000.00",
+,,,,,,Mercury Checking,,"10,000.00"
+,,,,,,,"$10,000.00","$10,000.00"
+
+,02/01/2026,Invoice,1007,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,030.00",
+,,,,,,Subscription Revenue,,"12,030.00"
+,,,,,,,"$12,030.00","$12,030.00"
+
+,02/02/2026,Invoice,1008,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,530.00",
+,,,,,,Subscription Revenue,,"6,530.00"
+,,,,,,,"$6,530.00","$6,530.00"
+
+,02/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,02/05/2026,Bill,NH-202602,Northwind Hosting,,Software,899.00,
+,,,,,,Accounts Payable (A/P),,899.00
+,,,,,,,$899.00,$899.00
+
+,02/14/2026,Payment,2007,Brightfen Labs Inc.,,Mercury Checking,"12,030.00",
+,,,,,,Accounts Receivable (A/R),,"12,030.00"
+,,,,,,,"$12,030.00","$12,030.00"
+
+,02/15/2026,Payment,2008,Cobaltmere Media LLC,,Mercury Checking,"6,530.00",
+,,,,,,Accounts Receivable (A/R),,"6,530.00"
+,,,,,,,"$6,530.00","$6,530.00"
+
+,02/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,875.00",
+,,,,,,Subscription Revenue,,"4,875.00"
+,,,,,,,"$4,875.00","$4,875.00"
+
+,02/23/2026,Deposit,,Stripe,,Mercury Checking,"4,730.03",
+,,,,,,Stripe Fees,144.97,
+,,,,,,Stripe Clearing,,"4,875.00"
+,,,,,,,"$4,875.00","$4,875.00"
+
+,02/25/2026,Bill Payment (Check),NH-202602,Northwind Hosting,,Accounts Payable (A/P),899.00,
+,,,,,,Mercury Checking,,899.00
+,,,,,,,$899.00,$899.00
+
+,03/01/2026,Invoice,1009,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,040.00",
+,,,,,,Subscription Revenue,,"12,040.00"
+,,,,,,,"$12,040.00","$12,040.00"
+
+,03/02/2026,Invoice,1010,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,540.00",
+,,,,,,Subscription Revenue,,"6,540.00"
+,,,,,,,"$6,540.00","$6,540.00"
+
+,03/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,03/05/2026,Bill,NH-202603,Northwind Hosting,,Software,904.00,
+,,,,,,Accounts Payable (A/P),,904.00
+,,,,,,,$904.00,$904.00
+
+,03/14/2026,Payment,2009,Brightfen Labs Inc.,,Mercury Checking,"12,040.00",
+,,,,,,Accounts Receivable (A/R),,"12,040.00"
+,,,,,,,"$12,040.00","$12,040.00"
+
+,03/15/2026,Payment,2010,Cobaltmere Media LLC,,Mercury Checking,"6,540.00",
+,,,,,,Accounts Receivable (A/R),,"6,540.00"
+,,,,,,,"$6,540.00","$6,540.00"
+
+,03/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,900.00",
+,,,,,,Subscription Revenue,,"4,900.00"
+,,,,,,,"$4,900.00","$4,900.00"
+
+,03/23/2026,Deposit,,Stripe,,Mercury Checking,"4,754.30",
+,,,,,,Stripe Fees,145.70,
+,,,,,,Stripe Clearing,,"4,900.00"
+,,,,,,,"$4,900.00","$4,900.00"
+
+,03/25/2026,Bill Payment (Check),NH-202603,Northwind Hosting,,Accounts Payable (A/P),904.00,
+,,,,,,Mercury Checking,,904.00
+,,,,,,,$904.00,$904.00
+
+,03/28/2026,Journal Entry,JE-202603,,,Software,120.00,
+,,,,,,Accounts Payable (A/P),,120.00
+,,,,,,,$120.00,$120.00
+
+,04/01/2026,Invoice,1011,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,050.00",
+,,,,,,Subscription Revenue,,"12,050.00"
+,,,,,,,"$12,050.00","$12,050.00"
+
+,04/02/2026,Invoice,1012,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,550.00",
+,,,,,,Subscription Revenue,,"6,550.00"
+,,,,,,,"$6,550.00","$6,550.00"
+
+,04/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,04/05/2026,Bill,NH-202604,Northwind Hosting,,Software,909.00,
+,,,,,,Accounts Payable (A/P),,909.00
+,,,,,,,$909.00,$909.00
+
+,04/09/2026,Refund Receipt,R-1,Cobaltmere Media LLC,,Refunds and Allowances,250.00,
+,,,,,,Stripe Clearing,,250.00
+,,,,,,,$250.00,$250.00
+
+,04/14/2026,Payment,2011,Brightfen Labs Inc.,,Mercury Checking,"12,050.00",
+,,,,,,Accounts Receivable (A/R),,"12,050.00"
+,,,,,,,"$12,050.00","$12,050.00"
+
+,04/15/2026,Payment,2012,Cobaltmere Media LLC,,Mercury Checking,"6,550.00",
+,,,,,,Accounts Receivable (A/R),,"6,550.00"
+,,,,,,,"$6,550.00","$6,550.00"
+
+,04/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,925.00",
+,,,,,,Subscription Revenue,,"4,925.00"
+,,,,,,,"$4,925.00","$4,925.00"
+
+,04/23/2026,Deposit,,Stripe,,Mercury Checking,"4,778.58",
+,,,,,,Stripe Fees,146.42,
+,,,,,,Stripe Clearing,,"4,925.00"
+,,,,,,,"$4,925.00","$4,925.00"
+
+,04/25/2026,Bill Payment (Check),NH-202604,Northwind Hosting,,Accounts Payable (A/P),909.00,
+,,,,,,Mercury Checking,,909.00
+,,,,,,,$909.00,$909.00
+
+,05/01/2026,Invoice,1013,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,060.00",
+,,,,,,Subscription Revenue,,"12,060.00"
+,,,,,,,"$12,060.00","$12,060.00"
+
+,05/02/2026,Invoice,1014,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,560.00",
+,,,,,,Subscription Revenue,,"6,560.00"
+,,,,,,,"$6,560.00","$6,560.00"
+
+,05/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,05/05/2026,Bill,NH-202605,Northwind Hosting,,Software,899.00,
+,,,,,,Accounts Payable (A/P),,899.00
+,,,,,,,$899.00,$899.00
+
+,05/14/2026,Payment,2013,Brightfen Labs Inc.,,Mercury Checking,"12,060.00",
+,,,,,,Accounts Receivable (A/R),,"12,060.00"
+,,,,,,,"$12,060.00","$12,060.00"
+
+,05/15/2026,Payment,2014,Cobaltmere Media LLC,,Mercury Checking,"6,560.00",
+,,,,,,Accounts Receivable (A/R),,"6,560.00"
+,,,,,,,"$6,560.00","$6,560.00"
+
+,05/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,950.00",
+,,,,,,Subscription Revenue,,"4,950.00"
+,,,,,,,"$4,950.00","$4,950.00"
+
+,05/23/2026,Deposit,,Stripe,,Mercury Checking,"4,802.85",
+,,,,,,Stripe Fees,147.15,
+,,,,,,Stripe Clearing,,"4,950.00"
+,,,,,,,"$4,950.00","$4,950.00"
+
+,05/25/2026,Bill Payment (Check),NH-202605,Northwind Hosting,,Accounts Payable (A/P),899.00,
+,,,,,,Mercury Checking,,899.00
+,,,,,,,$899.00,$899.00
+
+,06/01/2026,Invoice,1015,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,070.00",
+,,,,,,Subscription Revenue,,"12,070.00"
+,,,,,,,"$12,070.00","$12,070.00"
+
+,06/02/2026,Invoice,1016,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,570.00",
+,,,,,,Subscription Revenue,,"6,570.00"
+,,,,,,,"$6,570.00","$6,570.00"
+
+,06/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,06/05/2026,Bill,NH-202606,Northwind Hosting,,Software,904.00,
+,,,,,,Accounts Payable (A/P),,904.00
+,,,,,,,$904.00,$904.00
+
+,06/14/2026,Payment,2015,Brightfen Labs Inc.,,Mercury Checking,"12,070.00",
+,,,,,,Accounts Receivable (A/R),,"12,070.00"
+,,,,,,,"$12,070.00","$12,070.00"
+
+,06/15/2026,Payment,2016,Cobaltmere Media LLC,,Mercury Checking,"6,570.00",
+,,,,,,Accounts Receivable (A/R),,"6,570.00"
+,,,,,,,"$6,570.00","$6,570.00"
+
+,06/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"4,975.00",
+,,,,,,Subscription Revenue,,"4,975.00"
+,,,,,,,"$4,975.00","$4,975.00"
+
+,06/23/2026,Deposit,,Stripe,,Mercury Checking,"4,827.13",
+,,,,,,Stripe Fees,147.87,
+,,,,,,Stripe Clearing,,"4,975.00"
+,,,,,,,"$4,975.00","$4,975.00"
+
+,06/25/2026,Bill Payment (Check),NH-202606,Northwind Hosting,,Accounts Payable (A/P),904.00,
+,,,,,,Mercury Checking,,904.00
+,,,,,,,$904.00,$904.00
+
+,06/28/2026,Journal Entry,JE-202606,,,Software,120.00,
+,,,,,,Accounts Payable (A/P),,120.00
+,,,,,,,$120.00,$120.00
+
+,07/01/2026,Invoice,1017,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,080.00",
+,,,,,,Subscription Revenue,,"12,080.00"
+,,,,,,,"$12,080.00","$12,080.00"
+
+,07/02/2026,Invoice,1018,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,580.00",
+,,,,,,Subscription Revenue,,"6,580.00"
+,,,,,,,"$6,580.00","$6,580.00"
+
+,07/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,07/05/2026,Bill,NH-202607,Northwind Hosting,,Software,909.00,
+,,,,,,Accounts Payable (A/P),,909.00
+,,,,,,,$909.00,$909.00
+
+,07/14/2026,Payment,2017,Brightfen Labs Inc.,,Mercury Checking,"12,080.00",
+,,,,,,Accounts Receivable (A/R),,"12,080.00"
+,,,,,,,"$12,080.00","$12,080.00"
+
+,07/15/2026,Payment,2018,Cobaltmere Media LLC,,Mercury Checking,"6,580.00",
+,,,,,,Accounts Receivable (A/R),,"6,580.00"
+,,,,,,,"$6,580.00","$6,580.00"
+
+,07/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"5,000.00",
+,,,,,,Subscription Revenue,,"5,000.00"
+,,,,,,,"$5,000.00","$5,000.00"
+
+,07/23/2026,Deposit,,Stripe,,Mercury Checking,"4,851.40",
+,,,,,,Stripe Fees,148.60,
+,,,,,,Stripe Clearing,,"5,000.00"
+,,,,,,,"$5,000.00","$5,000.00"
+
+,07/25/2026,Bill Payment (Check),NH-202607,Northwind Hosting,,Accounts Payable (A/P),909.00,
+,,,,,,Mercury Checking,,909.00
+,,,,,,,$909.00,$909.00
+
+,07/27/2026,Transfer,,,,Mercury Savings,"10,000.00",
+,,,,,,Mercury Checking,,"10,000.00"
+,,,,,,,"$10,000.00","$10,000.00"
+
+,08/01/2026,Invoice,1019,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,090.00",
+,,,,,,Subscription Revenue,,"12,090.00"
+,,,,,,,"$12,090.00","$12,090.00"
+
+,08/02/2026,Invoice,1020,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,590.00",
+,,,,,,Subscription Revenue,,"6,590.00"
+,,,,,,,"$6,590.00","$6,590.00"
+
+,08/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,08/05/2026,Bill,NH-202608,Northwind Hosting,,Software,899.00,
+,,,,,,Accounts Payable (A/P),,899.00
+,,,,,,,$899.00,$899.00
+
+,08/14/2026,Payment,2019,Brightfen Labs Inc.,,Mercury Checking,"12,090.00",
+,,,,,,Accounts Receivable (A/R),,"12,090.00"
+,,,,,,,"$12,090.00","$12,090.00"
+
+,08/15/2026,Payment,2020,Cobaltmere Media LLC,,Mercury Checking,"6,590.00",
+,,,,,,Accounts Receivable (A/R),,"6,590.00"
+,,,,,,,"$6,590.00","$6,590.00"
+
+,08/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"5,025.00",
+,,,,,,Subscription Revenue,,"5,025.00"
+,,,,,,,"$5,025.00","$5,025.00"
+
+,08/23/2026,Deposit,,Stripe,,Mercury Checking,"4,875.68",
+,,,,,,Stripe Fees,149.32,
+,,,,,,Stripe Clearing,,"5,025.00"
+,,,,,,,"$5,025.00","$5,025.00"
+
+,08/25/2026,Bill Payment (Check),NH-202608,Northwind Hosting,,Accounts Payable (A/P),899.00,
+,,,,,,Mercury Checking,,899.00
+,,,,,,,$899.00,$899.00
+
+,09/01/2026,Invoice,1021,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,100.00",
+,,,,,,Subscription Revenue,,"12,100.00"
+,,,,,,,"$12,100.00","$12,100.00"
+
+,09/02/2026,Invoice,1022,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,600.00",
+,,,,,,Subscription Revenue,,"6,600.00"
+,,,,,,,"$6,600.00","$6,600.00"
+
+,09/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,09/05/2026,Bill,NH-202609,Northwind Hosting,,Software,904.00,
+,,,,,,Accounts Payable (A/P),,904.00
+,,,,,,,$904.00,$904.00
+
+,09/14/2026,Payment,2021,Brightfen Labs Inc.,,Mercury Checking,"12,100.00",
+,,,,,,Accounts Receivable (A/R),,"12,100.00"
+,,,,,,,"$12,100.00","$12,100.00"
+
+,09/15/2026,Payment,2022,Cobaltmere Media LLC,,Mercury Checking,"6,600.00",
+,,,,,,Accounts Receivable (A/R),,"6,600.00"
+,,,,,,,"$6,600.00","$6,600.00"
+
+,09/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"5,050.00",
+,,,,,,Subscription Revenue,,"5,050.00"
+,,,,,,,"$5,050.00","$5,050.00"
+
+,09/23/2026,Deposit,,Stripe,,Mercury Checking,"4,899.95",
+,,,,,,Stripe Fees,150.05,
+,,,,,,Stripe Clearing,,"5,050.00"
+,,,,,,,"$5,050.00","$5,050.00"
+
+,09/25/2026,Bill Payment (Check),NH-202609,Northwind Hosting,,Accounts Payable (A/P),904.00,
+,,,,,,Mercury Checking,,904.00
+,,,,,,,$904.00,$904.00
+
+,09/28/2026,Journal Entry,JE-202609,,,Software,120.00,
+,,,,,,Accounts Payable (A/P),,120.00
+,,,,,,,$120.00,$120.00
+
+,10/01/2026,Invoice,1023,Brightfen Labs Inc.,,Accounts Receivable (A/R),"12,110.00",
+,,,,,,Subscription Revenue,,"12,110.00"
+,,,,,,,"$12,110.00","$12,110.00"
+
+,10/02/2026,Invoice,1024,Cobaltmere Media LLC,,Accounts Receivable (A/R),"6,610.00",
+,,,,,,Subscription Revenue,,"6,610.00"
+,,,,,,,"$6,610.00","$6,610.00"
+
+,10/02/2026,Expense,,Harbor Lane Properties,,Rent,"4,500.00",
+,,,,,,Mercury Checking,,"4,500.00"
+,,,,,,,"$4,500.00","$4,500.00"
+
+,10/05/2026,Bill,NH-202610,Northwind Hosting,,Software,909.00,
+,,,,,,Accounts Payable (A/P),,909.00
+,,,,,,,$909.00,$909.00
+
+,10/14/2026,Payment,2023,Brightfen Labs Inc.,,Mercury Checking,"12,110.00",
+,,,,,,Accounts Receivable (A/R),,"12,110.00"
+,,,,,,,"$12,110.00","$12,110.00"
+
+,10/15/2026,Payment,2024,Cobaltmere Media LLC,,Mercury Checking,"6,610.00",
+,,,,,,Accounts Receivable (A/R),,"6,610.00"
+,,,,,,,"$6,610.00","$6,610.00"
+
+,10/20/2026,Sales Receipt,,Stripe,,Stripe Clearing,"5,075.00",
+,,,,,,Subscription Revenue,,"5,075.00"
+,,,,,,,"$5,075.00","$5,075.00"
+
+,10/23/2026,Deposit,,Stripe,,Mercury Checking,"4,924.23",
+,,,,,,Stripe Fees,150.77,
+,,,,,,Stripe Clearing,,"5,075.00"
+,,,,,,,"$5,075.00","$5,075.00"
+
+,10/25/2026,Bill Payment (Check),NH-202610,Northwind Hosting,,Accounts Payable (A/P),909.00,
+,,,,,,Mercury Checking,,909.00
+,,,,,,,$909.00,$909.00
+
+TOTAL,,,,,,,,

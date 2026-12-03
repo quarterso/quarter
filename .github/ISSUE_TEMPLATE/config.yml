@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/quarterso/quarter/discussions
+    about: Ask how to use a tool, share a pipeline, or float an idea before it becomes an issue.
+  - name: A security problem
+    url: https://github.com/quarterso/quarter/blob/main/SECURITY.md
+    about: Please do not open a public issue. Email hello@quarterfi.com as SECURITY.md says.

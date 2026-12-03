@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>SYN-20260921-001</MsgId><CreDtTm>2026-09-21T08:00:00Z</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>STMT-2026-09-18</Id>
+      <CreDtTm>2026-09-21T08:00:00Z</CreDtTm>
+      <Acct><Id><Othr><Id>7730012345</Id></Othr></Id><Ccy>USD</Ccy></Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="USD">41200.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-17</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="USD">57438.60</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-20</Dt></Dt>
+      </Bal>
+      <TxsSummry>
+        <TtlNtries>
+          <NbOfNtries>4</NbOfNtries><Sum>18837.05</Sum>
+          <TtlNetNtry><Amt>16140.15</Amt><CdtDbtInd>CRDT</CdtDbtInd></TtlNetNtry>
+        </TtlNtries>
+      </TxsSummry>
+      <Ntry>
+        <NtryRef>E1</NtryRef>
+        <Amt Ccy="USD">17488.60</Amt><CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-09-18</Dt></BookgDt><ValDt><Dt>2026-09-18</Dt></ValDt>
+        <AcctSvcrRef>SYN0918A1</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>ACDT</SubFmlyCd></Fmly></Domn></BkTxCd>
+        <NtryDtls><TxDtls><RltdPties><Dbtr><Pty><Nm>STRIPE TRANSFER</Nm></Pty></Dbtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E2</NtryRef>
+        <Amt Ccy="USD">1250.00</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><DtTm>2026-09-19T10:15:00-07:00</DtTm></BookgDt>
+        <AcctSvcrRef>SYN0919A1</AcctSvcrRef>
+        <NtryDtls><TxDtls>
+          <RltdPties>
+            <Cdtr><Pty><Nm>Parkway Garage</Nm></Pty></Cdtr>
+            <CdtrAcct><Id><Othr><Id>6620004444</Id></Othr></Id></CdtrAcct>
+          </RltdPties>
+          <RmtInf><Ustrd>Invoice PG-77</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="USD">86.45</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>PDNG</Cd></Sts>
+        <ValDt><Dt>2026-09-20</Dt></ValDt>
+        <AddtlNtryInf>Ferro &amp; Lune Coffee</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E4</NtryRef>
+        <Amt Ccy="USD">12.00</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts><Cd>INFO</Cd></Sts>
+        <ValDt><Dt>2026-09-20</Dt></ValDt>
+        <AddtlNtryInf>Advice of a fee due next cycle</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

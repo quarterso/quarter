@@ -1,0 +1,11 @@
+# Allowed matches: the PUBLIC key of the receipt test vectors, and a public token contract address. Neither is a secret.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The public key of the receipt test vectors"
+regexes = ['''f04c348fd915e55b39a71fa1aad781b13a2df1e6fbf8a1a348239774b0c574b7''']
+
+[[allowlists]]
+description = "The public USDC token contract address on Ethereum mainnet. It is not a secret."
+regexes = ['''0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48''']

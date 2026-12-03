@@ -1,0 +1,15 @@
+Thimblequartz Inc.
+Account List
+
+Account,Type,Detail type,Description,Total balance
+Mercury Checking,Bank,Checking,,"195,960.58"
+Mercury Savings,Bank,Savings,,"20,000.00"
+Stripe Clearing,Other Current Assets,Other Current Assets,,-250.00
+Accounts Receivable (A/R),Accounts receivable (A/R),Accounts Receivable (A/R),,0.00
+Accounts Payable (A/P),Accounts payable (A/P),Accounts Payable (A/P),,-480.00
+Subscription Revenue,Income,Service/Fee Income,,"-282,570.00"
+Refunds and Allowances,Income,Discounts/Refunds Given,,250.00
+Stripe Fees,Expenses,Bank Charges,,"1,761.42"
+Software,Expenses,Office/General Administrative Expenses,,"11,328.00"
+Rent,Expenses,Rent or Lease of Buildings,,"54,000.00"
+Owner's Equity,Equity,Owner's Equity,,0.00

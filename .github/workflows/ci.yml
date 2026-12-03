@@ -1,0 +1,103 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only. This workflow uses no secrets and never writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is not here: both crates use Unix file permissions and do not build there.
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      # rustup reads rust-toolchain.toml and installs the pinned toolchain with clippy and rustfmt.
+      - run: rustup toolchain install
+      - run: cargo build --locked
+      - run: cargo test --workspace --locked
+      # Every example in examples/ runs and checks its own output.
+      - run: sh examples/run-all.sh
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo fmt --check
+      - run: cargo doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      # Lists what would be uploaded. It uploads nothing, and publish = false refuses an upload.
+      - run: cargo package --locked --no-verify --exclude-lockfile -p schema -p receipt
+
+  deny:
+    name: dependency rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo install --locked cargo-deny@0.22.1
+      - run: cargo deny check
+
+  python-on-windows:
+    # The only part that runs on Windows: the Python verifier against the test vectors.
+    name: python verifier (windows)
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s verifiers/python
+
+  python:
+    # The Pulley exit check, the Python receipt verifier, the plugin and the release rules, on the oldest and newest
+    # Python this repository supports.
+    name: python and plugin (${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -I -W error::ResourceWarning verify/run_tests.py
+      - run: python -m unittest discover -s verifiers/python
+      - run: python -I scripts/validate-plugin.py plugins/quarter
+      - run: python -I scripts/release-check.py
+
+  secrets:
+    # gitleaks over the whole history, from the official release checked against its published SHA-256.
+    name: secrets (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git . --no-banner --redact

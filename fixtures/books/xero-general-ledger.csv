@@ -1,0 +1,299 @@
+Account Transactions
+Thimblequartz Ltd
+For the period 1 November 2025 to 31 October 2026
+
+Date,Source,Contact,Description,Reference,Debit,Credit,Running Balance
+Business Bank Account
+Opening Balance,,,,,,,0.00
+2 Nov 2025,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","-4,500.00"
+14 Nov 2025,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0001,"12,000.00",,"7,500.00"
+15 Nov 2025,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0002,"6,500.00",,"14,000.00"
+23 Nov 2025,Bank Transfer,,Bank Transfer,,"4,657.20",,"18,657.20"
+25 Nov 2025,Payable Payment,Northwind Hosting,Payable Payment,NH-202511,,899.00,"17,758.20"
+2 Dec 2025,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","13,258.20"
+14 Dec 2025,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0003,"12,010.00",,"25,268.20"
+15 Dec 2025,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0004,"6,510.00",,"31,778.20"
+23 Dec 2025,Bank Transfer,,Bank Transfer,,"4,681.48",,"36,459.68"
+25 Dec 2025,Payable Payment,Northwind Hosting,Payable Payment,NH-202512,,904.00,"35,555.68"
+2 Jan 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","31,055.68"
+14 Jan 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0005,"12,020.00",,"43,075.68"
+15 Jan 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0006,"6,520.00",,"49,595.68"
+23 Jan 2026,Bank Transfer,,Bank Transfer,,"4,705.75",,"54,301.43"
+25 Jan 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202601,,909.00,"53,392.43"
+27 Jan 2026,Bank Transfer,,Bank Transfer,,,"10,000.00","43,392.43"
+2 Feb 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","38,892.43"
+14 Feb 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0007,"12,030.00",,"50,922.43"
+15 Feb 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0008,"6,530.00",,"57,452.43"
+23 Feb 2026,Bank Transfer,,Bank Transfer,,"4,730.03",,"62,182.46"
+25 Feb 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202602,,899.00,"61,283.46"
+2 Mar 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","56,783.46"
+14 Mar 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0009,"12,040.00",,"68,823.46"
+15 Mar 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0010,"6,540.00",,"75,363.46"
+23 Mar 2026,Bank Transfer,,Bank Transfer,,"4,754.30",,"80,117.76"
+25 Mar 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202603,,904.00,"79,213.76"
+2 Apr 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","74,713.76"
+14 Apr 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0011,"12,050.00",,"86,763.76"
+15 Apr 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0012,"6,550.00",,"93,313.76"
+23 Apr 2026,Bank Transfer,,Bank Transfer,,"4,778.58",,"98,092.34"
+25 Apr 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202604,,909.00,"97,183.34"
+2 May 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","92,683.34"
+14 May 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0013,"12,060.00",,"104,743.34"
+15 May 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0014,"6,560.00",,"111,303.34"
+23 May 2026,Bank Transfer,,Bank Transfer,,"4,802.85",,"116,106.19"
+25 May 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202605,,899.00,"115,207.19"
+2 Jun 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","110,707.19"
+14 Jun 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0015,"12,070.00",,"122,777.19"
+15 Jun 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0016,"6,570.00",,"129,347.19"
+23 Jun 2026,Bank Transfer,,Bank Transfer,,"4,827.13",,"134,174.32"
+25 Jun 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202606,,904.00,"133,270.32"
+2 Jul 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","128,770.32"
+14 Jul 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0017,"12,080.00",,"140,850.32"
+15 Jul 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0018,"6,580.00",,"147,430.32"
+23 Jul 2026,Bank Transfer,,Bank Transfer,,"4,851.40",,"152,281.72"
+25 Jul 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202607,,909.00,"151,372.72"
+27 Jul 2026,Bank Transfer,,Bank Transfer,,,"10,000.00","141,372.72"
+2 Aug 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","136,872.72"
+14 Aug 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0019,"12,090.00",,"148,962.72"
+15 Aug 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0020,"6,590.00",,"155,552.72"
+23 Aug 2026,Bank Transfer,,Bank Transfer,,"4,875.68",,"160,428.40"
+25 Aug 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202608,,899.00,"159,529.40"
+2 Sep 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","155,029.40"
+14 Sep 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0021,"12,100.00",,"167,129.40"
+15 Sep 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0022,"6,600.00",,"173,729.40"
+23 Sep 2026,Bank Transfer,,Bank Transfer,,"4,899.95",,"178,629.35"
+25 Sep 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202609,,904.00,"177,725.35"
+2 Oct 2026,Spend Money,Harbor Lane Properties,Spend Money,,,"4,500.00","173,225.35"
+14 Oct 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0023,"12,110.00",,"185,335.35"
+15 Oct 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0024,"6,610.00",,"191,945.35"
+23 Oct 2026,Bank Transfer,,Bank Transfer,,"4,924.23",,"196,869.58"
+25 Oct 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202610,,909.00,"195,960.58"
+Total Business Bank Account,,,,,,,
+Closing Balance,,,,,,,"195,960.58"
+Savings Account
+Opening Balance,,,,,,,0.00
+27 Jan 2026,Bank Transfer,,Bank Transfer,,"10,000.00",,"10,000.00"
+27 Jul 2026,Bank Transfer,,Bank Transfer,,"10,000.00",,"20,000.00"
+Total Savings Account,,,,,,,
+Closing Balance,,,,,,,"20,000.00"
+Stripe Holding Account
+Opening Balance,,,,,,,0.00
+20 Nov 2025,Receive Money,Stripe,Receive Money,,"4,800.00",,"4,800.00"
+23 Nov 2025,Bank Transfer,,Bank Transfer,,,"4,657.20",142.80
+23 Nov 2025,Spend Money,Stripe,Spend Money,,,142.80,0.00
+20 Dec 2025,Receive Money,Stripe,Receive Money,,"4,825.00",,"4,825.00"
+23 Dec 2025,Bank Transfer,,Bank Transfer,,,"4,681.48",143.52
+23 Dec 2025,Spend Money,Stripe,Spend Money,,,143.52,0.00
+20 Jan 2026,Receive Money,Stripe,Receive Money,,"4,850.00",,"4,850.00"
+23 Jan 2026,Bank Transfer,,Bank Transfer,,,"4,705.75",144.25
+23 Jan 2026,Spend Money,Stripe,Spend Money,,,144.25,0.00
+20 Feb 2026,Receive Money,Stripe,Receive Money,,"4,875.00",,"4,875.00"
+23 Feb 2026,Bank Transfer,,Bank Transfer,,,"4,730.03",144.97
+23 Feb 2026,Spend Money,Stripe,Spend Money,,,144.97,0.00
+20 Mar 2026,Receive Money,Stripe,Receive Money,,"4,900.00",,"4,900.00"
+23 Mar 2026,Bank Transfer,,Bank Transfer,,,"4,754.30",145.70
+23 Mar 2026,Spend Money,Stripe,Spend Money,,,145.70,0.00
+9 Apr 2026,Receivable Credit Note,Cobaltmere Media LLC,Receivable Credit Note,CN-0001,,250.00,-250.00
+20 Apr 2026,Receive Money,Stripe,Receive Money,,"4,925.00",,"4,675.00"
+23 Apr 2026,Bank Transfer,,Bank Transfer,,,"4,778.58",-103.58
+23 Apr 2026,Spend Money,Stripe,Spend Money,,,146.42,-250.00
+20 May 2026,Receive Money,Stripe,Receive Money,,"4,950.00",,"4,700.00"
+23 May 2026,Bank Transfer,,Bank Transfer,,,"4,802.85",-102.85
+23 May 2026,Spend Money,Stripe,Spend Money,,,147.15,-250.00
+20 Jun 2026,Receive Money,Stripe,Receive Money,,"4,975.00",,"4,725.00"
+23 Jun 2026,Bank Transfer,,Bank Transfer,,,"4,827.13",-102.13
+23 Jun 2026,Spend Money,Stripe,Spend Money,,,147.87,-250.00
+20 Jul 2026,Receive Money,Stripe,Receive Money,,"5,000.00",,"4,750.00"
+23 Jul 2026,Bank Transfer,,Bank Transfer,,,"4,851.40",-101.40
+23 Jul 2026,Spend Money,Stripe,Spend Money,,,148.60,-250.00
+20 Aug 2026,Receive Money,Stripe,Receive Money,,"5,025.00",,"4,775.00"
+23 Aug 2026,Bank Transfer,,Bank Transfer,,,"4,875.68",-100.68
+23 Aug 2026,Spend Money,Stripe,Spend Money,,,149.32,-250.00
+20 Sep 2026,Receive Money,Stripe,Receive Money,,"5,050.00",,"4,800.00"
+23 Sep 2026,Bank Transfer,,Bank Transfer,,,"4,899.95",-99.95
+23 Sep 2026,Spend Money,Stripe,Spend Money,,,150.05,-250.00
+20 Oct 2026,Receive Money,Stripe,Receive Money,,"5,075.00",,"4,825.00"
+23 Oct 2026,Bank Transfer,,Bank Transfer,,,"4,924.23",-99.23
+23 Oct 2026,Spend Money,Stripe,Spend Money,,,150.77,-250.00
+Total Stripe Holding Account,,,,,,,
+Closing Balance,,,,,,,-250.00
+Accounts Receivable
+Opening Balance,,,,,,,0.00
+1 Nov 2025,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0001,"12,000.00",,"12,000.00"
+2 Nov 2025,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0002,"6,500.00",,"18,500.00"
+14 Nov 2025,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0001,,"12,000.00","6,500.00"
+15 Nov 2025,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0002,,"6,500.00",0.00
+1 Dec 2025,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0003,"12,010.00",,"12,010.00"
+2 Dec 2025,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0004,"6,510.00",,"18,520.00"
+14 Dec 2025,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0003,,"12,010.00","6,510.00"
+15 Dec 2025,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0004,,"6,510.00",0.00
+1 Jan 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0005,"12,020.00",,"12,020.00"
+2 Jan 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0006,"6,520.00",,"18,540.00"
+14 Jan 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0005,,"12,020.00","6,520.00"
+15 Jan 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0006,,"6,520.00",0.00
+1 Feb 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0007,"12,030.00",,"12,030.00"
+2 Feb 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0008,"6,530.00",,"18,560.00"
+14 Feb 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0007,,"12,030.00","6,530.00"
+15 Feb 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0008,,"6,530.00",0.00
+1 Mar 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0009,"12,040.00",,"12,040.00"
+2 Mar 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0010,"6,540.00",,"18,580.00"
+14 Mar 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0009,,"12,040.00","6,540.00"
+15 Mar 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0010,,"6,540.00",0.00
+1 Apr 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0011,"12,050.00",,"12,050.00"
+2 Apr 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0012,"6,550.00",,"18,600.00"
+14 Apr 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0011,,"12,050.00","6,550.00"
+15 Apr 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0012,,"6,550.00",0.00
+1 May 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0013,"12,060.00",,"12,060.00"
+2 May 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0014,"6,560.00",,"18,620.00"
+14 May 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0013,,"12,060.00","6,560.00"
+15 May 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0014,,"6,560.00",0.00
+1 Jun 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0015,"12,070.00",,"12,070.00"
+2 Jun 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0016,"6,570.00",,"18,640.00"
+14 Jun 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0015,,"12,070.00","6,570.00"
+15 Jun 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0016,,"6,570.00",0.00
+1 Jul 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0017,"12,080.00",,"12,080.00"
+2 Jul 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0018,"6,580.00",,"18,660.00"
+14 Jul 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0017,,"12,080.00","6,580.00"
+15 Jul 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0018,,"6,580.00",0.00
+1 Aug 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0019,"12,090.00",,"12,090.00"
+2 Aug 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0020,"6,590.00",,"18,680.00"
+14 Aug 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0019,,"12,090.00","6,590.00"
+15 Aug 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0020,,"6,590.00",0.00
+1 Sep 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0021,"12,100.00",,"12,100.00"
+2 Sep 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0022,"6,600.00",,"18,700.00"
+14 Sep 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0021,,"12,100.00","6,600.00"
+15 Sep 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0022,,"6,600.00",0.00
+1 Oct 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0023,"12,110.00",,"12,110.00"
+2 Oct 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0024,"6,610.00",,"18,720.00"
+14 Oct 2026,Receivable Payment,Brightfen Labs Inc.,Receivable Payment,INV-0023,,"12,110.00","6,610.00"
+15 Oct 2026,Receivable Payment,Cobaltmere Media LLC,Receivable Payment,INV-0024,,"6,610.00",0.00
+Total Accounts Receivable,,,,,,,
+Closing Balance,,,,,,,0.00
+Accounts Payable
+Opening Balance,,,,,,,0.00
+5 Nov 2025,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202511,,899.00,-899.00
+25 Nov 2025,Payable Payment,Northwind Hosting,Payable Payment,NH-202511,899.00,,0.00
+5 Dec 2025,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202512,,904.00,-904.00
+25 Dec 2025,Payable Payment,Northwind Hosting,Payable Payment,NH-202512,904.00,,0.00
+28 Dec 2025,Manual Journal,,Manual Journal,JE-202512,,120.00,-120.00
+5 Jan 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202601,,909.00,"-1,029.00"
+25 Jan 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202601,909.00,,-120.00
+5 Feb 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202602,,899.00,"-1,019.00"
+25 Feb 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202602,899.00,,-120.00
+5 Mar 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202603,,904.00,"-1,024.00"
+25 Mar 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202603,904.00,,-120.00
+28 Mar 2026,Manual Journal,,Manual Journal,JE-202603,,120.00,-240.00
+5 Apr 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202604,,909.00,"-1,149.00"
+25 Apr 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202604,909.00,,-240.00
+5 May 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202605,,899.00,"-1,139.00"
+25 May 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202605,899.00,,-240.00
+5 Jun 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202606,,904.00,"-1,144.00"
+25 Jun 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202606,904.00,,-240.00
+28 Jun 2026,Manual Journal,,Manual Journal,JE-202606,,120.00,-360.00
+5 Jul 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202607,,909.00,"-1,269.00"
+25 Jul 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202607,909.00,,-360.00
+5 Aug 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202608,,899.00,"-1,259.00"
+25 Aug 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202608,899.00,,-360.00
+5 Sep 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202609,,904.00,"-1,264.00"
+25 Sep 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202609,904.00,,-360.00
+28 Sep 2026,Manual Journal,,Manual Journal,JE-202609,,120.00,-480.00
+5 Oct 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202610,,909.00,"-1,389.00"
+25 Oct 2026,Payable Payment,Northwind Hosting,Payable Payment,NH-202610,909.00,,-480.00
+Total Accounts Payable,,,,,,,
+Closing Balance,,,,,,,-480.00
+Sales
+Opening Balance,,,,,,,0.00
+1 Nov 2025,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0001,,"12,000.00","-12,000.00"
+2 Nov 2025,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0002,,"6,500.00","-18,500.00"
+20 Nov 2025,Receive Money,Stripe,Receive Money,,,"4,800.00","-23,300.00"
+1 Dec 2025,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0003,,"12,010.00","-35,310.00"
+2 Dec 2025,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0004,,"6,510.00","-41,820.00"
+20 Dec 2025,Receive Money,Stripe,Receive Money,,,"4,825.00","-46,645.00"
+1 Jan 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0005,,"12,020.00","-58,665.00"
+2 Jan 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0006,,"6,520.00","-65,185.00"
+20 Jan 2026,Receive Money,Stripe,Receive Money,,,"4,850.00","-70,035.00"
+1 Feb 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0007,,"12,030.00","-82,065.00"
+2 Feb 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0008,,"6,530.00","-88,595.00"
+20 Feb 2026,Receive Money,Stripe,Receive Money,,,"4,875.00","-93,470.00"
+1 Mar 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0009,,"12,040.00","-105,510.00"
+2 Mar 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0010,,"6,540.00","-112,050.00"
+20 Mar 2026,Receive Money,Stripe,Receive Money,,,"4,900.00","-116,950.00"
+1 Apr 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0011,,"12,050.00","-129,000.00"
+2 Apr 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0012,,"6,550.00","-135,550.00"
+20 Apr 2026,Receive Money,Stripe,Receive Money,,,"4,925.00","-140,475.00"
+1 May 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0013,,"12,060.00","-152,535.00"
+2 May 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0014,,"6,560.00","-159,095.00"
+20 May 2026,Receive Money,Stripe,Receive Money,,,"4,950.00","-164,045.00"
+1 Jun 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0015,,"12,070.00","-176,115.00"
+2 Jun 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0016,,"6,570.00","-182,685.00"
+20 Jun 2026,Receive Money,Stripe,Receive Money,,,"4,975.00","-187,660.00"
+1 Jul 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0017,,"12,080.00","-199,740.00"
+2 Jul 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0018,,"6,580.00","-206,320.00"
+20 Jul 2026,Receive Money,Stripe,Receive Money,,,"5,000.00","-211,320.00"
+1 Aug 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0019,,"12,090.00","-223,410.00"
+2 Aug 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0020,,"6,590.00","-230,000.00"
+20 Aug 2026,Receive Money,Stripe,Receive Money,,,"5,025.00","-235,025.00"
+1 Sep 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0021,,"12,100.00","-247,125.00"
+2 Sep 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0022,,"6,600.00","-253,725.00"
+20 Sep 2026,Receive Money,Stripe,Receive Money,,,"5,050.00","-258,775.00"
+1 Oct 2026,Receivable Invoice,Brightfen Labs Inc.,Receivable Invoice,INV-0023,,"12,110.00","-270,885.00"
+2 Oct 2026,Receivable Invoice,Cobaltmere Media LLC,Receivable Invoice,INV-0024,,"6,610.00","-277,495.00"
+20 Oct 2026,Receive Money,Stripe,Receive Money,,,"5,075.00","-282,570.00"
+Total Sales,,,,,,,
+Closing Balance,,,,,,,"-282,570.00"
+Customer Refunds
+Opening Balance,,,,,,,0.00
+9 Apr 2026,Receivable Credit Note,Cobaltmere Media LLC,Receivable Credit Note,CN-0001,250.00,,250.00
+Total Customer Refunds,,,,,,,
+Closing Balance,,,,,,,250.00
+Stripe Fees
+Opening Balance,,,,,,,0.00
+23 Nov 2025,Spend Money,Stripe,Spend Money,,142.80,,142.80
+23 Dec 2025,Spend Money,Stripe,Spend Money,,143.52,,286.32
+23 Jan 2026,Spend Money,Stripe,Spend Money,,144.25,,430.57
+23 Feb 2026,Spend Money,Stripe,Spend Money,,144.97,,575.54
+23 Mar 2026,Spend Money,Stripe,Spend Money,,145.70,,721.24
+23 Apr 2026,Spend Money,Stripe,Spend Money,,146.42,,867.66
+23 May 2026,Spend Money,Stripe,Spend Money,,147.15,,"1,014.81"
+23 Jun 2026,Spend Money,Stripe,Spend Money,,147.87,,"1,162.68"
+23 Jul 2026,Spend Money,Stripe,Spend Money,,148.60,,"1,311.28"
+23 Aug 2026,Spend Money,Stripe,Spend Money,,149.32,,"1,460.60"
+23 Sep 2026,Spend Money,Stripe,Spend Money,,150.05,,"1,610.65"
+23 Oct 2026,Spend Money,Stripe,Spend Money,,150.77,,"1,761.42"
+Total Stripe Fees,,,,,,,
+Closing Balance,,,,,,,"1,761.42"
+Hosting
+Opening Balance,,,,,,,0.00
+5 Nov 2025,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202511,899.00,,899.00
+5 Dec 2025,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202512,904.00,,"1,803.00"
+28 Dec 2025,Manual Journal,,Manual Journal,JE-202512,120.00,,"1,923.00"
+5 Jan 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202601,909.00,,"2,832.00"
+5 Feb 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202602,899.00,,"3,731.00"
+5 Mar 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202603,904.00,,"4,635.00"
+28 Mar 2026,Manual Journal,,Manual Journal,JE-202603,120.00,,"4,755.00"
+5 Apr 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202604,909.00,,"5,664.00"
+5 May 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202605,899.00,,"6,563.00"
+5 Jun 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202606,904.00,,"7,467.00"
+28 Jun 2026,Manual Journal,,Manual Journal,JE-202606,120.00,,"7,587.00"
+5 Jul 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202607,909.00,,"8,496.00"
+5 Aug 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202608,899.00,,"9,395.00"
+5 Sep 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202609,904.00,,"10,299.00"
+28 Sep 2026,Manual Journal,,Manual Journal,JE-202609,120.00,,"10,419.00"
+5 Oct 2026,Payable Invoice,Northwind Hosting,Payable Invoice,NH-202610,909.00,,"11,328.00"
+Total Hosting,,,,,,,
+Closing Balance,,,,,,,"11,328.00"
+Rent
+Opening Balance,,,,,,,0.00
+2 Nov 2025,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"4,500.00"
+2 Dec 2025,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"9,000.00"
+2 Jan 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"13,500.00"
+2 Feb 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"18,000.00"
+2 Mar 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"22,500.00"
+2 Apr 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"27,000.00"
+2 May 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"31,500.00"
+2 Jun 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"36,000.00"
+2 Jul 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"40,500.00"
+2 Aug 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"45,000.00"
+2 Sep 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"49,500.00"
+2 Oct 2026,Spend Money,Harbor Lane Properties,Spend Money,,"4,500.00",,"54,000.00"
+Total Rent,,,,,,,
+Closing Balance,,,,,,,"54,000.00"

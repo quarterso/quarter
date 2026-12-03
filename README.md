@@ -1,0 +1,89 @@
+<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Files, Cent, Quarter Receipts, and Pipelines next. quarterfi.com"></a>
+
+# Quarter
+
+AI-native finance. Open tools for people who write money software, and every answer shows its source.
+
+Everything here runs on your machine and reads files only. It opens no network connection, stores nothing and never moves money.
+
+| Tool | What it does | Status |
+|---|---|---|
+| **Quarter Files** | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Works on our test files. Many public samples are still refused (see Honest limits). |
+| **Cent** | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
+| **The Quarter plugin** | Quarter Files and Cent in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Works locally. Not in a marketplace yet. |
+| **Quarter Receipts** | Ed25519 receipts over a result and the records it cites, an append-only log, and offline verifiers in Rust and Python. | Works. No independent security review yet. |
+| **Pulley exit check** | Checks that every export from a closing equity platform is saved and opens, with a receipt per file. | Works on synthetic exports. |
+
+Coming, not in this repository yet: **Nickel** (reconciliation), **Dime** (monitoring) and the **Quarter Data MCP**. See [EXCLUDED.md](EXCLUDED.md).
+
+## Try it
+
+```sh
+cargo build --release -p quarter-files
+target/release/quarter-files check fixtures/bankfiles/operating.ofx
+target/release/quarter-files read fixtures/bankfiles/operating.ofx | head -3
+target/release/quarter-files clean fixtures/bankfiles/operating.bai --out /tmp/operating-clean
+```
+
+`clean` writes `records.csv` (typed, money in minor units), `records.jsonl` and `report.json` (the file's kind, SHA-256, each column's type and every problem found).
+
+An AI assistant can read one folder over MCP, and nothing outside it:
+
+```sh
+quarter-files mcp --root /path/to/exports
+```
+
+The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.md](plugins/quarter/README.md).
+
+## Honest limits
+
+- **Tested mostly on samples, not real files.** No format here has been confirmed on a real customer's export. [FORMATS.md](FORMATS.md) lists what each reader was tested on.
+- **Many sample files are refused.** On public sample files the OFX reader reads 12 of 29, BAI2 4 of 23, camt.053 7 of 19 and NACHA 30 of 48. A refusal names the line and the reason. `check` lists every problem at once.
+- **Books exports:** the QuickBooks and Xero readers read our own test files. Real Xero demo-company exports are refused today.
+- **Not audits.** Receipts prove what was computed from which files. They do not prove the files are true.
+- Version 0.1.0, pre-release. No independent security review. Linux and macOS for the Rust crates.
+
+## Build and test
+
+The Rust toolchain is pinned in `rust-toolchain.toml`. CI runs:
+
+```sh
+cargo build --locked
+cargo test --workspace --locked
+cargo clippy --locked --all-targets -- -D warnings
+cargo fmt --check
+cargo doc --locked --no-deps
+cargo deny check
+python3 -I verify/run_tests.py
+python3 -m unittest discover -s verifiers/python
+python3 -I scripts/validate-plugin.py plugins/quarter
+sh examples/run-all.sh
+```
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `crates/quarter-files` | The command line tool and MCP server |
+| `crates/readers` | The file readers |
+| `crates/schema` | One JSON shape for a financial record, canonical bytes and masking |
+| `crates/receipt` | Quarter Receipts: signing, the log and the Rust verifier |
+| `verifiers/python` | A second receipt verifier, standard library only |
+| `plugins/quarter` | The Claude Code plugin and the Cent skills |
+| `verify/` | The Pulley exit check (Python 3.9 or newer, standard library only) |
+| `fixtures/` | Test files Quarter wrote, with invented companies and numbers |
+| `docs/threat-model.md` | What receipts and masking do and do not protect |
+| `examples/` | One runnable example per tool, checked in CI |
+| `scripts/` | The release check and the plugin validator |
+
+## Community
+
+- **Questions and ideas:** [Discussions](https://github.com/quarterso/quarter/discussions).
+- **Bugs and requests:** issues. Look for **good first issue** if you want to help.
+- **What is next:** [ROADMAP.md](ROADMAP.md). **What changed:** [CHANGELOG.md](CHANGELOG.md).
+- **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+- **Examples you can run:** [examples/](examples/).
+
+## Licence
+
+Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

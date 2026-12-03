@@ -1,0 +1,42 @@
+# Changelog
+
+Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
+
+## 0.1.0 (2026-12)
+
+The first public release. In short, for sharing:
+
+- **Quarter Files** reads bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon) into one record shape, every record citing its line. `clean` turns a file into a typed CSV with a report.
+- **Cent** is six skills that teach AI coders to handle money correctly, for Claude Code, Cursor, AGENTS.md tools and any chat.
+- **Quarter Receipts** signs a result and the records it rests on with Ed25519, and anyone can check it offline in Rust or Python.
+- **The Pulley exit check** lists which exports you still need before your equity platform closes.
+
+### schema
+
+- The record: `Record`, `Body` and their parts, with one canonical JSON spelling and a SHA-256 version hash.
+- `json_schema()`: the JSON Schema (draft 2020-12) for a record.
+- `mask`, `cards`, `luhn`: masking of long digit runs and of card numbers written in groups.
+- `iso`, `parse_time`, `parse_utc`: fixed-width UTC time text and a reader for a subset of ISO 8601.
+- `State`, `Coverage`: how fresh and how complete a read of a source is.
+- `FDX_TRANSACTION`, `FDX_STATUS`: field names for FDX API v6 transactions.
+- `read_private`: read a file that only its owner can read.
+- `Reference`, `ReferenceKind`, `MAX_REFERENCES`: up to 4 references a source gives a record (bank, customer, end-to-end, check), as ids.
+
+### receipt
+
+- `Statement`, `Receipt`, `Signer`: Ed25519 receipts over a result hash and the hashes of the records it cites.
+- `Receipt::verify`: offline verification, with an optional pinned key and an optional log.
+- `Log`: an append-only daily log with RFC 9162 inclusion proofs and a signed head.
+- `quarter-receipt`: a command line program with `keygen`, `issue` and `verify`.
+- Test vectors under `crates/receipt/vectors`.
+
+### quarter-files
+
+- `check`, `read`, `clean` and `mcp`. `clean` writes a typed CSV, JSON lines and a report, guards formula cells and refuses an existing folder.
+
+### Repository
+
+- A second verifier in Python under `verifiers/python`, checked against the Rust crate by the test run.
+- The Quarter plugin (`plugins/quarter`): the quarter-files MCP server and the six Cent skills, with exports for other clients.
+- The Pulley exit check (`verify/pulley_exit.py`).
+- Known limits: Linux and macOS only. No independent security review has been done.
