@@ -4,7 +4,7 @@ Quarter is open core. The tools that run on your own machine and read your own f
 
 | Not here | What it is | Status |
 |---|---|---|
-| Nickel's advanced matcher | The full tie-out engine: payouts to bank lines and books, month by month, with every difference named | Closed. Nickel's basic command line (payouts against your bank file, Stripe against your app) is coming to this repository: see ROADMAP.md. |
+| Nickel's advanced matcher | The full tie-out engine: payouts to bank lines and books, month by month, with every difference named | Closed. Nickel's basic matching of payouts against your bank file is open, in `python/quarter/nickel` (D664); its other jobs are coming: see ROADMAP.md. |
 | Dime | Monitoring: rules over your money data, alerts with receipts | Closed, hosted later. |
 | The Quarter Data MCP | Public US bank, enforcement, Treasury and stablecoin data for AI assistants, each answer with its source | Coming. It is not packaged yet, so the plugin here does not include it. |
 | Proofs for regulated firms | The daily FBO and reserve proofs, the month report and its receipts | Closed. |
