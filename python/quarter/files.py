@@ -5,7 +5,8 @@ The binary prints its record contract first (`read --format jsonl --schema-versi
 each citing the line of the file it came from. A contract this module does not know is refused, so a changed record
 shape fails loudly instead of being read wrong. A refusal by the reader comes back as ReadRefused in its own words.
 
-The binary is QUARTER_FILES_BIN, else `quarter-files` on PATH. Standard library only.
+The binary is QUARTER_INGEST_BIN, else `quarter-ingest` in the folder the quarter command runs from (so an unpacked
+release archive works with no install), else `quarter-ingest` on PATH. Standard library only.
 """
 
 from __future__ import annotations
@@ -15,9 +16,12 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
+BINARY = "quarter-ingest"
 CONTRACTS = frozenset({"quarter-files-read/1"})
 TIMEOUT_SECONDS = 120
 BANK_KINDS = frozenset({"bank-file", "csv"})
@@ -55,10 +59,18 @@ class Record:
 
 
 def binary() -> str:
-    path = os.environ.get("QUARTER_FILES_BIN") or shutil.which("quarter-files")
-    if not path:
-        raise BinaryMissing("quarter-files not found: set QUARTER_FILES_BIN or put it on PATH")
-    return path
+    """The quarter-ingest binary: the setting, then beside the quarter command (quarter.pyz), then PATH."""
+    setting = os.environ.get("QUARTER_INGEST_BIN")
+    if setting:
+        return setting
+    here = Path(sys.argv[0]).resolve().parent
+    beside = here / BINARY
+    if beside.is_file() and os.access(beside, os.X_OK):
+        return str(beside)
+    found = shutil.which(BINARY)
+    if found:
+        return found
+    raise BinaryMissing(f"{BINARY} not found: looked at QUARTER_INGEST_BIN, in {here}, and on PATH")
 
 
 def run(path, kind: str | None = None) -> tuple[dict, list[dict]]:

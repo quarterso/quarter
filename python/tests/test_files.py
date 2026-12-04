@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """quarter.files: reading through the quarter-files binary's record contract (D662, one reader).
 
-Most tests use a stand-in binary that prints canned output. The last runs the real binary when QUARTER_FILES_BIN is
+Most tests use a stand-in binary that prints canned output. The last runs the real binary when QUARTER_INGEST_BIN is
 set (CI and the laptop do), and is skipped otherwise.
 """
 
 import os
 import sys
+import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
@@ -95,19 +96,42 @@ class Reads(unittest.TestCase):
         with StandIn(lines(CONTRACT, books)), self.assertRaises(files.ReadRefused):
             files.read("gl.csv")
 
-    def test_no_binary_says_so(self):
+    def test_the_binary_is_found_beside_quarter_pyz_after_the_setting_and_before_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            beside = folder / "quarter-ingest"
+            beside.write_text("#!/bin/sh\n")
+            beside.chmod(0o755)
+            pyz = folder / "quarter.pyz"
+            with (
+                mock.patch.object(files.sys, "argv", [str(pyz)]),
+                mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": ""}),
+            ):
+                self.assertEqual(files.binary(), str(beside.resolve()))
+                with mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": "/opt/q/quarter-ingest"}):
+                    self.assertEqual(files.binary(), "/opt/q/quarter-ingest")
+            with (
+                mock.patch.object(files.sys, "argv", [str(folder / "elsewhere" / "quarter.pyz")]),
+                mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": ""}),
+                mock.patch.object(files.shutil, "which", return_value="/usr/local/bin/quarter-ingest"),
+            ):
+                self.assertEqual(files.binary(), "/usr/local/bin/quarter-ingest")
+
+    def test_no_binary_says_where_it_looked(self):
         with (
-            mock.patch.dict(os.environ, {"QUARTER_FILES_BIN": ""}),
+            mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": ""}),
             mock.patch.object(files.shutil, "which", return_value=None),
-            self.assertRaises(files.BinaryMissing),
+            self.assertRaises(files.BinaryMissing) as cm,
         ):
             files.read("operating.bai")
+        self.assertIn("QUARTER_INGEST_BIN", str(cm.exception))
+        self.assertIn("PATH", str(cm.exception))
 
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
-@unittest.skipUnless(os.environ.get("QUARTER_FILES_BIN"), "set QUARTER_FILES_BIN to the built quarter-files to run")
+@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-files to run")
 class RealBinary(unittest.TestCase):
     def test_the_bai2_fixture_reads_through_the_real_binary(self):
         records = files.read(FIXTURES / "bankfiles" / "operating.bai")

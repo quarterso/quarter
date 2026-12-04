@@ -29,7 +29,7 @@ sh examples/run-all.sh
 ```
 
 The Python parts (the Pulley exit check, the verifier, the plugin and its scripts) need Python 3.9 or later and the
-standard library only. Quarter Pipelines (`python/`) needs Python 3.11 or later, for `tomllib`; set QUARTER_FILES_BIN to
+standard library only. Quarter Pipelines (`python/`) needs Python 3.11 or later, for `tomllib`; set QUARTER_INGEST_BIN to
 the built `quarter-files` to run its tests against the real reader. Python changes keep to the standard library.
 
 To run the Python verifier's own tests alone:
