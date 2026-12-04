@@ -121,7 +121,7 @@ def _secret_line(text: str) -> tuple[int, str] | None:
         if line.startswith("[["):
             in_alert = line.startswith("[[alert]]")
             continue
-        if line.startswith("[") or not line or line.startswith("#"):
+        if line.startswith(("[", "#")) or not line:
             if line.startswith("["):
                 in_alert = False
             continue
@@ -282,7 +282,7 @@ def _iso(dt: datetime) -> str:
 
 
 def _parse(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
+    return datetime.fromisoformat(value).astimezone(UTC)
 
 
 def _z(dt: datetime) -> str:

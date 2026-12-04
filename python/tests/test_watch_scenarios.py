@@ -45,7 +45,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -70,7 +70,7 @@ def _watch(test):
     is a FAILURE (the intended test-first state) and never a skip.
     """
     try:
-        from quarter.watch import engine  # noqa: PLC0415
+        from quarter.watch import engine
     except ImportError as e:
         test.fail(f"Quarter Watch engine (quarter.watch.engine) not implemented yet: {e}")
     return engine
@@ -90,7 +90,7 @@ def _parse_clock(value):
     if m:
         y, mo, d, rest = m.groups()
         s = f"{y}-{int(mo):02d}-{int(d):02d}T{rest}"
-    return datetime.fromisoformat(s).astimezone(timezone.utc)
+    return datetime.fromisoformat(s).astimezone(UTC)
 
 
 def _scenario(name):
@@ -151,7 +151,8 @@ def _run_scenario(test, engine, folder, pipeline, scenario_name):
 def _assert_alerts(test, folder, expected):
     actual = _read_jsonl(folder / "alerts.jsonl")
     test.assertEqual(
-        len(actual), len(expected),
+        len(actual),
+        len(expected),
         f"expected {len(expected)} alert lines, got {len(actual)}:\n{json.dumps(actual, indent=1)}",
     )
     for got, want in zip(actual, expected):
@@ -177,10 +178,10 @@ class LocalSlack:
 
     def __enter__(self):
         captured = self.requests
-        status = lambda: self.status  # noqa: E731
+        status = lambda: self.status
 
         class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):  # noqa: N802
+            def do_POST(self):
                 length = int(self.headers.get("Content-Length", 0))
                 captured.append(self.rfile.read(length).decode("utf-8", "replace"))
                 self.send_response(status())
@@ -233,7 +234,7 @@ class LocalSMTP:
         for raw in f:
             line = raw.decode("utf-8", "replace").strip()
             upper = line.upper()
-            if upper.startswith("EHLO") or upper.startswith("HELO"):
+            if upper.startswith(("EHLO", "HELO")):
                 conn.sendall(b"250-local\r\n250 OK\r\n")
             elif upper.startswith("DATA"):
                 conn.sendall(b"354 go\r\n")
@@ -266,11 +267,26 @@ class Fixtures(unittest.TestCase):
 
     def test_the_nine_scenarios_and_their_expected_files_are_present(self):
         self.assertIsNotNone(tomllib, "tomllib (Python 3.11+) is required")
-        for name in ("01-check-failed", "02-rows-threshold", "03-stale-input", "04-not-evaluated",
-                     "05-mute", "06-paging-budget", "07-secrets", "08-delivery", "09-chain"):
+        for name in (
+            "01-check-failed",
+            "02-rows-threshold",
+            "03-stale-input",
+            "04-not-evaluated",
+            "05-mute",
+            "06-paging-budget",
+            "07-secrets",
+            "08-delivery",
+            "09-chain",
+        ):
             self.assertTrue((FIXTURES / name).is_dir(), name)
-        for name in ("01-check-failed", "02-rows-threshold", "03-stale-input", "04-not-evaluated",
-                     "05-mute", "06-paging-budget"):
+        for name in (
+            "01-check-failed",
+            "02-rows-threshold",
+            "03-stale-input",
+            "04-not-evaluated",
+            "05-mute",
+            "06-paging-budget",
+        ):
             self.assertTrue(_expected(name, "expected-alerts.jsonl"))
             self.assertTrue(_expected(name, "expected-runs.jsonl"))
 
@@ -439,8 +455,11 @@ class Delivery(unittest.TestCase):
         alerts = _read_jsonl(folder / "alerts.jsonl")
         want = contract["file_alerts_after_payouts_missing"]
         projected = [_project(a, w) for a, w in zip(alerts, want)]
-        self.assertEqual(len(alerts), len(want),
-                         f"expected the fired alert and the delivery_failed line:\n{json.dumps(alerts, indent=1)}")
+        self.assertEqual(
+            len(alerts),
+            len(want),
+            f"expected the fired alert and the delivery_failed line:\n{json.dumps(alerts, indent=1)}",
+        )
         self.assertEqual(projected, want)
 
     def test_send_amounts_lets_the_amount_through_both_channels(self):
