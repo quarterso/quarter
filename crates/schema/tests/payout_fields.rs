@@ -5,7 +5,7 @@
 use std::sync::LazyLock;
 
 use jsonschema::Validator;
-use schema::{Body, Origin, PayoutStatus, Record, State, System, json_schema};
+use schema::{Day, Origin, PayoutStatus, Record, State, System, json_schema};
 use serde_json::{Map, Value, json};
 
 static VALIDATOR: LazyLock<Validator> =
@@ -43,15 +43,18 @@ fn payout_body() -> Value {
 fn a_payout_round_trips_with_payout_status_and_expected_arrival() {
     let mut body = payout_body();
     body["payout_status"] = json!("in_transit");
-    body["expected_arrival"] = json!("2026-11-09T00:00:00.000000Z");
+    body["expected_arrival"] = json!("2026-11-09");
     let w = wire(&body);
-    assert!(VALIDATOR.is_valid(&w), "the json schema must admit both fields");
+    assert!(
+        VALIDATOR.is_valid(&w),
+        "the json schema must admit both fields"
+    );
 
     let r: Record = serde_json::from_value(w).unwrap();
     assert_eq!(r.body().payout_status, Some(PayoutStatus::InTransit));
     assert_eq!(
-        r.body().expected_arrival.as_ref().map(|t| t.as_str()),
-        Some("2026-11-09T00:00:00.000000Z"),
+        r.body().expected_arrival.as_ref().map(Day::as_str),
+        Some("2026-11-09"),
     );
 
     // A serialize then deserialize leaves the canonical bytes alone.
@@ -61,7 +64,7 @@ fn a_payout_round_trips_with_payout_status_and_expected_arrival() {
     // The fields come back out under their own names.
     let out = serde_json::to_value(r.body()).unwrap();
     assert_eq!(out["payout_status"], json!("in_transit"));
-    assert_eq!(out["expected_arrival"], json!("2026-11-09T00:00:00.000000Z"));
+    assert_eq!(out["expected_arrival"], json!("2026-11-09"));
 
     // Every spelling the file can write maps to a named variant.
     for (text, variant) in [
@@ -89,10 +92,16 @@ fn a_payout_without_the_new_fields_is_byte_identical_to_before() {
     let out = serde_json::to_value(r.body()).unwrap();
     assert!(out.get("payout_status").is_none(), "{out}");
     assert!(out.get("expected_arrival").is_none(), "{out}");
-    assert_eq!(out, body, "a body without the new fields keeps its exact bytes");
+    assert_eq!(
+        out, body,
+        "a body without the new fields keeps its exact bytes"
+    );
 
     // The version hash is the hash of a body with no new keys, so a record without them is unchanged.
-    assert_eq!(r.version_hash(), sha256(&serde_json::to_string(&body).unwrap()));
+    assert_eq!(
+        r.version_hash(),
+        sha256(&serde_json::to_string(&body).unwrap())
+    );
 }
 
 #[test]
@@ -117,7 +126,7 @@ fn only_a_payout_may_carry_the_new_fields_in_from_graph() {
         if field == "payout_status" {
             json!("paid")
         } else {
-            json!("2026-11-09T00:00:00.000000Z")
+            json!("2026-11-09")
         }
     };
 
@@ -128,8 +137,8 @@ fn only_a_payout_may_carry_the_new_fields_in_from_graph() {
     let r = Record::from_graph(&payout, &origin).unwrap();
     assert_eq!(r.body().payout_status, Some(PayoutStatus::Paid));
     assert_eq!(
-        r.body().expected_arrival.as_ref().map(|t| t.as_str()),
-        Some("2026-11-09T00:00:00.000000Z"),
+        r.body().expected_arrival.as_ref().map(Day::as_str),
+        Some("2026-11-09"),
     );
 
     // Any other kind carrying either field is refused.
@@ -153,7 +162,7 @@ fn serde_refuses_a_non_payout_body_that_carries_the_new_fields() {
         body[field] = if field == "payout_status" {
             json!("paid")
         } else {
-            json!("2026-11-09T00:00:00.000000Z")
+            json!("2026-11-09")
         };
         assert!(
             serde_json::from_value::<Record>(wire(&body)).is_err(),
@@ -166,7 +175,10 @@ fn serde_refuses_a_non_payout_body_that_carries_the_new_fields() {
 #[test]
 fn payout_status_is_its_own_enum_separate_from_status() {
     let names: Vec<&str> = PayoutStatus::ALL.iter().map(|s| s.as_str()).collect();
-    assert_eq!(names, ["paid", "failed", "canceled", "in_transit", "pending"]);
+    assert_eq!(
+        names,
+        ["paid", "failed", "canceled", "in_transit", "pending"]
+    );
     assert_eq!(PayoutStatus::NAMES, names.as_slice());
     // An unknown status is refused, not silently dropped.
     let mut body = payout_body();
