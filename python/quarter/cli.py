@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""quarter: run a money-data pipeline from one small file, on your machine.
+"""quarter: open tools for money in software, on your machine. One command, a subcommand per product.
 
-    quarter check PIPELINE.toml   check the file; nothing is read or run
-    quarter run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
-    quarter runs FOLDER           list a folder's runs and check their receipt chain
+    quarter flows check PIPELINE.toml   Quarter Flows: check a pipeline file; nothing is read or run
+    quarter flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
+    quarter flows runs FOLDER           list a folder's runs and check their receipt chain
 
-Exit 0 when the run is ok, 1 when a step or check failed, 2 when the file is refused.
+Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
 """
 
 from __future__ import annotations
@@ -21,12 +21,23 @@ def _n(count: int, word: str) -> str:
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
+def _usage() -> int:
+    print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
+    return 2
+
+
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    usage = __doc__.strip().split("\n\n")[1]
+    products = {"flows": flows}
+    if not args or args[0] not in products:
+        return _usage()
+    return products[args[0]](args[1:])
+
+
+def flows(args: list[str]) -> int:
+    """Quarter Flows: check, run or list pipelines."""
     if len(args) != 2 or args[0] not in ("check", "run", "runs"):
-        print(usage, file=sys.stderr)
-        return 2
+        return _usage()
     cmd, target = args
     if cmd == "runs":
         for path in execute._records(Path(target)):
