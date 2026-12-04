@@ -42,7 +42,7 @@ STATUSES = ("landed", "late", "short", "over", "missing", "not_proved", "failed"
 @dataclass(frozen=True)
 class Payout:
     id: str
-    amount_minor: int  # positive: what should reach the bank
+    amount_minor: int  # what reaches the bank; negative when the processor debits the bank
     currency: str
     arrival: date
     arrival_from: str  # expected_arrival when the file gives it, else effective_at
@@ -81,7 +81,7 @@ def _payout(r) -> Payout:
     )
     return Payout(
         r.source_id,
-        abs(r.amount_minor),
+        -r.amount_minor,  # what reaches the bank: a payout leaves the balance, so its record is negative
         r.currency,
         arrival,
         arrival_from,
@@ -194,7 +194,7 @@ def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
     payouts.sort(key=lambda p: (p.arrival, p.id))
     bank = sorted(bank_records, key=lambda b: (b.occurred_on, b.file, b.line or 0, b.source_id))
     credits = [b for b in bank if b.amount_minor > 0]
-    matched, why = match([p for p in payouts if p.id not in off], credits)
+    matched, why = match([p for p in payouts if p.id not in off and p.amount_minor > 0], credits)
     days = [b.occurred_on for b in bank]
     first, last = (min(days), max(days)) if days else (None, None)
     answers = []
@@ -216,6 +216,12 @@ def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
         }
         if p.id in off:
             a.update(status="failed", why=f"the processor file shows it {off[p.id]}, so it is not expected at the bank")
+        elif p.amount_minor <= 0:
+            a.update(
+                status="not_proved",
+                why=f"a negative payout is a debit of {_fmt(-p.amount_minor, p.currency)} from "
+                "the bank; matching debits is not built yet",
+            )
         elif p.id in matched:
             b = matched[p.id]
             a.update(bank=_bank_line(b), rule="id" if p.id in b.keys else "amount")
