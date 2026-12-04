@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Nickel, payouts against the bank: one answer and one chained receipt per payout, from records the readers wrote.
+"""Quarter Proofs, payouts against the bank: one answer and one chained receipt per payout, from records the readers wrote.
 
 The scenario is the platform's payout_tie test, moved with the code: November 2026, where the 2nd is a Monday and
 the 11th (Veterans Day) a bank holiday.

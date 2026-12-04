@@ -18,12 +18,12 @@
     "files_root": {
       "type": "directory",
       "title": "Files folder",
-      "description": "The one folder whose files Quarter Files may read. Nothing outside it is read.",
+      "description": "The one folder whose files Quarter Ingest may read. Nothing outside it is read.",
       "required": true
     },
     "files_bin": {
       "type": "string",
-      "title": "Quarter Files command",
+      "title": "Quarter Ingest command",
       "description": "The quarter-files binary, a name on PATH or a full path.",
       "default": "quarter-files"
     }

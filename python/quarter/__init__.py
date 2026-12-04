@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Quarter Pipelines and Nickel: one small file runs a money-data pipeline on your machine. Standard library only."""
+"""The quarter command: Quarter Flows (pipelines) and Quarter Proofs (payout checks), on your machine. Standard library only."""
 
 VERSION = "0.1.0"
