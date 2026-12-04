@@ -1,0 +1,3 @@
+# Ruff for CI, pinned by version and hash (pip --require-hashes). The Linux x86_64 wheel CI installs; update both
+# together, from https://pypi.org/pypi/ruff/<version>/json, when ruff is bumped.
+ruff==0.17.5 --hash=sha256:40ca8afaac309b41a5b2e09e4e7beb1f824826b93c25697c4d74f573324fba4e
