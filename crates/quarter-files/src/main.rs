@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// quarter-files: check and read finance export files on this machine, and serve them to an AI assistant over MCP.
+// quarter-ingest: check and read finance export files on this machine, and serve them to an AI assistant over MCP.
 // It reads files only. It opens no network connection and stores nothing.
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -18,7 +18,7 @@ pub const MAX_READ: u64 = 64 << 20;
 
 #[derive(Parser)]
 #[command(
-    name = "quarter-files",
+    name = "quarter-ingest",
     version,
     about = "Check and read finance export files. Reads only; no network."
 )]
@@ -148,7 +148,7 @@ fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("quarter-files: {e}");
+            eprintln!("quarter-ingest: {e}");
             ExitCode::FAILURE
         }
     }

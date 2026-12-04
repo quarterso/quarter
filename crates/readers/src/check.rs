@@ -52,7 +52,7 @@ pub enum Kind {
     Export(seller::Export),
 }
 
-// The names `quarter check --as` takes, each the import subcommand that reads the kind.
+// The names `quarter-ingest check --as` takes, each naming the reader for one kind.
 pub const NAMES: [&str; 11] = [
     "bank-file",
     "stripe",

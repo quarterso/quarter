@@ -38,7 +38,8 @@ pub fn kind_of(bytes: &[u8], given: Option<Kind>, today: Date) -> Result<Kind, S
         .into_iter()
         .find(|k| k.read(bytes, today).is_ok())
         .ok_or_else(|| {
-            "no reader reads this file whole; run `quarter-files check` to see every problem".into()
+            "no reader reads this file whole; run `quarter-ingest check` to see every problem"
+                .into()
         })
 }
 
@@ -105,7 +106,7 @@ pub fn checked(bytes: &[u8], given: Option<Kind>, today: Date) -> Value {
     }
     let ours = |v: &mut Value| {
         if let Some(kind) = v["kind"].as_str().map(str::to_owned) {
-            v["command"] = format!("quarter-files read --as {kind}").into();
+            v["command"] = format!("quarter-ingest read --as {kind}").into();
         }
     };
     for r in out["reads_as"].as_array_mut().into_iter().flatten() {

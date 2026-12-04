@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""quarter.files: reading through the quarter-files binary's record contract (D662, one reader).
+"""quarter.files: reading through the quarter-ingest binary's record contract (D662, one reader).
 
 Most tests use a stand-in binary that prints canned output. The last runs the real binary when QUARTER_INGEST_BIN is
 set (CI and the laptop do), and is skipped otherwise.
@@ -80,7 +80,7 @@ class Reads(unittest.TestCase):
 
     def test_the_readers_refusal_comes_back_in_its_own_words(self):
         with (
-            StandIn(stderr="quarter-files: line 3: the amount is not a number\n", code=1),
+            StandIn(stderr="quarter-ingest: line 3: the amount is not a number\n", code=1),
             self.assertRaises(files.ReadRefused) as cm,
         ):
             files.read("bad.csv")
@@ -137,7 +137,7 @@ class Reads(unittest.TestCase):
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
-@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-files to run")
+@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
 class RealBinary(unittest.TestCase):
     def test_the_bai2_fixture_reads_through_the_real_binary(self):
         records = files.read(FIXTURES / "bankfiles" / "operating.bai")

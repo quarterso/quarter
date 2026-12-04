@@ -91,7 +91,7 @@ impl Server {
                     .as_str()
                     .unwrap_or(PROTOCOL);
                 json!({"protocolVersion": asked, "capabilities": {"tools": {}},
-                       "serverInfo": {"name": "quarter-files", "version": env!("CARGO_PKG_VERSION")},
+                       "serverInfo": {"name": "quarter-ingest", "version": env!("CARGO_PKG_VERSION")},
                        "instructions": "Reads finance export files in one shared folder. Read only: it never writes, sends or moves anything."})
             }
             "ping" => json!({}),

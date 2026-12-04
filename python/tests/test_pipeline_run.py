@@ -168,7 +168,7 @@ class Run(unittest.TestCase):
         self.assertIn("po_B", rec["steps"][-1]["detail"])
 
     def test_a_refused_source_stops_the_run_in_the_readers_words(self):
-        self.use(StandIn(stderr="quarter-files: line 3: the amount is not a number\n", code=1))
+        self.use(StandIn(stderr="quarter-ingest: line 3: the amount is not a number\n", code=1))
         rec = self.run_it()
         self.assertEqual((rec["status"], rec["failed_step"]), ("failed", "read payouts"))
         self.assertEqual(rec["steps"][0]["detail"], "exports/payouts.csv: line 3: the amount is not a number")

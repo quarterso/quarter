@@ -6,7 +6,7 @@ fails the run if a payout is missing or more than one business day late. The fil
 ```sh
 cargo build --locked
 cd examples/flows
-QUARTER_INGEST_BIN=../../target/debug/quarter-files python3 -I ../../python/bin/quarter flows run pipeline.toml
+QUARTER_INGEST_BIN=../../target/debug/quarter-ingest python3 -I ../../python/bin/quarter flows run pipeline.toml
 ```
 
 It prints one line per step and the payouts that did not land, then writes `out/payouts.csv`, `out/payouts.sqlite`

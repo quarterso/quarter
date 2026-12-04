@@ -4,7 +4,7 @@ Finance tools for AI coders. Version 0.1.0, pre-release. Everything here reads; 
 
 | Inside | What it is | Status |
 |---|---|---|
-| **Quarter Ingest** (MCP server `quarter-files`) | Read, check and clean bank and payment export files: OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon. Each record cites its source line. | Works. Build the binary first: `cargo build --release -p quarter-files`. |
+| **Quarter Ingest** (MCP server `quarter-ingest`) | Read, check and clean bank and payment export files: OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon. Each record cites its source line. | Works. Build the binary first: `cargo build --release -p quarter-files`. |
 | **Quarter Guard** (the money skills) | Six skills that teach an AI coder to handle money correctly. | Works. Plain markdown, each skill citing its sources. |
 | **Quarter Data MCP** | Public US bank, enforcement, Treasury and stablecoin data, each answer with its source. | Coming. Not in this plugin yet. |
 
@@ -32,8 +32,8 @@ The plugin asks for two settings:
 
 | Setting | What to give |
 |---|---|
-| `files_root` | The one folder Quarter Ingest may read. Nothing outside it is opened. |
-| `files_bin` | The `quarter-files` binary (default `quarter-files` on PATH) |
+| `ingest_root` | The one folder Quarter Ingest may read. Nothing outside it is opened. |
+| `ingest_bin` | The `quarter-ingest` binary (default `quarter-ingest` on PATH) |
 
 Check it with `claude plugin validate plugins/quarter`, then run `/mcp` in a session to see the server.
 
@@ -46,7 +46,7 @@ Check it with `claude plugin validate plugins/quarter`, then run `/mcp` in a ses
 **Quarter Ingest in any MCP client.** The server runs over stdio:
 
 ```json
-{"mcpServers": {"quarter-files": {"command": "quarter-files", "args": ["mcp", "--root", "/path/to/exports"]}}}
+{"mcpServers": {"quarter-ingest": {"command": "quarter-ingest", "args": ["mcp", "--root", "/path/to/exports"]}}}
 ```
 
 That is the shape Cursor (`.cursor/mcp.json`) and Claude Desktop use. VS Code (`.vscode/mcp.json`) names the key

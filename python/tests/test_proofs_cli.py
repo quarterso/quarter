@@ -129,7 +129,9 @@ class Payouts(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("no payouts in", err)
         self.assertIn("Payouts report", err)
-        code, _, err = self.run_cli(*self.files(), stderr="quarter-files: line 3: the amount is not a number\n", code=1)
+        code, _, err = self.run_cli(
+            *self.files(), stderr="quarter-ingest: line 3: the amount is not a number\n", code=1
+        )
         self.assertEqual(code, 2)
         self.assertIn("payouts.csv: line 3: the amount is not a number", err)
         self.assertEqual(self.run_cli()[0], 2)

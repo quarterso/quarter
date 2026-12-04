@@ -4,7 +4,7 @@ about: Something reads, checks or verifies wrong
 labels: bug
 ---
 
-**What you ran.** The exact command, and the commit or version (`quarter-files --version`).
+**What you ran.** The exact command, and the commit or version (`quarter-ingest --version`).
 
 **What happened, and what you expected.** Paste the output. For a reader problem, the line number `check` names.
 

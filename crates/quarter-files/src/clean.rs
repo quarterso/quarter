@@ -188,7 +188,7 @@ pub fn clean(
     }
 
     let report = json!({
-        "tool": "quarter-files clean",
+        "tool": "quarter-ingest clean",
         "version": env!("CARGO_PKG_VERSION"),
         "file": file_name,
         "bytes": bytes.len(),
@@ -337,7 +337,7 @@ mod tests {
         )
         .err()
         .unwrap();
-        assert!(err.contains("quarter-files check"), "{err}");
+        assert!(err.contains("quarter-ingest check"), "{err}");
     }
 
     #[test]
