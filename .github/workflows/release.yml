@@ -141,9 +141,9 @@ jobs:
             chmod +x "$stage/server/bin/$arch/quarter-ingest"
           done
           out="quarter-mcp-${ref}.mcpb"
-          npx --yes @anthropic-ai/mcpb validate "$stage/manifest.json"
-          npx --yes @anthropic-ai/mcpb pack "$stage" "$out"
-          npx --yes @anthropic-ai/mcpb info "$out"
+          npx --yes @anthropic-ai/mcpb@2.1.2 validate "$stage/manifest.json"
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack "$stage" "$out"
+          npx --yes @anthropic-ai/mcpb@2.1.2 info "$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mcpb
