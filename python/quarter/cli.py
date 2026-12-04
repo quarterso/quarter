@@ -5,6 +5,8 @@
     quarter flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
     quarter flows runs FOLDER           list a folder's runs and check their receipt chain
     quarter proofs payouts PAYOUTS BANK Quarter Proofs: did every payout reach the bank?
+    quarter ingest ...                  Quarter Ingest: read, check and clean bank and payment files
+    quarter receipts ...                Quarter Receipts: verify a receipt, manage a key
 
 Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
 """
@@ -12,10 +14,11 @@ Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is re
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
-from quarter import proofs
+from quarter import files, proofs
 from quarter.pipeline import execute, spec
 
 
@@ -30,10 +33,25 @@ def _usage() -> int:
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    products = {"flows": flows, "proofs": proofs.main}
+    products = {
+        "flows": flows,
+        "proofs": proofs.main,
+        "ingest": lambda rest: _handoff(files.BINARY, "QUARTER_INGEST_BIN", rest),
+        "receipts": lambda rest: _handoff("quarter-receipt", "QUARTER_RECEIPT_BIN", rest),
+    }
     if not args or args[0] not in products:
         return _usage()
     return products[args[0]](args[1:])
+
+
+def _handoff(name: str, setting: str, rest: list[str]) -> int:
+    """Quarter Ingest and Quarter Receipts are Rust binaries: hand them the arguments and return their exit code."""
+    try:
+        path = files.find(name, setting)
+    except files.BinaryMissing as e:
+        print(f"quarter: {e}", file=sys.stderr)
+        return 2
+    return subprocess.run([path, *rest], check=False).returncode
 
 
 def flows(args: list[str]) -> int:

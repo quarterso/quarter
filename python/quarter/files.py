@@ -58,19 +58,24 @@ class Record:
     record: dict  # the reader's own record, as printed
 
 
-def binary() -> str:
-    """The quarter-ingest binary: the setting, then beside the quarter command (quarter.pyz), then PATH."""
-    setting = os.environ.get("QUARTER_INGEST_BIN")
-    if setting:
-        return setting
+def find(name: str, setting: str) -> str:
+    """A Quarter binary: its setting, then beside the quarter command (quarter.pyz), then PATH."""
+    chosen = os.environ.get(setting)
+    if chosen:
+        return chosen
     here = Path(sys.argv[0]).resolve().parent
-    beside = here / BINARY
+    beside = here / name
     if beside.is_file() and os.access(beside, os.X_OK):
         return str(beside)
-    found = shutil.which(BINARY)
+    found = shutil.which(name)
     if found:
         return found
-    raise BinaryMissing(f"{BINARY} not found: looked at QUARTER_INGEST_BIN, in {here}, and on PATH")
+    raise BinaryMissing(f"{name} not found: looked at {setting}, in {here}, and on PATH")
+
+
+def binary() -> str:
+    """The quarter-ingest binary."""
+    return find(BINARY, "QUARTER_INGEST_BIN")
 
 
 def run(path, kind: str | None = None) -> tuple[dict, list[dict]]:
