@@ -155,13 +155,10 @@ def _checker(check):
         bad = [
             a
             for a in answers
-            if a["status"] in CHECKED[check.rule]
-            and (check.rule != "payout_late" or a["business_days_late"] > limit)
+            if a["status"] in CHECKED[check.rule] and (check.rule != "payout_late" or a["business_days_late"] > limit)
         ]
         if bad:
-            parts = [
-                f"{a['payout_id']} {a['status']}: {a.get('why') or whys.get(a['payout_id'], '')}" for a in bad
-            ]
+            parts = [f"{a['payout_id']} {a['status']}: {a.get('why') or whys.get(a['payout_id'], '')}" for a in bad]
             raise StepFailed("; ".join(parts))
         return "none"
 
@@ -238,7 +235,8 @@ def write_output(output, table: list[dict], columns: tuple = COLUMNS) -> bytes:
         w.writeheader()
         # A cell a spreadsheet would read as a formula is written with a leading quote.
         w.writerows(
-            {k: ("'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v) for k, v in r.items()} for r in table
+            {k: ("'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v) for k, v in r.items()}
+            for r in table
         )
         tmp.write_text(text.getvalue(), encoding="utf-8")
     elif output.format == "jsonl":

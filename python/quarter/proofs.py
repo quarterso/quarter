@@ -16,13 +16,12 @@ failed, which usually means the processor could not pay into the bank account),
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
-
-import csv
-import io
 
 from quarter import files
 from quarter.nickel import gross_to_net as gtn
@@ -152,8 +151,11 @@ def gross_to_net(args: list[str]) -> int:
         prog="quarter proofs gross-to-net", description="Does each payout equal the itemized rows that make it up?"
     )
     parser.add_argument("recon", help="the processor's itemized payout reconciliation report (CSV)")
-    parser.add_argument("payouts", nargs="?", help="the Payouts report (CSV); without it, the reconciliation report's "
-                        "own payout rows are used")
+    parser.add_argument(
+        "payouts",
+        nargs="?",
+        help="the Payouts report (CSV); without it, the reconciliation report's own payout rows are used",
+    )
     parser.add_argument("bank", nargs="?", help="the bank statement (CSV, OFX, BAI2 or camt.053) to land each payout")
     parser.add_argument("--out", help="a new or empty folder for the answers (default: gross-to-net next to RECON)")
     try:

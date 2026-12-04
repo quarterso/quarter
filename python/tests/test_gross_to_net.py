@@ -18,17 +18,44 @@ def rec(type_, external_id, amount_minor, payout, *, currency="USD", line=2, ref
         refs.append({"external_id": payout, "type": "payout"})
     if charge:
         refs.insert(0, {"external_id": charge, "type": "payment"})
-    record = {"type": type_, "external_id": external_id, "amount_minor": amount_minor, "currency": currency,
-              "refs": refs}
+    record = {
+        "type": type_,
+        "external_id": external_id,
+        "amount_minor": amount_minor,
+        "currency": currency,
+        "refs": refs,
+    }
     keys = frozenset({r["external_id"] for r in refs})
-    return Record("processor", type_, external_id, amount_minor, currency, date(2026, 11, 2), keys, line,
-                  "recon.csv", "stripe", record)
+    return Record(
+        "processor",
+        type_,
+        external_id,
+        amount_minor,
+        currency,
+        date(2026, 11, 2),
+        keys,
+        line,
+        "recon.csv",
+        "stripe",
+        record,
+    )
 
 
 def payout(pid, amount_minor, *, currency="USD", line=2):
     record = {"type": "payout", "external_id": pid, "amount_minor": amount_minor, "currency": currency}
-    return Record("processor", "payout", pid, amount_minor, currency, date(2026, 11, 6), frozenset(), line,
-                  "payouts.csv", "stripe", record)
+    return Record(
+        "processor",
+        "payout",
+        pid,
+        amount_minor,
+        currency,
+        date(2026, 11, 6),
+        frozenset(),
+        line,
+        "payouts.csv",
+        "stripe",
+        record,
+    )
 
 
 class GrossToNet(unittest.TestCase):
@@ -77,8 +104,10 @@ class GrossToNet(unittest.TestCase):
         self.assertEqual(result["answers"][0]["status"], "not_proved")
 
     def test_yen_is_zero_decimal(self):
-        recon = [rec("payment", "ch_a", 12000, "po_6", currency="JPY"),
-                 rec("transfer", "fee_txn_a", -432, "po_6", currency="JPY")]
+        recon = [
+            rec("payment", "ch_a", 12000, "po_6", currency="JPY"),
+            rec("transfer", "fee_txn_a", -432, "po_6", currency="JPY"),
+        ]
         a = self.one(recon, [payout("po_6", 11568, currency="JPY")])["answers"][0]
         self.assertEqual((a["currency"], a["rows_net_minor"], a["status"]), ("JPY", 11568, "ties"))
 
