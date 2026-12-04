@@ -4,6 +4,7 @@
     quarter flows check PIPELINE.toml   Quarter Flows: check a pipeline file; nothing is read or run
     quarter flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
     quarter flows runs FOLDER           list a folder's runs and check their receipt chain
+    quarter proofs payouts PAYOUTS BANK Quarter Proofs: did every payout reach the bank?
 
 Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
 """
@@ -14,6 +15,7 @@ import json
 import sys
 from pathlib import Path
 
+from quarter import proofs
 from quarter.pipeline import execute, spec
 
 
@@ -28,7 +30,7 @@ def _usage() -> int:
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    products = {"flows": flows}
+    products = {"flows": flows, "proofs": proofs.main}
     if not args or args[0] not in products:
         return _usage()
     return products[args[0]](args[1:])
