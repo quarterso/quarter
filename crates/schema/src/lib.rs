@@ -220,13 +220,13 @@ text!(
 text!(Day, "a date as YYYY-MM-DD", is_day);
 
 fn is_day(s: &str) -> bool {
-    let b = s.as_bytes();
-    if b.len() != 10
-        || b[4] != b'-'
-        || b[7] != b'-'
-        || !b[..4].iter().all(u8::is_ascii_digit)
-        || !b[5..7].iter().all(u8::is_ascii_digit)
-        || !b[8..].iter().all(u8::is_ascii_digit)
+    let bytes = s.as_bytes();
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !bytes[..4].iter().all(u8::is_ascii_digit)
+        || !bytes[5..7].iter().all(u8::is_ascii_digit)
+        || !bytes[8..].iter().all(u8::is_ascii_digit)
     {
         return false;
     }
@@ -235,9 +235,9 @@ fn is_day(s: &str) -> bool {
         s[5..7].parse::<u8>(),
         s[8..].parse::<u8>(),
     ) {
-        (Ok(y), Ok(m), Ok(d)) => time::Month::try_from(m)
+        (Ok(year), Ok(month), Ok(day)) => time::Month::try_from(month)
             .ok()
-            .and_then(|mon| time::Date::from_calendar_date(y, mon, d).ok())
+            .and_then(|mon| time::Date::from_calendar_date(year, mon, day).ok())
             .is_some(),
         _ => false,
     }
