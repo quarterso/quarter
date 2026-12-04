@@ -463,7 +463,10 @@ mod tests {
 
     #[test]
     fn a_multi_label_domain_is_masked() {
-        assert_eq!(masked_str("jane@shop.mail.example"), "j***@shop.mail.example");
+        assert_eq!(
+            masked_str("jane@shop.mail.example"),
+            "j***@shop.mail.example"
+        );
     }
 
     #[test]
