@@ -132,3 +132,27 @@ fn a_deduced_date_format_rides_on_each_line_and_a_given_one_wins() {
     assert_eq!(code, 1);
     assert!(err.contains("--date-format reads a bank CSV only"), "{err}");
 }
+
+// F2.1: a BAI2 line whose currency is the format's default, because the file names none, says so beside its record.
+#[test]
+fn a_bai2_default_currency_rides_on_each_line_it_applies_to() {
+    let file = fixture("variants/bai2-no-currency.bai");
+    let (code, out, err) = run(&["read", file.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let lines: Vec<Value> = out
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 1);
+    assert_eq!(
+        lines[0]["currency"],
+        "USD (BAI2 default: no currency in 02 or 03)"
+    );
+    assert_eq!(lines[0]["record"]["currency"], "USD");
+    let named = fixture("operating.bai");
+    let (_, out, _) = run(&["read", named.to_str().unwrap()]);
+    for l in out.lines() {
+        let v: Value = serde_json::from_str(l).unwrap();
+        assert!(v.get("currency").is_none(), "{v}");
+    }
+}

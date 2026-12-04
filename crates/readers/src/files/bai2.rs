@@ -142,6 +142,8 @@ struct Account {
     key: String,
     number: String,
     currency: String,
+    // Neither the group nor the account names a currency, so it is the BAI2 default.
+    defaulted: bool,
     records: u64,
     control: i64,
     opening: Option<i64>,
@@ -154,6 +156,7 @@ struct Group {
     originator: String,
     day: Date,
     currency: String,
+    defaulted: bool,
     records: u64,
     control: i64,
     accounts: u64,
@@ -244,11 +247,14 @@ fn group(f: &mut Fields, rec: &Rec, out: &Out) -> Result<Group, Error> {
     let (_, originator, _, day) = (f.next(), f.next(), f.next(), f.next());
     let day = yymmdd(day).ok_or_else(|| out.at(line, "the as-of date is not a YYMMDD date"))?;
     f.next();
+    let code = f.next();
     Ok(Group {
         at: line,
         originator: originator.into(),
         day,
-        currency: currency(f.next(), "USD", line, out)?,
+        // BAI2's default where the group names no currency.
+        currency: currency(code, "USD", line, out)?,
+        defaulted: code.is_empty(),
         records: rec.physical,
         control: 0,
         accounts: 0,
@@ -260,11 +266,13 @@ impl Reader {
         let line = rec.at;
         let g = self.group.as_ref().expect("matched with a group");
         let number = f.next();
+        let code = f.next();
         let mut a = Account {
             at: line,
             key: out.account(&g.originator, number, line)?,
             number: number.into(),
-            currency: currency(f.next(), &g.currency, line, out)?,
+            currency: currency(code, &g.currency, line, out)?,
+            defaulted: code.is_empty() && g.defaulted,
             records: rec.physical,
             control: 0,
             opening: None,
@@ -349,6 +357,9 @@ impl Reader {
             status: None,
             references: vec![("bank", bank_ref), ("customer", customer_ref)],
         };
+        if a.defaulted {
+            out.defaulted_currency.push(line);
+        }
         out.push(&a.key, e)
     }
 

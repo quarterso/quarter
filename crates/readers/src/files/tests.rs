@@ -1334,3 +1334,15 @@ fn camt_two_equal_payments_under_one_bank_ref_read_by_their_place_and_a_copy_the
         "{e}"
     );
 }
+
+#[test]
+fn bai2_with_no_currency_in_its_group_or_account_reads_as_usd_and_says_which_lines() {
+    let text = include_str!("../../../../fixtures/bankfiles/variants/bai2-no-currency.bai");
+    let f = ok(text);
+    assert_eq!(amounts(&f), [150_000]);
+    assert_eq!(f.lines[0].record["currency"], "USD");
+    assert_eq!(f.defaulted_currency, [4]);
+    // A group or an account that names its currency is not the default.
+    assert!(ok(BAI2).defaulted_currency.is_empty());
+    assert!(ok(BAI2_EMPTY_SUMMARY).defaulted_currency.is_empty());
+}

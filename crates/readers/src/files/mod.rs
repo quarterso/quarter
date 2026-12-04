@@ -62,7 +62,12 @@ pub struct File {
     pub not_proved: Vec<Value>,
     // References the file gave that are not schema ids, so no record keeps them: line, kind and why, never the value.
     pub dropped: Vec<Value>,
+    // The lines whose currency is the BAI2 default, USD, because neither the group (02) nor the account (03) names one.
+    pub defaulted_currency: Vec<usize>,
 }
+
+// What a read line says beside its record when its currency is the BAI2 default.
+pub const BAI2_DEFAULT_CURRENCY: &str = "USD (BAI2 default: no currency in 02 or 03)";
 
 pub fn detect(bytes: &[u8]) -> Option<Format> {
     let head = &bytes[..bytes.len().min(4096)];
@@ -117,6 +122,7 @@ pub fn read(bytes: &[u8], fingerprints: &Fingerprints) -> Result<File, Error> {
         split: out.split,
         not_proved: out.not_proved,
         dropped: out.dropped,
+        defaulted_currency: out.defaulted_currency,
     })
 }
 
@@ -185,6 +191,7 @@ struct Out<'a> {
     split: Vec<String>,
     not_proved: Vec<Value>,
     dropped: Vec<Value>,
+    defaulted_currency: Vec<usize>,
     ids: HashMap<String, usize>,
     hashes: HashMap<String, usize>,
 }
@@ -200,6 +207,7 @@ impl<'a> Out<'a> {
             split: Vec::new(),
             not_proved: Vec::new(),
             dropped: Vec::new(),
+            defaulted_currency: Vec::new(),
             ids: HashMap::new(),
             hashes: HashMap::new(),
         }
