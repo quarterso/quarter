@@ -1,0 +1,6 @@
+payout_id,balance_transaction_id,effective_at_utc,payout_expected_arrival_date,currency,gross,fee,net,reporting_category,payout_status
+po_1ExamplePaid,txn_1ExamplePaid,2026-11-02 00:00:00,2026-11-02,usd,-1748.60,0.00,-1748.60,payout,paid
+po_1ExampleTransit,txn_1ExampleTransit,2026-11-20 00:00:00,2026-11-21,usd,-920.15,0.00,-920.15,payout,in_transit
+po_1ExampleCanceled,txn_1ExampleCanceled,2026-11-05 00:00:00,2026-11-06,usd,-310.40,0.00,-310.40,payout,canceled
+po_1ExampleFailed,txn_1ExampleFailed,2026-11-07 00:00:00,2026-11-09,usd,-500.00,0.00,-500.00,payout,failed
+po_1ExampleFailed,txn_1ExampleReversal,2026-11-10 00:00:00,,usd,500.00,0.00,500.00,payout_reversal,
