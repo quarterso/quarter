@@ -83,7 +83,10 @@ def run(path, kind: str | None = None) -> tuple[dict, list[dict]]:
     args = [binary(), "read", "--format", "jsonl", "--schema-version"]
     if kind:
         args += ["--as", kind]
-    done = subprocess.run(args + [str(path)], capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False)
+    # "--" ends the options, so a file whose name starts with "-" is read as a file, never taken as a flag.
+    done = subprocess.run(
+        args + ["--", str(path)], capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False
+    )
     if done.returncode != 0:
         raise ReadRefused(done.stderr.strip().removeprefix("quarter-files: ") or f"exit status {done.returncode}")
     lines = done.stdout.splitlines()

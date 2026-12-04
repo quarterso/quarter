@@ -86,6 +86,12 @@ class Reads(unittest.TestCase):
             files.read("bad.csv")
         self.assertEqual(str(cm.exception), "line 3: the amount is not a number")
 
+    def test_a_file_named_like_a_flag_is_passed_after_the_end_of_options(self):
+        with StandIn(lines(CONTRACT)), mock.patch.object(files.subprocess, "run", wraps=files.subprocess.run) as run:
+            files.read("-v.csv")
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[-2:], ["--", "-v.csv"])
+
     def test_books_and_vendor_lists_are_not_read_here(self):
         books = {
             "line": None,
