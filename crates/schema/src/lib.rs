@@ -230,7 +230,11 @@ fn is_day(s: &str) -> bool {
     {
         return false;
     }
-    match (s[..4].parse::<i32>(), s[5..7].parse::<u8>(), s[8..].parse::<u8>()) {
+    match (
+        s[..4].parse::<i32>(),
+        s[5..7].parse::<u8>(),
+        s[8..].parse::<u8>(),
+    ) {
         (Ok(y), Ok(m), Ok(d)) => time::Month::try_from(m)
             .ok()
             .and_then(|mon| time::Date::from_calendar_date(y, mon, d).ok())
