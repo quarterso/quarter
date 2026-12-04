@@ -1,0 +1,9 @@
+{
+  "name": "quarter-mcpb-tool",
+  "private": true,
+  "description": "Pins the mcpb CLI and its whole dependency tree for the release job. Installed with npm ci --ignore-scripts.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  }
+}
