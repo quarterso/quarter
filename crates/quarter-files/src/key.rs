@@ -12,9 +12,15 @@ use std::process::Command;
 
 #[derive(clap::Args)]
 pub struct KeyArgs {
-    /// The key file bank-file account fingerprints are made with [default: $XDG_CONFIG_HOME/quarter/ingest.key or
-    /// ~/.config/quarter/ingest.key, made on first use, readable by its owner only]
-    #[arg(long, value_name = "FILE", conflicts_with = "ephemeral_key")]
+    // Help text as a string, not a doc comment, so the variable name shows without markdown quotes.
+    #[arg(
+        long,
+        value_name = "FILE",
+        conflicts_with = "ephemeral_key",
+        help = "The key file bank-file account fingerprints are made with \
+                [default: $XDG_CONFIG_HOME/quarter/ingest.key or ~/.config/quarter/ingest.key, \
+                made on first use, readable by its owner only]"
+    )]
     pub key_file: Option<PathBuf>,
     /// Make the fingerprints with a fresh key for this run only: nothing is kept on disk, and bank-file ids change on
     /// every run
