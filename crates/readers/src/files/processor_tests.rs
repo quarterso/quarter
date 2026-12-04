@@ -746,6 +746,42 @@ fn the_payouts_report_is_read_as_its_own_layout_with_the_status_stripe_gives() {
     );
 }
 
+// F2.3: Stripe's itemized Payouts report leaves balance_transaction_id out by default, so a payout and its reversal
+// share the payout_id. Both read; the reversal is a transfer citing its payout, with an id of its own.
+#[test]
+fn a_payouts_report_without_balance_transaction_ids_reads_a_payout_and_its_reversal() {
+    let head = "payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status";
+    let r = file(
+        format!(
+            "{head}\npo_REV,2026-11-10 00:00:00,usd,-70.00,0.00,-70.00,payout,2026-11-10,paid\n\
+             po_REV,2026-11-12 00:00:00,usd,70.00,0.00,70.00,payout_reversal,2026-11-12,paid\n"
+        )
+        .as_bytes(),
+    );
+    assert_eq!((r.report, kinds(&r)), (Report::Payouts, [0, 0, 1]));
+    assert_eq!(record(&r, "payout", "po_REV")["amount_minor"], 7000);
+    let reversal = record(&r, "transfer", "po_REV:payout_reversal");
+    assert_eq!(reversal["amount_minor"], 7000);
+    assert_eq!(
+        reversal["refs"],
+        json!([{"type": "payout", "external_id": "po_REV"}])
+    );
+    // A second payout row, or a second reversal, for one payout is still refused.
+    for repeat in [
+        "po_REV,2026-11-11 00:00:00,usd,-70.00,0.00,-70.00,payout,2026-11-11,paid",
+        "po_REV,2026-11-13 00:00:00,usd,70.00,0.00,70.00,payout_reversal,2026-11-13,paid",
+    ] {
+        let why = refused(&format!(
+            "{head}\npo_REV,2026-11-10 00:00:00,usd,-70.00,0.00,-70.00,payout,2026-11-10,paid\n\
+             po_REV,2026-11-12 00:00:00,usd,70.00,0.00,70.00,payout_reversal,2026-11-12,paid\n{repeat}\n"
+        ));
+        assert!(
+            why.contains("line 4: the payout_id and reporting_category repeat the ones on line"),
+            "{why}"
+        );
+    }
+}
+
 #[test]
 fn a_report_with_only_its_header_is_a_period_with_no_activity() {
     let recon = "balance_transaction_id,created,available_on,currency,gross,fee,net,reporting_category,\
