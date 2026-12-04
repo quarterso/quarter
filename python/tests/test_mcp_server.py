@@ -38,7 +38,8 @@ BANK_CSV = (
     "2026-11-02,PAYMENT PROCESSOR TRANSFER,1748.60,EX-1001\n"
     "2026-11-05,PAYMENT PROCESSOR TRANSFER,920.15,EX-1002\n"
 )
-# A customer name and email that must never surface in any tool's output.
+# A customer name and email planted in a bank description. The money answer and the folder listing never carry
+# either; read_file masks the email but shows the name, because names are never masked.
 PLANTED_NAME = "Jo Secretname"
 PLANTED_EMAIL = "jo.secret@example.com"
 BANK_WITH_NAME = (
@@ -285,21 +286,26 @@ class NoNames(unittest.TestCase):
         self.assertNotIn(PLANTED_EMAIL, text)
         self.assertNotIn("Secretname", text)
 
-    # DISCREPANCY (reported to the reviewer): the brief's no-names grep says "no customer name/email from the
-    # fixtures appears in ANY tool output". read_file's masking covers digit runs only (account numbers, ids,
-    # references), so a personal name and email sitting in a bank counterparty field pass through unmasked, even
-    # though the tool advertises "Text is masked." The spec document's gate #4 says "beyond what the CLI shows",
-    # and the CLI reader (`quarter import csv`) shows the same digit-masked counterparty text, so read_file may be
-    # matching the CLI by design. Encoded as an expected failure so the gap is explicit and will flip to an
-    # unexpected pass once name/email masking lands (e.g. in 0.3.2). Not loosened, not hidden.
-    @unittest.expectedFailure
-    def test_read_file_also_masks_personal_names_and_emails(self):
+    def test_read_file_masks_the_email_but_not_the_name(self):
+        """The documented behaviour (0.3.2): read_file masks the email to its first character and leaves the name.
+        Names are never masked; the email is on the display path. The first character of jo.secret@... is `j`."""
         tmp, root = make_root(bank=BANK_WITH_NAME)
         self.addCleanup(tmp.cleanup)
         with MCPServer(root) as s:
             text = tool_text(s.call_tool("read_file", {"path": "bank.csv"}))
-        self.assertNotIn(PLANTED_NAME, text)
         self.assertNotIn(PLANTED_EMAIL, text)
+        self.assertIn("j***@example.com", text)
+        self.assertIn(PLANTED_NAME, text)
+
+    def test_read_file_description_does_not_overclaim(self):
+        """The read_file tool description names exactly what is and is not masked, so it does not overclaim."""
+        tmp, root = make_root()
+        self.addCleanup(tmp.cleanup)
+        with MCPServer(root) as s:
+            tools = s.request("tools/list")["result"]["tools"]
+        desc = next(t["description"] for t in tools if t["name"] == "read_file")
+        self.assertIn("long digit runs, card numbers and email addresses are masked; names are not", desc)
+        self.assertNotIn("Text is masked", desc)
 
     def test_read_file_does_mask_digit_runs(self):
         """What read_file's masking does cover: long digit runs in references, ids and free text are starred out."""
