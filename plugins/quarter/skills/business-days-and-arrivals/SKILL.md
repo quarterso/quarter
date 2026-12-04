@@ -5,7 +5,7 @@ description: Compute US bank business days, Federal Reserve holidays and when a 
 
 # Business days and arrivals
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 

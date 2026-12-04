@@ -4,11 +4,11 @@ globs:
 alwaysApply: false
 ---
 
-<!-- Generated from Quarter's Cent skills (plugins/quarter/skills) by export_cent.py. Edit the skills, not this file. -->
+<!-- Generated from the Quarter Guard money skills (plugins/quarter/skills) by export_skills.py. Edit the skills, not this file. -->
 
 # Money in minor units
 
-Part of Cent, Quarter's finance-engineering skills. Read-only advice; it changes nothing by itself.
+Part of Quarter Guard, Quarter's money skills. Read-only advice; it changes nothing by itself.
 
 ## Rules
 

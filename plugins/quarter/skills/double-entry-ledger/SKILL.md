@@ -5,7 +5,7 @@ description: Design a small double-entry ledger in an app database (accounts, tr
 
 # A simple double-entry ledger
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 

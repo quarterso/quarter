@@ -1,6 +1,6 @@
-# Quarter Cent prompt pack
+# Quarter Guard prompt pack
 
-Generated from Quarter's Cent skills (plugins/quarter/skills) by export_cent.py. Edit the skills, not this file.
+Generated from the Quarter Guard money skills (plugins/quarter/skills) by export_skills.py. Edit the skills, not this file.
 
 Paste one block at the start of a chat to give the assistant that skill.
 
@@ -11,7 +11,7 @@ Follow these rules for this task (Compute US bank business days, Federal Reserve
 
 # Business days and arrivals
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 
@@ -82,7 +82,7 @@ Follow these rules for this task (Design a small double-entry ledger in an app d
 
 # A simple double-entry ledger
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 
@@ -148,7 +148,7 @@ Follow these rules for this task (Store, add, split, round and display money cor
 
 # Money in minor units
 
-Part of Cent, Quarter's finance-engineering skills. Read-only advice; it changes nothing by itself.
+Part of Quarter Guard, Quarter's money skills. Read-only advice; it changes nothing by itself.
 
 ## Rules
 
@@ -227,7 +227,7 @@ Follow these rules for this task (Tie Stripe payouts to the transactions inside 
 
 # Reconcile payouts
 
-Part of Cent, Quarter's finance-engineering skills. Nickel, Quarter's reconciliation tool, is coming; until then
+Part of Quarter Guard, Quarter's money skills. Quarter Proofs (`quarter proofs payouts`) checks payouts against the bank; until then
 this skill walks through the same checks by hand.
 
 ## The three links
@@ -288,7 +288,7 @@ Follow these rules for this task (Keep Stripe subscriptions and an app's own dat
 
 # Stripe and your database, in sync
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 
@@ -347,7 +347,7 @@ Follow these rules for this task (Build a Stripe webhook endpoint that verifies 
 
 # Idempotent Stripe webhooks
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 
