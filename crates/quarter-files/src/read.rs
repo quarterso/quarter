@@ -254,7 +254,8 @@ pub fn masked(v: &mut Value) {
 
 // Mask email addresses, keeping the local part's first character and the whole domain: `jane.doe@example.com`
 // becomes `j***@example.com`. An email is a local part of `[A-Za-z0-9._%+-]+`, an `@`, and a domain of
-// dot-separated `[A-Za-z0-9-]+` labels with at least one dot. `@handle`, `a@b` (no dot), amounts and dates are left
+// dot-separated `[A-Za-z0-9-]+` labels with a dot between two non-empty labels and a last label of at least two
+// ASCII letters. `@handle`, `a@b` (no dot), `10@12.50` (numeric last label), amounts and dates are left
 // alone, and a second pass changes nothing, because `j***@` has no local part before the `@`. The scanner only ever
 // cuts on these ASCII bytes, so it never splits a multi-byte character.
 fn mask_emails(text: &str) -> Cow<'_, str> {
@@ -262,9 +263,12 @@ fn mask_emails(text: &str) -> Cow<'_, str> {
     let is_local =
         |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'%' | b'+' | b'-');
     let is_label = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
-    // From `start`, the end of a domain of `is_label` labels joined by single dots, or None without at least one dot.
+    // From `start`, the end of a domain of `is_label` labels joined by single dots. A domain needs a dot between two
+    // non-empty labels and a last label of at least two ASCII letters, so a numeric last label (`12.50`) and a
+    // trailing dot (`example.`) are not domains. A sentence period after a real domain is excluded from `end`.
     let domain_end = |start: usize| {
-        let (mut i, mut end, mut dots) = (start, start, 0usize);
+        let (mut i, mut end) = (start, start);
+        let (mut between_dot, mut last_start, mut last_end) = (false, start, start);
         loop {
             let label = i;
             while i < bytes.len() && is_label(bytes[i]) {
@@ -273,15 +277,21 @@ fn mask_emails(text: &str) -> Cow<'_, str> {
             if i == label {
                 break;
             }
-            end = i;
+            if end > start {
+                between_dot = true;
+            }
+            (last_start, last_end, end) = (label, i, i);
             if bytes.get(i) == Some(&b'.') {
-                dots += 1;
                 i += 1;
             } else {
                 break;
             }
         }
-        (dots >= 1 && end > start).then_some(end)
+        let last_label_is_tld = last_end - last_start >= 2
+            && bytes[last_start..last_end]
+                .iter()
+                .all(u8::is_ascii_alphabetic);
+        (between_dot && last_label_is_tld).then_some(end)
     };
     let mut out: Option<String> = None;
     let (mut i, mut local_start, mut flushed) = (0, 0, 0);
@@ -427,6 +437,38 @@ mod tests {
         ] {
             assert_eq!(masked_str(s), s, "{s}");
         }
+    }
+
+    #[test]
+    fn a_quantity_at_price_memo_is_left_alone() {
+        // A numeric last label (12.50, 1.25) is a price, not a domain, so nothing is masked.
+        for s in ["BUY 10@12.50", "3@1.25 ea"] {
+            assert_eq!(masked_str(s), s, "{s}");
+        }
+    }
+
+    #[test]
+    fn a_trailing_dot_domain_is_left_alone() {
+        // No dot between two non-empty labels: the dot after `example` has an empty last label.
+        assert_eq!(masked_str("jane@example."), "jane@example.");
+    }
+
+    #[test]
+    fn a_sentence_period_after_an_email_is_kept_as_text() {
+        assert_eq!(
+            masked_str("Email me at jane@example.com."),
+            "Email me at j***@example.com."
+        );
+    }
+
+    #[test]
+    fn a_multi_label_domain_is_masked() {
+        assert_eq!(masked_str("jane@mail.example.co"), "j***@mail.example.co");
+    }
+
+    #[test]
+    fn a_non_ascii_local_part_is_left_alone() {
+        assert_eq!(masked_str("jos\u{e9}@example.com"), "jos\u{e9}@example.com");
     }
 
     #[test]
