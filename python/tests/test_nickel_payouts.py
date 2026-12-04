@@ -154,6 +154,16 @@ class ProcessorStatusAndArrival(unittest.TestCase):
         self.assertEqual((a["status"], a["arrival_from"]), ("late", "effective_at"))
 
 
+class NegativePayout(unittest.TestCase):
+    def test_a_negative_payout_is_a_debit_and_never_matched_to_a_credit(self):
+        # Refunds and fees exceeded charges, so the processor debits the bank: the record's amount is positive.
+        neg = payout("po_NEG", -11146, "2026-11-16")
+        r = nickel.tie([neg], [credit("2026-11-16", 11146, line=2), credit("2026-11-30", -1, line=3)])
+        a = r["answers"][0]
+        self.assertEqual((a["status"], a["amount_minor"], a["bank"]), ("not_proved", -11146, None))
+        self.assertIn("debit", a["why"])
+
+
 class Tie(unittest.TestCase):
     def test_each_answer(self):
         r = nickel.tie(PAYOUTS, BANK)
