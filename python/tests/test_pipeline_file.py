@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The pipeline file: TOML or JSON, strict, and refused whole before anything is read."""
+
 import json
 import sys
 import tempfile
@@ -103,7 +104,9 @@ class PipelineFile(unittest.TestCase):
         self.assertIn("pipeline needs a name", self.refused(GOOD.replace('name = "payouts-vs-bank"', "")))
         self.assertIn("name", self.refused(GOOD.replace("payouts-vs-bank", "Payouts vs Bank!")))
         self.assertIn("twice", self.refused(GOOD.replace('id = "bank"', 'id = "payouts"')))
-        self.assertIn("after_business_days", self.refused(GOOD.replace("after_business_days = 2", "after_business_days = -1")))
+        self.assertIn(
+            "after_business_days", self.refused(GOOD.replace("after_business_days = 2", "after_business_days = -1"))
+        )
         self.assertIn("at least one step", self.refused(GOOD.split("[[step]]")[0] + "[[output]]\nto = 'out/x.csv'\n"))
         self.assertIn("not TOML", self.refused("this is = = not toml"))
         self.assertIn(".toml or .json", self.refused(GOOD, "pipeline.yaml"))

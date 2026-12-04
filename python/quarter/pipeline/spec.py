@@ -15,8 +15,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # The kinds `quarter-files read --as` takes (crates/readers/src/check.rs NAMES).
-KINDS = frozenset({"bank-file", "stripe", "paypal-activity", "shopify-payout-transactions", "shopify-payouts",
-                   "adyen-settlement-details", "amazon-settlement", "paypal-settlement", "books", "vendors", "csv"})
+KINDS = frozenset(
+    {
+        "bank-file",
+        "stripe",
+        "paypal-activity",
+        "shopify-payout-transactions",
+        "shopify-payouts",
+        "adyen-settlement-details",
+        "amazon-settlement",
+        "paypal-settlement",
+        "books",
+        "vendors",
+        "csv",
+    }
+)
 # Each step: the keys it takes, each naming a source.
 STEPS = {"match": ("payouts", "bank")}
 # Each check: the keys it takes, with the type and the least value of each.
