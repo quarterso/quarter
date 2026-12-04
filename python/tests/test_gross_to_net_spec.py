@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "python"))
 
-from quarter import cli  # noqa: E402
+from quarter import cli
 
 FIX = ROOT / "fixtures" / "processor" / "gross-to-net"
 RECON = FIX / "payout-reconciliation.csv"
@@ -32,13 +32,23 @@ EXPECTED = json.loads((FIX / "expected.json").read_text(encoding="utf-8"))
 
 # The 12 per-payout answer fields the spec names.
 ANSWER_FIELDS = (
-    "payout_id", "currency", "payout_minor", "charges_minor", "refunds_minor",
-    "disputes_minor", "fees_minor", "other_minor", "rows_net_minor",
-    "difference_minor", "rows", "status",
+    "payout_id",
+    "currency",
+    "payout_minor",
+    "charges_minor",
+    "refunds_minor",
+    "disputes_minor",
+    "fees_minor",
+    "other_minor",
+    "rows_net_minor",
+    "difference_minor",
+    "rows",
+    "status",
 )
 
 
 # --- independent receipt verifier (general nickel contract, not the job's code) ---
+
 
 def _canon(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -129,9 +139,7 @@ class GrossToNetSpec(unittest.TestCase):
         _, out1, _, _ = run_job(RECON, PAYOUTS)
         _, out2, _, _ = run_job(RECON, PAYOUTS)
         for name in ("answers.json", "answers.csv"):
-            self.assertEqual(
-                (out1 / name).read_bytes(), (out2 / name).read_bytes(), f"{name} differs between runs"
-            )
+            self.assertEqual((out1 / name).read_bytes(), (out2 / name).read_bytes(), f"{name} differs between runs")
 
     # 3. receipts chain verifies; a tampered line fails
     def test_receipts_chain_verifies(self):
