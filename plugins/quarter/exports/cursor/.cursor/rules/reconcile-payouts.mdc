@@ -4,11 +4,11 @@ globs:
 alwaysApply: false
 ---
 
-<!-- Generated from Quarter's Cent skills (plugins/quarter/skills) by export_cent.py. Edit the skills, not this file. -->
+<!-- Generated from the Quarter Guard money skills (plugins/quarter/skills) by export_skills.py. Edit the skills, not this file. -->
 
 # Reconcile payouts
 
-Part of Cent, Quarter's finance-engineering skills. Nickel, Quarter's reconciliation tool, is coming; until then
+Part of Quarter Guard, Quarter's money skills. Quarter Proofs (`quarter proofs payouts`) checks payouts against the bank; until then
 this skill walks through the same checks by hand.
 
 ## The three links

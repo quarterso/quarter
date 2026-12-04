@@ -5,7 +5,7 @@ description: Keep Stripe subscriptions and an app's own database in sync, so cus
 
 # Stripe and your database, in sync
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 

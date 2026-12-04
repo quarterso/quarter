@@ -5,7 +5,7 @@ description: Tie Stripe payouts to the transactions inside them and to the bank 
 
 # Reconcile payouts
 
-Part of Cent, Quarter's finance-engineering skills. Nickel, Quarter's reconciliation tool, is coming; until then
+Part of Quarter Guard, Quarter's money skills. Quarter Proofs (`quarter proofs payouts`) checks payouts against the bank; until then
 this skill walks through the same checks by hand.
 
 ## The three links

@@ -4,11 +4,11 @@ globs:
 alwaysApply: false
 ---
 
-<!-- Generated from Quarter's Cent skills (plugins/quarter/skills) by export_cent.py. Edit the skills, not this file. -->
+<!-- Generated from the Quarter Guard money skills (plugins/quarter/skills) by export_skills.py. Edit the skills, not this file. -->
 
 # A simple double-entry ledger
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 

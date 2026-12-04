@@ -10,7 +10,7 @@ Fails (exit 1) when:
   - .mcp.json uses ${user_config.X} for a setting plugin.json does not declare, or a server has no command;
   - a skill has no SKILL.md, or its front matter lacks a name equal to its folder, or a description;
   - any file holds an em dash;
-  - the Cent exports have drifted from the skills (export_cent.py --check).
+  - the Quarter Guard skill exports have drifted from the skills (export_skills.py --check).
 It prints every problem at once, then "plugin check: passed" or "plugin check: failed".
 """
 import json
@@ -96,12 +96,12 @@ def check(root):
             if EM_DASH in path.read_text(errors="replace"):
                 problems.append(f"{path.relative_to(root)}: holds an em dash")
 
-    exporter = root / "export_cent.py"
+    exporter = root / "export_skills.py"
     if exporter.is_file():
         run = subprocess.run([sys.executable, "-I", str(exporter), "--check"], capture_output=True, text=True,
                              cwd=str(root))
         if run.returncode != 0:
-            problems.append("Cent exports have drifted from the skills: " + (run.stdout + run.stderr).strip())
+            problems.append("Quarter Guard skill exports have drifted from the skills: " + (run.stdout + run.stderr).strip())
     return problems, len(folders), len(servers) if mcp_path.exists() else 0
 
 

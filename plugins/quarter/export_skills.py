@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Export Cent (the skills in skills/) for clients other than Claude Code. Standard library only.
+"""Export the Quarter Guard money skills (skills/) for clients other than Claude Code. Standard library only.
 
-    python3 export_cent.py [--check]
+    python3 export_skills.py [--check]
 
 Writes, next to this file:
   exports/cursor/.cursor/rules/<skill>.mdc   one Cursor project rule per skill (description, not always applied)
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "exports"
-NOTE = ("Generated from Quarter's Cent skills (plugins/quarter/skills) by export_cent.py. "
+NOTE = ("Generated from the Quarter Guard money skills (plugins/quarter/skills) by export_skills.py. "
         "Edit the skills, not this file.")
 
 
@@ -30,8 +30,8 @@ def skills():
 
 
 def files():
-    out, agents, pack = {}, [f"# Quarter Cent: handling money correctly\n\n{NOTE}\n"], [
-        f"# Quarter Cent prompt pack\n\n{NOTE}\n\nPaste one block at the start of a chat to give the assistant that "
+    out, agents, pack = {}, [f"# Quarter Guard: handling money correctly\n\n{NOTE}\n"], [
+        f"# Quarter Guard prompt pack\n\n{NOTE}\n\nPaste one block at the start of a chat to give the assistant that "
         "skill.\n"]
     for name, desc, body in skills():
         out[f"cursor/.cursor/rules/{name}.mdc"] = (f"---\ndescription: {desc}\nglobs:\nalwaysApply: false\n---\n\n"
@@ -55,7 +55,7 @@ def main(argv=None):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
     if stale:
-        print("out of date: " + ", ".join(stale) + " (run python3 export_cent.py)", file=sys.stderr)
+        print("out of date: " + ", ".join(stale) + " (run python3 export_skills.py)", file=sys.stderr)
         return 1
     return 0
 

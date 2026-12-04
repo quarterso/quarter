@@ -5,7 +5,7 @@ description: Build a Stripe webhook endpoint that verifies signatures, survives 
 
 # Idempotent Stripe webhooks
 
-Part of Cent, Quarter's finance-engineering skills.
+Part of Quarter Guard, Quarter's money skills.
 
 ## Rules
 

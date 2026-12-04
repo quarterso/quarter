@@ -5,7 +5,7 @@ description: Store, add, split, round and display money correctly, as integers i
 
 # Money in minor units
 
-Part of Cent, Quarter's finance-engineering skills. Read-only advice; it changes nothing by itself.
+Part of Quarter Guard, Quarter's money skills. Read-only advice; it changes nothing by itself.
 
 ## Rules
 

@@ -8,4 +8,4 @@ labels: enhancement
 
 **What you do today instead** (a spreadsheet, a script, nothing).
 
-**Which tool it belongs to:** Quarter Files, Cent, the plugin, Quarter Receipts, or something new.
+**Which tool it belongs to:** Quarter Ingest, Quarter Flows, Quarter Proofs, Quarter Guard (the money skills), Quarter Receipts, the plugin, or something new.
