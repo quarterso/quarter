@@ -104,6 +104,56 @@ BANK = [
 ]
 
 
+def payout_with(pid, minor, effective, **fields):
+    r = payout(pid, minor, effective)
+    rec = {**r.record, **fields}
+    return Record(
+        r.side, r.type, r.source_id, r.amount_minor, r.currency, r.occurred_on, r.keys, r.line, r.file, r.kind, rec
+    )
+
+
+class ProcessorStatusAndArrival(unittest.TestCase):
+    """The reader carries the processor's own payout status and expected arrival when the file gives them."""
+
+    def test_a_failed_status_is_failed_even_with_no_reversal_and_the_disagreement_is_flagged(self):
+        r = nickel.tie([payout_with("po_F", 1000, "2026-11-02", payout_status="failed")], [credit("2026-11-30", -1)])
+        a = r["answers"][0]
+        self.assertEqual((a["status"], a["processor_status"]), ("failed", "failed"))
+        self.assertIn("no reversal", a["signals_disagree"])
+
+    def test_a_reversal_against_a_paid_status_is_failed_and_flagged(self):
+        r = nickel.tie(
+            [payout_with("po_R", 1000, "2026-11-02", payout_status="paid"), reversal("po_R", 1000, "2026-11-04")],
+            [credit("2026-11-30", -1)],
+        )
+        a = r["answers"][0]
+        self.assertEqual(a["status"], "failed")
+        self.assertIn("says paid", a["signals_disagree"])
+
+    def test_both_signals_agree_and_nothing_is_flagged(self):
+        r = nickel.tie(
+            [payout_with("po_B", 1000, "2026-11-02", payout_status="canceled"), reversal("po_B", 1000, "2026-11-04")],
+            [credit("2026-11-30", -1)],
+        )
+        self.assertEqual((r["answers"][0]["status"], r["answers"][0]["signals_disagree"]), ("failed", None))
+
+    def test_the_window_uses_expected_arrival_when_given_and_says_so(self):
+        # Effective on the 2nd, expected on the 5th: a credit on the 5th has landed on time, not late.
+        r = nickel.tie(
+            [payout_with("po_E", 1000, "2026-11-02", expected_arrival="2026-11-05")],
+            [credit("2026-11-05", 1000, line=2), credit("2026-11-30", -1, line=3)],
+        )
+        a = r["answers"][0]
+        self.assertEqual(
+            (a["status"], a["expected_arrival"], a["arrival_from"]), ("landed", "2026-11-05", "expected_arrival")
+        )
+        r = nickel.tie(
+            [payout("po_E", 1000, "2026-11-02")], [credit("2026-11-05", 1000, line=2), credit("2026-11-30", -1, line=3)]
+        )
+        a = r["answers"][0]
+        self.assertEqual((a["status"], a["arrival_from"]), ("late", "effective_at"))
+
+
 class Tie(unittest.TestCase):
     def test_each_answer(self):
         r = nickel.tie(PAYOUTS, BANK)
