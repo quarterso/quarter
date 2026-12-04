@@ -145,7 +145,7 @@ def _type(column: str) -> str:
     return "INTEGER" if column in INTEGERS else "TEXT"
 
 
-def _write(output, table: list[dict]) -> bytes:
+def write_output(output, table: list[dict]) -> bytes:
     output.path.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.path.with_name(output.path.name + ".tmp")
     tmp.unlink(missing_ok=True)
@@ -191,7 +191,7 @@ def run(p, now: str | None = None, sleep=time.sleep) -> dict:
     if "match" in ctx:
         table = rows(ctx["match"])
         for o in p.outputs:
-            outputs[_rel(p, o.path)] = _sha(_write(o, table))
+            outputs[_rel(p, o.path)] = _sha(write_output(o, table))
     previous = _records(p.root)
     prev = json.loads(previous[-1].read_text())["receipt"]["receipt_sha256"] if previous else None
     body = {
