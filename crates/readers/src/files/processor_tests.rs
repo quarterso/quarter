@@ -762,9 +762,11 @@ fn a_payouts_report_without_balance_transaction_ids_reads_a_payout_and_its_rever
     assert_eq!(record(&r, "payout", "po_REV")["amount_minor"], 7000);
     let reversal = record(&r, "transfer", "po_REV:payout_reversal");
     assert_eq!(reversal["amount_minor"], 7000);
+    // A reversal cites the payout it reverses as a transfer, as in the reconciliation report; "payout" would mean
+    // the payout the row settles in.
     assert_eq!(
         reversal["refs"],
-        json!([{"type": "payout", "external_id": "po_REV"}])
+        json!([{"type": "transfer", "external_id": "po_REV"}])
     );
     // A second payout row, or a second reversal, for one payout is still refused.
     for repeat in [
