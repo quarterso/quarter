@@ -105,7 +105,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: python -m pip install --require-hashes --only-binary :all: --no-deps -r python/requirements-lint.txt
+      - run: 'python -m pip install --require-hashes --only-binary :all: --no-deps -r python/requirements-lint.txt'
       - run: ruff check python/
       - run: ruff format --check python/
 
