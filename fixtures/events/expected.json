@@ -1,0 +1,350 @@
+{
+  "_about": "Quarter Proofs webhooks: the answers for stripe-events.jsonl against processed-events.csv, worked out by hand from the F3 spec (memory strategy/f3-webhooks-scenarios-2026-12-03.md). Every field but why is compared; why is checked for wording only.",
+  "format": "quarter-proofs-webhooks/1",
+  "as_of": "2026-11-30T12:00:05Z",
+  "as_of_from": "files",
+  "export_from": "2026-10-28T08:00:00Z",
+  "export_to": "2026-11-30T12:00:00Z",
+  "log_from": "2026-10-28T09:00:02Z",
+  "log_to": "2026-11-30T12:00:05Z",
+  "export_repeats": [
+    {
+      "event_id": "evt_1QaA05",
+      "line": "stripe-events.jsonl line 11",
+      "repeats": "stripe-events.jsonl line 10"
+    }
+  ],
+  "counts": {
+    "processed": 7,
+    "pending": 1,
+    "missed": 2,
+    "at_risk": 1,
+    "duplicate": 1,
+    "out_of_order": 2,
+    "unknown": 2,
+    "not_proved": 3
+  },
+  "exit": 1,
+  "answers": [
+    {
+      "event_id": "evt_1QaA00",
+      "event_type": "charge.succeeded",
+      "object_id": "ch_Q0",
+      "created_at": "2026-10-28T08:00:00Z",
+      "status": "not_proved",
+      "also": [],
+      "processed_count": 0,
+      "first_processed_at": null,
+      "last_processed_at": null,
+      "newer_event_id": null,
+      "age_days": 33,
+      "export_line": "stripe-events.jsonl line 16",
+      "log_lines": []
+    },
+    {
+      "event_id": "evt_1QaA01",
+      "event_type": "customer.created",
+      "object_id": "cus_Q1",
+      "created_at": "2026-10-28T09:00:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-10-28T09:00:02Z",
+      "last_processed_at": "2026-10-28T09:00:02Z",
+      "newer_event_id": null,
+      "age_days": 33,
+      "export_line": "stripe-events.jsonl line 15",
+      "log_lines": [
+        "processed-events.csv line 2"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA02",
+      "event_type": "invoice.created",
+      "object_id": "in_Q1",
+      "created_at": "2026-10-29T10:00:00Z",
+      "status": "missed",
+      "also": [],
+      "processed_count": 0,
+      "first_processed_at": null,
+      "last_processed_at": null,
+      "newer_event_id": null,
+      "age_days": 32,
+      "export_line": "stripe-events.jsonl line 14",
+      "log_lines": []
+    },
+    {
+      "event_id": "evt_1QaA03",
+      "event_type": "invoice.paid",
+      "object_id": "in_Q2",
+      "created_at": "2026-11-03T08:00:00Z",
+      "status": "at_risk",
+      "also": [],
+      "processed_count": 0,
+      "first_processed_at": null,
+      "last_processed_at": null,
+      "newer_event_id": null,
+      "age_days": 27,
+      "export_line": "stripe-events.jsonl line 13",
+      "log_lines": []
+    },
+    {
+      "event_id": "evt_1QaA04",
+      "event_type": "customer.subscription.updated",
+      "object_id": "sub_Q1",
+      "created_at": "2026-11-10T12:00:00Z",
+      "status": "duplicate",
+      "also": [],
+      "processed_count": 2,
+      "first_processed_at": "2026-11-10T12:00:03Z",
+      "last_processed_at": "2026-11-10T12:05:00Z",
+      "newer_event_id": null,
+      "age_days": 20,
+      "export_line": "stripe-events.jsonl line 12",
+      "log_lines": [
+        "processed-events.csv line 4",
+        "processed-events.csv line 5"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA05",
+      "event_type": "customer.subscription.updated",
+      "object_id": "sub_Q2",
+      "created_at": "2026-11-12T15:00:00Z",
+      "status": "out_of_order",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-12T15:10:00Z",
+      "last_processed_at": "2026-11-12T15:10:00Z",
+      "newer_event_id": "evt_1QaA06",
+      "age_days": 17,
+      "export_line": "stripe-events.jsonl line 10",
+      "log_lines": [
+        "processed-events.csv line 7"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA06",
+      "event_type": "customer.subscription.updated",
+      "object_id": "sub_Q2",
+      "created_at": "2026-11-12T15:00:30Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-12T15:00:31.250000Z",
+      "last_processed_at": "2026-11-12T15:00:31.250000Z",
+      "newer_event_id": null,
+      "age_days": 17,
+      "export_line": "stripe-events.jsonl line 9",
+      "log_lines": [
+        "processed-events.csv line 6"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA07",
+      "event_type": "invoice.finalized",
+      "object_id": "in_Q3",
+      "created_at": "2026-11-15T11:00:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-15T11:00:02Z",
+      "last_processed_at": "2026-11-15T11:00:02Z",
+      "newer_event_id": null,
+      "age_days": 15,
+      "export_line": "stripe-events.jsonl line 8",
+      "log_lines": [
+        "processed-events.csv line 9"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA08",
+      "event_type": "invoice.paid",
+      "object_id": "in_Q3",
+      "created_at": "2026-11-15T11:00:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-15T11:00:01Z",
+      "last_processed_at": "2026-11-15T11:00:01Z",
+      "newer_event_id": null,
+      "age_days": 15,
+      "export_line": "stripe-events.jsonl line 7",
+      "log_lines": [
+        "processed-events.csv line 8"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA09",
+      "event_type": "balance.available",
+      "object_id": null,
+      "created_at": "2026-11-18T09:00:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-18T09:00:04Z",
+      "last_processed_at": "2026-11-18T09:00:04Z",
+      "newer_event_id": null,
+      "age_days": 12,
+      "export_line": "stripe-events.jsonl line 6",
+      "log_lines": [
+        "processed-events.csv line 11"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA10",
+      "event_type": "invoice.payment_failed",
+      "object_id": "in_Q4",
+      "created_at": "2026-11-20T10:00:00Z",
+      "status": "missed",
+      "also": [],
+      "processed_count": 0,
+      "first_processed_at": null,
+      "last_processed_at": null,
+      "newer_event_id": null,
+      "age_days": 10,
+      "export_line": "stripe-events.jsonl line 5",
+      "log_lines": []
+    },
+    {
+      "event_id": "evt_1QaA13",
+      "event_type": "customer.subscription.updated",
+      "object_id": "sub_Q3",
+      "created_at": "2026-11-22T08:00:00Z",
+      "status": "out_of_order",
+      "also": [
+        "duplicate"
+      ],
+      "processed_count": 2,
+      "first_processed_at": "2026-11-22T08:00:01Z",
+      "last_processed_at": "2026-11-22T09:30:00Z",
+      "newer_event_id": "evt_1QaA14",
+      "age_days": 8,
+      "export_line": "stripe-events.jsonl line 4",
+      "log_lines": [
+        "processed-events.csv line 14",
+        "processed-events.csv line 16"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA14",
+      "event_type": "customer.subscription.deleted",
+      "object_id": "sub_Q3",
+      "created_at": "2026-11-22T08:30:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-22T08:30:01Z",
+      "last_processed_at": "2026-11-22T08:30:01Z",
+      "newer_event_id": null,
+      "age_days": 8,
+      "export_line": "stripe-events.jsonl line 3",
+      "log_lines": [
+        "processed-events.csv line 15"
+      ]
+    },
+    {
+      "event_id": "evt_1QaA11",
+      "event_type": "invoice.paid",
+      "object_id": "in_Q5",
+      "created_at": "2026-11-29T20:00:00Z",
+      "status": "pending",
+      "also": [],
+      "processed_count": 0,
+      "first_processed_at": null,
+      "last_processed_at": null,
+      "newer_event_id": null,
+      "age_days": 0,
+      "export_line": "stripe-events.jsonl line 2",
+      "log_lines": []
+    },
+    {
+      "event_id": "evt_1QaA12",
+      "event_type": "customer.updated",
+      "object_id": "cus_Q1",
+      "created_at": "2026-11-30T12:00:00Z",
+      "status": "processed",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-30T12:00:01Z",
+      "last_processed_at": "2026-11-30T12:00:01Z",
+      "newer_event_id": null,
+      "age_days": 0,
+      "export_line": "stripe-events.jsonl line 1",
+      "log_lines": [
+        "processed-events.csv line 17"
+      ]
+    },
+    {
+      "event_id": "evt_1QzZ02",
+      "event_type": null,
+      "object_id": null,
+      "created_at": null,
+      "status": "not_proved",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-10-29T00:00:00Z",
+      "last_processed_at": "2026-10-29T00:00:00Z",
+      "newer_event_id": null,
+      "age_days": null,
+      "export_line": null,
+      "log_lines": [
+        "processed-events.csv line 3"
+      ]
+    },
+    {
+      "event_id": "evt_1QzZ01",
+      "event_type": null,
+      "object_id": null,
+      "created_at": null,
+      "status": "unknown",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-16T10:00:00Z",
+      "last_processed_at": "2026-11-16T10:00:00Z",
+      "newer_event_id": null,
+      "age_days": null,
+      "export_line": null,
+      "log_lines": [
+        "processed-events.csv line 10"
+      ]
+    },
+    {
+      "event_id": "evt_1QzZ04",
+      "event_type": null,
+      "object_id": null,
+      "created_at": null,
+      "status": "unknown",
+      "also": [
+        "duplicate"
+      ],
+      "processed_count": 2,
+      "first_processed_at": "2026-11-21T10:00:00Z",
+      "last_processed_at": "2026-11-21T10:00:00Z",
+      "newer_event_id": null,
+      "age_days": null,
+      "export_line": null,
+      "log_lines": [
+        "processed-events.csv line 12",
+        "processed-events.csv line 13"
+      ]
+    },
+    {
+      "event_id": "evt_1QzZ03",
+      "event_type": null,
+      "object_id": null,
+      "created_at": null,
+      "status": "not_proved",
+      "also": [],
+      "processed_count": 1,
+      "first_processed_at": "2026-11-30T12:00:05Z",
+      "last_processed_at": "2026-11-30T12:00:05Z",
+      "newer_event_id": null,
+      "age_days": null,
+      "export_line": null,
+      "log_lines": [
+        "processed-events.csv line 18"
+      ]
+    }
+  ]
+}

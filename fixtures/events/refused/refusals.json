@@ -1,0 +1,14 @@
+{
+  "_about": "Each file here is refused by its reader kind, exit 1, nothing on stdout, and stderr naming the line and holding every word in has.",
+  "refusals": [
+    {"file": "events-not-json.jsonl", "as": "stripe-events", "line": 2, "has": ["JSON"]},
+    {"file": "events-not-an-event.jsonl", "as": "stripe-events", "line": 1, "has": ["event"]},
+    {"file": "events-no-id.jsonl", "as": "stripe-events", "line": 1, "has": ["id"]},
+    {"file": "events-bad-created.jsonl", "as": "stripe-events", "line": 1, "has": ["created"]},
+    {"file": "events-list-object.json", "as": "stripe-events", "line": 1, "has": ["one event per line"]},
+    {"file": "log-no-processed-at.csv", "as": "events-log", "line": 1, "has": ["processed_at"]},
+    {"file": "log-naive-time.csv", "as": "events-log", "line": 3, "has": ["time zone"]},
+    {"file": "log-empty-id.csv", "as": "events-log", "line": 2, "has": ["event_id"]},
+    {"file": "log-millis.csv", "as": "events-log", "line": 2, "has": ["seconds"]}
+  ]
+}

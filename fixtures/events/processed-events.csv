@@ -1,0 +1,18 @@
+event_id,processed_at,handler,note
+evt_1QaA01,2026-10-28T09:00:02Z,customers.sync,
+evt_1QzZ02,2026-10-28T19:00:00-05:00,invoices.sync,
+evt_1QaA04,2026-11-10T12:00:03Z,subscriptions.sync,
+evt_1QaA04,2026-11-10 12:05:00Z,subscriptions.sync,"retried after a timeout, same event"
+evt_1QaA06,2026-11-12T15:00:31.250Z,subscriptions.sync,
+evt_1QaA05,1794496200,subscriptions.sync,from the nightly backfill
+evt_1QaA08,2026-11-15T11:00:01Z,invoices.sync,
+evt_1QaA07,2026-11-15T11:00:02+00:00,invoices.sync,
+evt_1QzZ01,2026-11-16T10:00:00Z,invoices.sync,
+evt_1QaA09,2026-11-18T09:00:04Z,balance.sync,
+evt_1QzZ04,2026-11-21T10:00:00Z,customers.sync,welcome email for rosalind@example.com
+evt_1QzZ04,2026-11-21T10:00:00Z,customers.sync,welcome email for rosalind@example.com
+evt_1QaA13,2026-11-22T08:00:01Z,subscriptions.sync,
+evt_1QaA14,2026-11-22T08:30:01Z,subscriptions.sync,
+evt_1QaA13,2026-11-22T09:30:00Z,subscriptions.sync,redelivered
+evt_1QaA12,2026-11-30T12:00:01Z,customers.sync,
+evt_1QzZ03,2026-11-30T12:00:05Z,customers.sync,
