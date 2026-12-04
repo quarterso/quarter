@@ -2,6 +2,10 @@
 
 Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
 
+## Unreleased
+
+- **Quarter Proofs proves a payout gross to net**: `quarter proofs gross-to-net RECON.csv [PAYOUTS.csv] [BANK.csv]` reads a processor's itemized payout reconciliation report and, per payout, sorts its rows into charges, refunds, disputes, fees and other, adds them up, and answers whether they tie to the Payouts report's amount (ties, off with the rows' lines named, or not proved when there are no rows). Rows whose payout the report does not hold are listed apart, never dropped. Amounts stay in minor units with the currency's own exponent; a negative payout is a debit; no customer name, email or description reaches an output. Writes `answers.csv`, `answers.json` and a hash-chained `receipts.jsonl`. Also a Quarter Flows step (`use = "gross_to_net"`) with a `payout_off` check. Exit 0, 1 or 2.
+
 ## 0.3.1 (2026-12-04)
 
 A default Stripe Payouts report with a reversal now reads. In short, for sharing:
@@ -11,7 +15,6 @@ A default Stripe Payouts report with a reversal now reads. In short, for sharing
 
 ### All changes
 
-- **Quarter Proofs proves a payout gross to net**: `quarter proofs gross-to-net RECON.csv [PAYOUTS.csv] [BANK.csv]` reads a processor's itemized payout reconciliation report and, per payout, sorts its rows into charges, refunds, disputes, fees and other, adds them up, and answers whether they tie to the Payouts report's amount (ties, off with the rows' lines named, or not proved when there are no rows). Rows whose payout the report does not hold are listed apart, never dropped. Amounts stay in minor units with the currency's own exponent; a negative payout is a debit; no customer name, email or description reaches an output. Writes `answers.csv`, `answers.json` and a hash-chained `receipts.jsonl`. Also a Quarter Flows step (`use = "gross_to_net"`) with a `payout_off` check. Exit 0, 1 or 2.
 - **A Stripe Payouts report with a reversal now reads. 0.2.0 and 0.3.0 refused it**, so `quarter proofs payouts` stopped with exit 2 on such a file. Stripe's itemized Payouts report leaves `balance_transaction_id` out by default, so a payout and its reversal share the payout id, and the file was refused as a repeat. Rows are now told apart by the payout id and the reporting category. The reversal is a transfer record citing its payout, with the id `<payout id>:payout_reversal`, and Quarter Proofs answers failed for that payout, since the reversal brought the money back. A second payout row or a second reversal for one payout is still refused.
 
 ## 0.3.0 (2026-12-04)
