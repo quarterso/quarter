@@ -146,6 +146,7 @@ const COLUMNS: csv::Columns<'static> = csv::Columns {
     balance: None,
     currency_column: None,
     date_format: csv::DATE_FORMAT,
+    date_format_given: false,
     thousands: Some(csv::THOUSANDS),
     decimal: csv::DECIMAL,
     currency: csv::CURRENCY,

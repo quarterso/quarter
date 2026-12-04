@@ -19,6 +19,7 @@ const COLUMNS: Columns<'static> = Columns {
     balance: None,
     currency_column: None,
     date_format: csv::DATE_FORMAT,
+    date_format_given: false,
     thousands: Some(csv::THOUSANDS),
     decimal: csv::DECIMAL,
     currency: csv::CURRENCY,
@@ -45,9 +46,40 @@ pub fn kind_of(bytes: &[u8], given: Option<Kind>, today: Date) -> Result<Kind, S
 
 // Each record with its line; a books posting carries no line, as the books reader keeps none.
 pub fn records(kind: Kind, bytes: &[u8], today: Date, key: &[u8; 32]) -> Result<Vec<Value>, Error> {
+    records_dated(kind, bytes, today, key, None)
+}
+
+// As `records`, with a bank CSV's dates read in the format given. Where none is given and the date column decided
+// its own, each line says so beside its record ("date_format"), outside the record shape.
+pub fn records_dated(
+    kind: Kind,
+    bytes: &[u8],
+    today: Date,
+    key: &[u8; 32],
+    date_format: Option<&str>,
+) -> Result<Vec<Value>, Error> {
     let lines = match kind {
         Kind::BankFile => files::read(bytes, &Fingerprints::new(key))?.lines,
-        Kind::BankCsv => csv::read(bytes, &COLUMNS)?.lines,
+        Kind::BankCsv => {
+            let columns = Columns {
+                date_format: date_format.unwrap_or(csv::DATE_FORMAT),
+                date_format_given: date_format.is_some(),
+                ..COLUMNS
+            };
+            let s = csv::read(bytes, &columns)?;
+            let read_as = s.date_format;
+            return Ok(s
+                .lines
+                .into_iter()
+                .map(|l| {
+                    let mut v = json!({"line": l.at, "record": l.record});
+                    if let Some(f) = &read_as {
+                        v["date_format"] = f.clone().into();
+                    }
+                    v
+                })
+                .collect());
+        }
         Kind::Stripe => processor::read(bytes, today, &processor::Zone::named(None)?)?.lines,
         Kind::Export(export) => {
             seller::read(export, bytes, today, &processor::Zone::named(None)?)?.lines
