@@ -2,7 +2,17 @@
 
 Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
 
-## Unreleased
+## 0.2.0 (2026-12-04)
+
+The product names, one `quarter` command, and the first built release. In short, for sharing:
+
+- **Quarter Proofs** answers whether every payout reached the bank: `quarter proofs payouts PAYOUTS BANK`, each answer citing the lines in both files.
+- **Quarter Flows** runs money pipelines from one file: read each source once, match payouts to the bank, run checks, write rows that name their file lines.
+- **Quarter Ingest** (was Quarter Files) reads bank and payment exports as before; the binary is now `quarter-ingest`.
+- **Quarter Guard** (was Cent) is the six money skills for AI coders. **Quarter Receipts** is unchanged.
+- **One download per system**: an archive with `quarter.pyz`, `quarter-ingest` and `quarter-receipt`, checked against SHA256SUMS, with build attestations.
+
+### All changes
 
 - **Renamed before any announcement**, with one `quarter` command: Quarter Ingest (was Quarter Files), Quarter Guard (the money skills, was Cent), Quarter Flows (pipelines), Quarter Proofs (payout checks), Quarter Receipts. No aliases: nobody used the old names yet.
 - **Quarter Proofs**: `quarter proofs payouts PAYOUTS BANK` answers, for every payout, whether it reached the bank (landed, late, short, over, missing, failed or not proved yet), citing the lines in both files, with hash-chained receipts. Exit 0, 1 or 2.
