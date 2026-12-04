@@ -1,0 +1,20 @@
+{
+  "name": "quarter",
+  "owner": {
+    "name": "Quarter",
+    "email": "hello@quarterfi.com"
+  },
+  "metadata": {
+    "description": "Quarter's open tools for Claude Code: the quarter plugin."
+  },
+  "plugins": [
+    {
+      "name": "quarter",
+      "source": "./plugins/quarter",
+      "description": "Quarter Ingest over MCP (read, check and clean bank and payment exports, each record citing its line) and the Quarter Guard money skills. Read-only. Local only.",
+      "license": "Apache-2.0",
+      "homepage": "https://quarterfi.com/tools/",
+      "repository": "https://github.com/quarterso/quarter"
+    }
+  ]
+}

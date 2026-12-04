@@ -23,6 +23,14 @@ Each skill names its sources and what it does not cover.
 
 ## Use it in Claude Code
 
+Install it from this repository's marketplace, in a Claude Code session:
+
+```
+/plugin install quarter --marketplace quarterso/quarter
+```
+
+Quarter Ingest is the `quarter-ingest` binary from the release archive for your system (github.com/quarterso/quarter/releases). From a clone you can build it, and load the plugin from its folder:
+
 ```sh
 cargo build --release -p quarter-files
 claude --plugin-dir plugins/quarter
