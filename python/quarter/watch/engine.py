@@ -321,6 +321,16 @@ def mute(folder, monitor, duration, why, now):
     _save_state(folder, state)
 
 
+def unmute(folder, monitor):
+    """Drop a mute on ``monitor``. Evaluation never stopped, so nothing resumes; the next firing
+    run notifies as usual. Raises ``Refused`` when the monitor is not muted."""
+    folder = Path(folder)
+    state = _load_state(folder)
+    if state["mutes"].pop(monitor, None) is None:
+        raise Refused(f"{monitor} is not muted")
+    _save_state(folder, state)
+
+
 # --------------------------------------------------------------------------- output reading
 
 
