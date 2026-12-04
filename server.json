@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.quarterso/quarter",
+  "description": "Read bank and payment exports as records, and prove that payouts reached the bank. Read only, no network, confined to one folder.",
+  "repository": {
+    "url": "https://github.com/quarterso/quarter",
+    "source": "github"
+  },
+  "version": "0.3.2",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "registryBaseUrl": "https://github.com",
+      "identifier": "https://github.com/quarterso/quarter/releases/download/v0.3.2/quarter-mcp-v0.3.2.mcpb",
+      "version": "0.3.2",
+      "fileSha256": "REPLACE_AT_RELEASE_WITH_SHA256_OF_THE_MCPB",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
