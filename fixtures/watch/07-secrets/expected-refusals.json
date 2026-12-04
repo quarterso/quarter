@@ -1,0 +1,17 @@
+{
+ "slack-url.toml": {
+  "line": 37,
+  "says": "a secret is never accepted in the pipeline file; set it in the environment (QUARTER_SLACK_WEBHOOK, QUARTER_SMTP_URL)",
+  "never_printed": "https://hooks.slack.example/services/T0000/B0000/NOTAREALWEBHOOK"
+ },
+ "smtp-password.toml": {
+  "line": 37,
+  "says": "a secret is never accepted in the pipeline file; set it in the environment (QUARTER_SLACK_WEBHOOK, QUARTER_SMTP_URL)",
+  "never_printed": "not-a-real-password-example"
+ },
+ "smtp-url-with-password.toml": {
+  "line": 37,
+  "says": "a secret is never accepted in the pipeline file; set it in the environment (QUARTER_SLACK_WEBHOOK, QUARTER_SMTP_URL)",
+  "never_printed": "smtp://watch:not-a-real-password@mail.example:587"
+ }
+}

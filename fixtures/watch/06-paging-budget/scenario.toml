@@ -1,0 +1,7 @@
+# Six payouts are missing in one run. The first five error alerts notify at once; the sixth goes to the digest. Entities are taken in payout-file order.
+# Each run copies its two inputs to exports/payouts.csv and exports/bank.csv, then runs at the fixed clock.
+
+[[run]]
+at = "2026-11-09T06:00:00Z"
+payouts = "../inputs/payouts-six-missing.csv"
+bank = "../inputs/bank-none-of-six.csv"

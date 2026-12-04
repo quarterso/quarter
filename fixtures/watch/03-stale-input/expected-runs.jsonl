@@ -1,0 +1,6 @@
+{"run": 1, "monitors": {"bank-file-stale": "clean"}}
+{"run": 2, "monitors": {"bank-file-stale": "clean"}}
+{"run": 3, "monitors": {"bank-file-stale": "breach 1 of 2"}}
+{"run": 4, "monitors": {"bank-file-stale": "firing"}}
+{"run": 5, "monitors": {"bank-file-stale": "clean 1 of 2"}}
+{"run": 6, "monitors": {"bank-file-stale": "clean"}}

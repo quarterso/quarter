@@ -1,0 +1,66 @@
+# A mute never stops evaluation: each day still writes its line, with notify muted. When the mute ends on a firing monitor, one mute_ended notice goes out. A mute over 30 days, or without a reason, is refused.
+# Each run copies its two inputs to exports/payouts.csv and exports/bank.csv, then runs at the fixed clock.
+
+[[run]]
+at = "2026-11-9T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-10T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-11T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-12T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-13T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-14T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-15T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-16T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[run]]
+at = "2026-11-17T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[[mute]]
+at = "2026-11-09T07:00:00Z"
+monitor = "payouts-missing"
+for = "7d"
+why = "bank is fixing the feed"
+
+[[mute]]
+at = "2026-11-09T07:05:00Z"
+monitor = "payouts-missing"
+for = "31d"
+why = "too long"
+refused = "a mute lasts at most 30 days"
+
+[[mute]]
+at = "2026-11-09T07:10:00Z"
+monitor = "payouts-missing"
+for = "1d"
+refused = "a mute needs a reason (--why)"

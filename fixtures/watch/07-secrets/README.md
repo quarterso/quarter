@@ -1,0 +1,3 @@
+# 07: secrets are never accepted in the pipeline file
+
+Each file in refused/ must be refused by `quarter flows check` and `quarter watch run` before anything runs, naming the line, and the value must not appear in the message, in any log, or in any file Watch writes. pipeline.toml is the accepted form: the channels are named, and their settings come from the environment only (QUARTER_SMTP_URL, QUARTER_ALERT_TO, QUARTER_SLACK_WEBHOOK). expected-refusals.json gives each file's line and the text the refusal says; never_printed is the value no output may contain. The values are made up and point at reserved example domains.

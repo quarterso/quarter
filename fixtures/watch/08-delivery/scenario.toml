@@ -1,0 +1,10 @@
+# Delivery to email and Slack, against local stand-ins only: a local SMTP server and an HTTP stand-in. Never a real service.
+# Run once with pipeline.toml, once with pipeline-send-amounts.toml, each from an empty folder.
+
+[[run]]
+at = "2026-11-09T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-missing.csv"
+
+[stand_ins]
+slack_status = 500    # the Slack stand-in answers 500: that delivery fails, email still goes

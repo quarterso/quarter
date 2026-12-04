@@ -1,0 +1,2 @@
+{"run": 4, "monitor": "bank-file-stale", "status": "fired", "entity": "bank", "day": "2026-11-12", "dedup_key": "bank-file-stale:bank:2026-11-12", "severity": "warning", "notify": "digest", "observed": 4, "threshold": 3}
+{"run": 6, "monitor": "bank-file-stale", "status": "resolved", "entity": "bank", "day": "2026-11-14", "dedup_key": "bank-file-stale:bank:2026-11-14:resolved", "severity": "warning", "notify": "digest", "fired_for_hours": 48, "cleared_by_run": 6}

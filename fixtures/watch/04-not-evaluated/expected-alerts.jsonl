@@ -1,0 +1,4 @@
+{"run": 1, "monitor": "run-failed", "status": "fired", "entity": "watch-scenario", "day": "2026-11-09", "dedup_key": "run-failed:watch-scenario:2026-11-09", "severity": "error", "notify": "now", "why": "source bank was refused", "not_evaluated": ["payouts-missing", "too-many-late"]}
+{"run": 1, "monitor": "payouts-missing", "status": "not_evaluated", "why": "source bank was refused, so the check did not run", "notify": "none"}
+{"run": 1, "monitor": "too-many-late", "status": "not_evaluated", "why": "output out/payouts.csv was not written", "notify": "none"}
+{"run": 2, "monitor": "run-failed", "status": "resolved", "entity": "watch-scenario", "day": "2026-11-09", "dedup_key": "run-failed:watch-scenario:2026-11-09:resolved", "severity": "error", "notify": "now", "fired_for_hours": 12, "cleared_by_run": 2}
