@@ -117,6 +117,8 @@ struct Columns {
     // The payout's date: its effective date in reconciliation and payouts, the payout row's available date in balance change.
     paid_on: Option<Time>,
     status: Option<usize>,
+    // The day Stripe expects the payout to arrive, when the report carries it.
+    arrival: Option<usize>,
     customer: Option<usize>,
     name: Option<usize>,
     email: Option<usize>,
@@ -198,6 +200,7 @@ impl Columns {
             payout,
             paid_on,
             status: find("payout_status")?,
+            arrival: find("payout_expected_arrival_date")?,
             customer: find("customer_id")?,
             name: find("customer_name")?,
             email: find("customer_email")?,
@@ -531,6 +534,11 @@ impl<'a> Reader<'a> {
                     self.today,
                     status,
                 );
+                let arrival = match self.c.arrival.map(|i| cell(row, i)) {
+                    Some(text) if !text.is_empty() => Some(self.arrival_day(line, text)?),
+                    _ => None,
+                };
+                stripe::payout_extras(&mut record, status, arrival.as_deref());
                 if self.report == Report::BalanceChange {
                     record["created_at"] = t.occurred.clone().into();
                 }
@@ -717,6 +725,16 @@ impl<'a> Reader<'a> {
         self.time(line, row, Time { twin: None, ..t })
             .map(|at| at.to_offset(UtcOffset::UTC).date())
             .map_err(|_| self.at(line, &format!("{} is not a date", self.heads[t.at])))
+    }
+
+    // The expected arrival is a day; a full time is cut to its UTC date, as a payout's own day is.
+    fn arrival_day(&self, line: usize, text: &str) -> Result<String, Error> {
+        if let Ok(day) = Date::parse(text, format_description!("[year]-[month]-[day]")) {
+            return Ok(day.to_string());
+        }
+        naive(text)
+            .map(|t| t.date().to_string())
+            .ok_or_else(|| self.at(line, "payout_expected_arrival_date is not a date"))
     }
 
     fn outflow(&self, t: &Txn) -> Result<i64, Error> {
