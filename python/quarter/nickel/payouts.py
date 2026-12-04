@@ -1,0 +1,290 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Payouts against the bank: did every processor payout land in the bank account, and which ones did not?
+
+Moved from the Quarter platform (payout_tie and the engine's match_bank, D662 one core), and now reading records the
+Rust readers wrote (quarter.files), so the payout report and the bank file are read once, by one reader.
+
+Matching has two rules, and nothing is guessed:
+  1. id: a bank credit citing payout ids links to them when none already has a credit and, in their own currency,
+     its amount equals theirs (their sum, when it cites several). A credit in another currency is not compared:
+     the bank converted it.
+  2. amount, only for credits citing no payout id: same currency, the exact amount, posted from the payout's
+     expected arrival date to ARRIVAL_WINDOW_DAYS business days later, and unique both ways (one credit for the
+     payout and one payout for the credit).
+
+Each payout gets one answer:
+  landed       the credit posted on or before the expected arrival date
+  late         the credit posted N business days after it
+  short, over  a credit cites the payout id but is less, or more, than the payout
+  missing      no credit, and the bank file runs past the end of the arrival window
+  not_proved   the bank file ends before the window closes, starts after the payout, or several credits fit
+  failed       the processor voided it, or a reversal in its file brought the money back
+Each answer has a receipt naming the hash of the one before it, as one chain. A bank line's description is never
+written anywhere: it can name people.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+
+from quarter import money
+from quarter.bizdays import add_business_days, business_days
+
+FORMAT = "quarter-nickel-payouts/1"
+ARRIVAL_WINDOW_DAYS = 3  # a payout's bank credit may post on its arrival date or up to 3 business days later
+STATUSES = ("landed", "late", "short", "over", "missing", "not_proved", "failed")
+
+
+@dataclass(frozen=True)
+class Payout:
+    id: str
+    amount_minor: int  # positive: what should reach the bank
+    currency: str
+    arrival: date
+    status: str
+    where: str
+
+
+def _cur(code: str) -> str:
+    return code.upper()
+
+
+def _fmt(minor: int, currency: str) -> str:
+    return money.fmt(minor, currency)
+
+
+def _where(r) -> str:
+    return f"{r.file} line {r.line}" if r.line is not None else r.file
+
+
+def _uid(r) -> tuple:
+    return (r.file, r.line, r.source_id)
+
+
+def arrival_end(day: date) -> date:
+    return add_business_days(day, ARRIVAL_WINDOW_DAYS)
+
+
+def payouts_of(records) -> tuple[list[Payout], dict[str, str]]:
+    """The payouts in a processor file, and those that will not reach the bank, with why."""
+    payouts = [
+        Payout(r.source_id, abs(r.amount_minor), r.currency, r.occurred_on, r.record.get("status", ""), _where(r))
+        for r in records
+        if r.type == "payout"
+    ]
+    ids = {p.id for p in payouts}
+    off = {p.id: "voided" for p in payouts if p.status == "void"}
+    for r in records:
+        if r.type != "payout":
+            for pid in sorted(r.keys & ids):
+                off.setdefault(pid, "reversed")
+    return payouts, off
+
+
+def match(payouts: list[Payout], credits: list) -> tuple[dict, dict[str, str]]:
+    """Link payouts to bank credits. Returns (payout id -> credit, payout id -> why it is unmatched)."""
+    by_id = {p.id: p for p in payouts}
+    matched: dict = {}
+    why: dict[str, str] = {}
+    loose, short = [], {}
+    for b in credits:
+        cited = sorted(k for k in b.keys if k.startswith("po_"))
+        hits = [by_id[k] for k in cited if k in by_id]
+        taken = [p.id for p in hits if p.id in matched]
+        converted = any(_cur(p.currency) != _cur(b.currency) for p in hits)
+        if hits and not taken and (converted or sum(p.amount_minor for p in hits) == b.amount_minor):
+            matched.update((p.id, b) for p in hits)
+        elif hits:
+            for p in hits:
+                short.setdefault(p.id, b)
+        elif not cited:
+            loose.append(b)
+    open_ = [p for p in payouts if p.id not in matched]
+    cands = {
+        p.id: [
+            b
+            for b in loose
+            if _cur(b.currency) == _cur(p.currency)
+            and b.amount_minor == p.amount_minor
+            and p.arrival <= b.occurred_on <= arrival_end(p.arrival)
+        ]
+        for p in open_
+    }
+    back: dict[tuple, list[Payout]] = defaultdict(list)
+    for p in open_:
+        for b in cands[p.id]:
+            back[_uid(b)].append(p)
+    for p in open_:
+        found, owed = cands[p.id], _fmt(p.amount_minor, p.currency)
+        if not found and p.id in short:
+            b = short[p.id]
+            why[p.id] = f"bank credit on {b.occurred_on} cites it but is {_fmt(b.amount_minor, b.currency)}, not {owed}"
+        elif not found:
+            why[p.id] = (
+                f"no bank credit cites {p.id} and none of {owed} posted from {p.arrival} to {arrival_end(p.arrival)}"
+            )
+        elif len(found) > 1:
+            why[p.id] = (
+                f"{len(found)} bank credits of {owed} posted in the arrival window, so none is matched by amount"
+            )
+        elif len(back[_uid(found[0])]) > 1:
+            others = ", ".join(sorted(q.id for q in back[_uid(found[0])]))
+            why[p.id] = f"the one bank credit of {owed} in the window also fits payouts {others}, so it is not matched"
+        else:
+            matched[p.id] = found[0]
+    return matched, why
+
+
+def _bank_line(b) -> dict:
+    """What an answer says about a bank line: its day, amount, the bank's reference and where it is; never the text."""
+    refs = [r.get("id") for r in b.record.get("references") or [] if r.get("kind") == "bank"]
+    return {
+        "date": b.occurred_on.isoformat(),
+        "amount_minor": b.amount_minor,
+        "currency": _cur(b.currency),
+        "reference": refs[0] if refs else None,
+        "where": _where(b),
+    }
+
+
+def _canon(obj) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
+    """Every payout's answer, the bank file's date range, the credits citing unknown payouts, and the receipts."""
+    payouts, off = payouts_of(processor_records)
+    payouts.sort(key=lambda p: (p.arrival, p.id))
+    bank = sorted(bank_records, key=lambda b: (b.occurred_on, b.file, b.line or 0, b.source_id))
+    credits = [b for b in bank if b.amount_minor > 0]
+    matched, why = match([p for p in payouts if p.id not in off], credits)
+    days = [b.occurred_on for b in bank]
+    first, last = (min(days), max(days)) if days else (None, None)
+    answers = []
+    for p in payouts:
+        owed = _fmt(p.amount_minor, p.currency)
+        a = {
+            "payout_id": p.id,
+            "amount_minor": p.amount_minor,
+            "currency": _cur(p.currency),
+            "expected_arrival": p.arrival.isoformat(),
+            "processor_status": p.status,
+            "payout_line": p.where,
+            "bank": None,
+            "rule": None,
+            "business_days_late": None,
+        }
+        if p.id in off:
+            a.update(status="failed", why=f"the processor file shows it {off[p.id]}, so it is not expected at the bank")
+        elif p.id in matched:
+            b = matched[p.id]
+            a.update(bank=_bank_line(b), rule="id" if p.id in b.keys else "amount")
+            late = business_days(p.arrival, b.occurred_on) if b.occurred_on > p.arrival else 0
+            if late:
+                a.update(
+                    status="late",
+                    business_days_late=late,
+                    why=f"{owed} posted {b.occurred_on}, {late} business day(s) after {p.arrival}",
+                )
+            elif _cur(b.currency) != _cur(p.currency):
+                a.update(
+                    status="landed",
+                    why=f"{owed} posted {b.occurred_on} in {_cur(b.currency)}; the bank converted"
+                    " it, so the amount is not compared",
+                )
+            else:
+                a.update(status="landed", why=f"{owed} posted {b.occurred_on}")
+        else:
+            cites = [b for b in credits if p.id in b.keys]
+            fits = [
+                b
+                for b in credits
+                if _cur(b.currency) == _cur(p.currency)
+                and b.amount_minor == p.amount_minor
+                and p.arrival <= b.occurred_on <= arrival_end(p.arrival)
+            ]
+            if cites:
+                b = cites[0]
+                a.update(
+                    status="short" if b.amount_minor < p.amount_minor else "over",
+                    bank=_bank_line(b),
+                    rule="id",
+                    why=f"bank credit on {b.occurred_on} cites {p.id} but is "
+                    f"{_fmt(b.amount_minor, b.currency)}, not {owed}",
+                )
+            elif fits:
+                a.update(status="not_proved", why=why.get(p.id, "several bank credits fit"))
+            elif last is None:
+                a.update(status="not_proved", why="the bank file has no lines")
+            elif arrival_end(p.arrival) > last:
+                a.update(
+                    status="not_proved",
+                    why=f"the bank file ends {last}, before the arrival window closes on {arrival_end(p.arrival)}",
+                )
+            elif p.arrival < first:
+                a.update(status="not_proved", why=f"expected {p.arrival}, before the bank file starts ({first})")
+            else:
+                a.update(status="missing", why=why.get(p.id, f"no bank credit of {owed} found"))
+        answers.append(a)
+    unknown = sorted({k for b in credits for k in b.keys if k.startswith("po_")} - {p.id for p in payouts})
+    result = {
+        "format": FORMAT,
+        "answers": answers,
+        "bank_from": first and first.isoformat(),
+        "bank_to": last and last.isoformat(),
+        "credits_citing_unknown_payouts": unknown,
+        "counts": {s: sum(a["status"] == s for a in answers) for s in STATUSES},
+        "inputs": inputs or {},
+    }
+    result["receipts"] = receipts(answers, result["inputs"])
+    return result
+
+
+def receipts(answers: list[dict], inputs: dict) -> list[dict]:
+    """One receipt per answer, in answer order, each naming the hash of the one before."""
+    out, prev = [], None
+    for seq, a in enumerate(answers, start=1):
+        body = {"format": FORMAT, "seq": seq, "answer": a, "inputs": inputs, "prev_receipt_sha256": prev}
+        prev = _sha(_canon(body).encode())
+        out.append({**body, "receipt_sha256": prev})
+    return out
+
+
+def verify_chain(rows: list[dict]) -> bool:
+    """Whether each receipt's hash is its own body's, and each names the one before."""
+    prev = None
+    for r in rows:
+        body = {k: v for k, v in r.items() if k != "receipt_sha256"}
+        if body.get("prev_receipt_sha256") != prev or _sha(_canon(body).encode()) != r.get("receipt_sha256"):
+            return False
+        prev = r["receipt_sha256"]
+    return True
+
+
+def summary(result: dict) -> str:
+    c, n = result["counts"], len(result["answers"])
+    head = (
+        f"{n} payout{'s' if n != 1 else ''} against the bank ({result['bank_from']} to {result['bank_to']}): "
+        + ", ".join(f"{c[s]} {s.replace('_', ' ')}" for s in STATUSES if c[s])
+        + "."
+    )
+    lines = [head] + [
+        f"- {a['payout_id']} {_fmt(a['amount_minor'], a['currency'])}, expected "
+        f"{a['expected_arrival']}: {a['status'].replace('_', ' ')}. {a['why'][:1].upper()}{a['why'][1:]}."
+        for a in result["answers"]
+        if a["status"] != "landed"
+    ]
+    if result["credits_citing_unknown_payouts"]:
+        lines.append(
+            "Bank credits cite payouts the processor file does not hold: "
+            + ", ".join(result["credits_citing_unknown_payouts"])
+        )
+    return "\n".join(lines)
