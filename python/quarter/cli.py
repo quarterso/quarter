@@ -9,6 +9,7 @@
     quarter watch alerts FOLDER         list the alerts beside a pipeline's runs (verify checks the chain)
     quarter ingest ...                  Quarter Ingest: read, check and clean bank and payment files
     quarter receipts ...                Quarter Receipts: verify a receipt, manage a key
+    quarter mcp --root FOLDER           serve Quarter over MCP on stdio for one folder (read only)
 
 Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
 """
@@ -42,6 +43,7 @@ def main(argv=None) -> int:
         "watch": watch.main,
         "ingest": lambda rest: _handoff(files.BINARY, "QUARTER_INGEST_BIN", rest),
         "receipts": lambda rest: _handoff("quarter-receipt", "QUARTER_RECEIPT_BIN", rest),
+        "mcp": mcp_server,
     }
     if not args or args[0] not in products:
         return _usage()
@@ -56,6 +58,20 @@ def _handoff(name: str, setting: str, rest: list[str]) -> int:
         print(f"quarter: {e}", file=sys.stderr)
         return 2
     return subprocess.run([path, *rest], check=False).returncode
+
+
+def mcp_server(args: list[str]) -> int:
+    """Serve Quarter over MCP on stdio for one folder."""
+    if len(args) != 2 or args[0] != "--root":
+        print("usage: quarter mcp --root FOLDER", file=sys.stderr)
+        return 2
+    from quarter import mcp
+
+    try:
+        return mcp.serve(args[1])
+    except mcp.Refused as e:
+        print(f"quarter: {e}", file=sys.stderr)
+        return 2
 
 
 def flows(args: list[str]) -> int:
