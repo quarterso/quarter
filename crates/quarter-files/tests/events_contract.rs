@@ -15,7 +15,7 @@ fn events(name: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_quarter-files"))
+    let out = Command::new(env!("CARGO_BIN_EXE_quarter-ingest"))
         .args(args)
         .output()
         .unwrap();
