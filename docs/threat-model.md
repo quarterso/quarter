@@ -120,6 +120,12 @@ What is tested: on 20,000 random strings, no run of six or more numeric characte
 
 A separate point about records: a record carries a counterparty name, an email address and a memo only as SHA-256 hashes. The hashes have no salt. Anyone with a list of likely names or addresses can hash the list and match it. Treat those hashes as identifiers that can be reversed by guessing.
 
+Email masking, on the display path only:
+
+- The `read --mask` output and every MCP read run one more step after `schema::mask`: email addresses in the text shown are masked. A local part of `[A-Za-z0-9._%+-]+`, an `@`, and a domain of dot-separated `[A-Za-z0-9-]+` labels with at least one dot become the local part's first character, `***`, the `@` and the domain kept: `jane.doe@example.com` is shown as `j***@example.com`. A second pass changes nothing. `@handle`, `a@b` with no dot, amounts and dates are left alone.
+- This step is for display only. It does not touch `schema::mask`, receipts or the bytes a record is built from, where an email passes through as before (see `crates/schema/README.md`). To summarise what is shown through `read --mask` and MCP: long digit runs, card numbers and email addresses are masked; names are not.
+- Names are never masked, anywhere. An MCP client may send a tool's output to its model provider; the names in the file pass through to the provider (emails are masked). Do not share a folder whose files hold names you cannot send there.
+
 ## 7. Canonical bytes: where it goes wrong
 
 Hashes and signatures are over canonical JSON. Two programs agree only if they write the same bytes.
