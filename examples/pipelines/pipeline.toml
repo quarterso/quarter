@@ -1,0 +1,33 @@
+# Payouts against the bank: did every payout reach the bank account, on time and in full?
+# Run from this folder: quarter run pipeline.toml (see README.md).
+
+[pipeline]
+name = "payouts-vs-bank"
+
+[[source]]
+id = "payouts"
+file = "exports/payouts.csv"
+as = "stripe"
+
+[[source]]
+id = "bank"
+file = "exports/bank.csv"
+as = "csv"
+
+[[step]]
+use = "match"
+payouts = "payouts"
+bank = "bank"
+
+[[check]]
+rule = "payout_missing"
+
+[[check]]
+rule = "payout_late"
+after_business_days = 1
+
+[[output]]
+to = "out/payouts.csv"
+
+[[output]]
+to = "out/payouts.sqlite"
