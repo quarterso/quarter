@@ -18,12 +18,13 @@ from quarter.nickel import payouts as nickel
 
 
 def payout(pid, minor, arrival, status="posted", line=2):
-    rec = {"type": "payout", "external_id": pid, "amount_minor": -minor, "currency": "usd", "status": status}
+    # As the Rust reader writes a payout: its amount is the outflow to the bank, positive for a normal payout.
+    rec = {"type": "payout", "external_id": pid, "amount_minor": minor, "currency": "usd", "status": status}
     return Record(
         "processor",
         "payout",
         pid,
-        -minor,
+        minor,
         "usd",
         date.fromisoformat(arrival),
         frozenset({pid}),
@@ -156,7 +157,7 @@ class ProcessorStatusAndArrival(unittest.TestCase):
 
 class NegativePayout(unittest.TestCase):
     def test_a_negative_payout_is_a_debit_and_never_matched_to_a_credit(self):
-        # Refunds and fees exceeded charges, so the processor debits the bank: the record's amount is positive.
+        # Refunds and fees exceeded charges, so the processor debits the bank: the outflow is negative.
         neg = payout("po_NEG", -11146, "2026-11-16")
         r = nickel.tie([neg], [credit("2026-11-16", 11146, line=2), credit("2026-11-30", -1, line=3)])
         a = r["answers"][0]

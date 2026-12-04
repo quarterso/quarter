@@ -39,7 +39,7 @@ PAYOUT = {
     "file": "payouts.csv",
     "record": {
         "type": "payout",
-        "amount_minor": -5000,
+        "amount_minor": 5000,
         "currency": "EUR",
         "occurred_at": "2026-11-02T08:00:00Z",
         "external_id": "po_9XyZ",
@@ -59,10 +59,10 @@ class Reads(unittest.TestCase):
         self.assertIn("po_9RefOnly", r.keys)  # from a payout ref the reader found in a reference
         self.assertEqual((r.line, r.file, r.kind), (4, "operating.bai", "bank-file"))
 
-    def test_a_processor_payout_keeps_its_sign_currency_and_refs(self):
+    def test_a_processor_payout_keeps_its_outflow_currency_and_refs(self):
         with StandIn(lines(CONTRACT, PAYOUT)):
             [r] = files.read("payouts.csv", kind="stripe")
-        self.assertEqual((r.side, r.type, r.amount_minor, r.currency), ("processor", "payout", -5000, "EUR"))
+        self.assertEqual((r.side, r.type, r.amount_minor, r.currency), ("processor", "payout", 5000, "EUR"))
         self.assertEqual(r.occurred_on, date(2026, 11, 2))
         self.assertTrue({"po_9XyZ", "txn_1"} <= r.keys)
 
@@ -115,6 +115,13 @@ class RealBinary(unittest.TestCase):
         for r in records:
             self.assertEqual(r.side, "bank")
             self.assertIsInstance(r.line, int)
+
+    def test_a_payout_reads_as_its_outflow_to_the_bank_positive(self):
+        # The stand-ins above use this sign; this pins it to what the real reader writes.
+        records = files.read(FIXTURES.parent / "examples" / "pipelines" / "exports" / "payouts.csv", kind="stripe")
+        by_id = {r.source_id: r.amount_minor for r in records if r.type == "payout"}
+        self.assertEqual(by_id["po_1ExampleLanded"], 174860)
+        self.assertTrue(all(v > 0 for v in by_id.values()), by_id)
 
     def test_the_payout_report_fixture_reads_as_processor_payouts(self):
         records = files.read(FIXTURES / "processor" / "stripe-payout-reconciliation.csv", kind="stripe")
