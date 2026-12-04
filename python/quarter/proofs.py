@@ -8,7 +8,8 @@ camt.053). Both are read once through quarter-ingest. The answers go into a new 
 --out, which must be new or empty): answers.csv, every payout with the lines it rests on, and receipts.jsonl,
 hash-chained. Nothing is written over an input, and nothing leaves the machine.
 
-Exit 0 when every payout due landed on time, 1 when any needs a look (late, short, over, missing or not proved),
+Exit 0 when every payout due landed on time, 1 when any needs a look (late, short, over, missing, not proved, or
+failed, which usually means the processor could not pay into the bank account),
 2 when a file cannot be read.
 """
 
@@ -24,7 +25,7 @@ from quarter import files
 from quarter.nickel import payouts as nickel
 from quarter.pipeline import execute, spec
 
-NEEDS_A_LOOK = ("late", "short", "over", "missing", "not_proved")
+NEEDS_A_LOOK = ("late", "short", "over", "missing", "not_proved", "failed")
 HINT_PAYOUTS = (
     "Export the Payouts report: one row per payout, with its expected arrival date (in the Dashboard, under Reports)."
 )
@@ -45,14 +46,21 @@ def _read(path: Path, kind: str | None) -> tuple[list, str]:
         raise Refused(f"{path.name}: {e}") from None
 
 
+def _taken(folder: Path) -> bool:
+    """A path that holds something already: a file, or a folder that is not empty."""
+    return folder.exists() and (not folder.is_dir() or any(folder.iterdir()))
+
+
 def _folder(bank: Path, out: str | None) -> Path:
     if out:
         folder = Path(out)
-        if folder.exists() and any(folder.iterdir()):
+        if folder.exists() and not folder.is_dir():
+            raise Refused(f"{folder}: is a file; give a new or empty folder for the answers")
+        if _taken(folder):
             raise Refused(f"{folder}: not empty; give a new or empty folder")
         return folder
     folder, n = bank.parent / "proofs", 1
-    while folder.exists() and any(folder.iterdir()):
+    while _taken(folder):
         n += 1
         folder = bank.parent / f"proofs-{n}"
     return folder
@@ -78,7 +86,7 @@ def payouts(args: list[str]) -> int:
         return 2
     result = nickel.tie(processor, bank, {"payouts_sha256": payouts_sha, "bank_sha256": bank_sha})
     folder.mkdir(parents=True, exist_ok=True)
-    execute._write(spec.Output(folder / "answers.csv", "csv"), execute.rows(result))
+    execute.write_output(spec.Output(folder / "answers.csv", "csv"), execute.rows(result))
     (folder / "receipts.jsonl").write_text(
         "".join(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n" for r in result["receipts"]),
         encoding="utf-8",

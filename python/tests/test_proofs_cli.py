@@ -134,6 +134,27 @@ class Payouts(unittest.TestCase):
         self.assertIn("payouts.csv: line 3: the amount is not a number", err)
         self.assertEqual(self.run_cli()[0], 2)
 
+    def test_a_failed_payout_needs_a_look(self):
+        failed = lines(
+            CONTRACT,
+            {
+                **payout("po_F", 5000, "2026-11-02", 2),
+                "record": {**payout("po_F", 5000, "2026-11-02", 2)["record"], "status": "void"},
+            },
+        )
+        code, out, _ = self.run_cli(*self.files(), payouts=failed)
+        self.assertEqual(code, 1)
+        self.assertIn("- po_F 50.00 USD, expected 2026-11-02: failed.", out)
+
+    def test_a_file_where_the_answers_would_go_is_skipped_or_refused(self):
+        (self.dir / "proofs").write_text("not a folder")
+        code, _, _ = self.run_cli(*self.files())
+        self.assertEqual(code, 1)
+        self.assertTrue((self.dir / "proofs-2" / "answers.csv").is_file())
+        code, _, err = self.run_cli(*self.files(), "--out", self.dir / "payouts.csv")
+        self.assertEqual(code, 2)
+        self.assertIn("is a file", err)
+
     def test_no_network(self):
         def refuse(*a, **k):
             raise AssertionError("proofs touched the network")
