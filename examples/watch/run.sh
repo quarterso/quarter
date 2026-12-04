@@ -4,8 +4,9 @@
 # Run from the repository root after `cargo build --locked`.
 set -eu
 export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
+root=$PWD
 here=$(mktemp -d)
-cp -R examples/watch/. "$here/"
+cp -R "$root/examples/watch/." "$here/"
 quarter="python3 -I $PWD/python/bin/quarter"
 cd "$here"
 mkdir -p out
@@ -32,7 +33,7 @@ grep -q '>resolved<' dashboard.html
 
 # A rerun from an empty folder at the same clock is byte-identical.
 again=$(mktemp -d)
-cp -R examples/watch/. "$again/"
+cp -R "$root/examples/watch/." "$again/"
 cd "$again"
 mkdir -p out
 cp bank-missing.csv exports/bank.csv
