@@ -12,6 +12,7 @@ example here never goes stale.
 | [pulley-exit](pulley-exit/) | Find the exports still missing before an equity platform closes |
 | [flows](flows/) | Quarter Flows: one pipeline file matches payouts to a bank file, with checks, lineage and a receipt per run |
 | [guard](guard/) | Quarter Guard: money skills for Claude Code, Cursor, AGENTS.md tools and any chat |
+| [watch](watch/) | Quarter Watch: a monitor on a pipeline's outputs fires on a missing payout, then clears when it lands |
 
 ```sh
 cargo build --locked

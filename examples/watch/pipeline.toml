@@ -1,0 +1,40 @@
+[pipeline]
+name = "watch-example"
+
+# Run once a day. `quarter watch run` loops on this in the foreground; nothing runs by itself.
+# A cron entry or launchd job to drive it unattended is yours to add (see README).
+[schedule]
+every = "1d"
+
+[[source]]
+id = "payouts"
+file = "exports/payouts.csv"
+as = "stripe"
+
+[[source]]
+id = "bank"
+file = "exports/bank.csv"
+as = "csv"
+
+[[step]]
+use = "match"
+payouts = "payouts"
+bank = "bank"
+
+[[check]]
+rule = "payout_missing"
+
+[[output]]
+to = "out/payouts.csv"
+
+# When the payout_missing check fails, raise an error alert. It fires on first sight and clears
+# on the next run where every payout has landed.
+[[monitor]]
+id = "payouts-missing"
+when = "check_failed"
+check = "payout_missing"
+severity = "error"
+
+# Always on: alerts.jsonl beside the runs, one line per alert, each with its receipt.
+[[alert]]
+to = "file"

@@ -5,6 +5,8 @@
     quarter flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
     quarter flows runs FOLDER           list a folder's runs and check their receipt chain
     quarter proofs payouts PAYOUTS BANK Quarter Proofs: did every payout reach the bank?
+    quarter watch run PIPELINE.toml     Quarter Watch: monitor a pipeline's outputs; alerts with receipts
+    quarter watch alerts FOLDER         list the alerts beside a pipeline's runs (verify checks the chain)
     quarter ingest ...                  Quarter Ingest: read, check and clean bank and payment files
     quarter receipts ...                Quarter Receipts: verify a receipt, manage a key
 
@@ -20,6 +22,7 @@ from pathlib import Path
 
 from quarter import files, proofs
 from quarter.pipeline import execute, spec
+from quarter.watch import cli as watch
 
 
 def _n(count: int, word: str) -> str:
@@ -36,6 +39,7 @@ def main(argv=None) -> int:
     products = {
         "flows": flows,
         "proofs": proofs.main,
+        "watch": watch.main,
         "ingest": lambda rest: _handoff(files.BINARY, "QUARTER_INGEST_BIN", rest),
         "receipts": lambda rest: _handoff("quarter-receipt", "QUARTER_RECEIPT_BIN", rest),
     }
