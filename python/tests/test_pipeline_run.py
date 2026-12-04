@@ -189,21 +189,25 @@ class Cli(Run):
         return code, out.getvalue(), err.getvalue()
 
     def test_check_run_and_runs(self):
-        code, out, _ = self.cli("check", self.file)
+        code, out, _ = self.cli("flows", "check", self.file)
         self.assertEqual(code, 0)
         self.assertIn("payouts-vs-bank: 2 sources, 1 step, 1 check, 3 outputs", out)
-        code, out, _ = self.cli("run", self.file)
+        code, out, _ = self.cli("flows", "run", self.file)
         self.assertEqual(code, 1)
         self.assertIn("check payout_missing: failed", out)
         self.assertIn("- po_C 300.00 USD, expected 2026-11-04: missing.", out)
-        code, out, _ = self.cli("runs", self.dir)
+        code, out, _ = self.cli("flows", "runs", self.dir)
         self.assertEqual(code, 0)
         self.assertIn("payouts-vs-bank failed", out)
         self.assertIn("receipts chain: ok", out)
 
+    def test_a_product_is_named_first(self):
+        for args in ((), ("check", self.file), ("nope", "run", self.file)):
+            self.assertEqual(self.cli(*args)[0], 2)
+
     def test_a_bad_file_is_exit_2_before_anything_runs(self):
         self.file.write_text(FILE.replace('use = "match"', 'use = "shell"'))
-        code, _, err = self.cli("run", self.file)
+        code, _, err = self.cli("flows", "run", self.file)
         self.assertEqual(code, 2)
         self.assertIn("step shell is not known", err)
         self.assertFalse((self.dir / "runs").exists())
