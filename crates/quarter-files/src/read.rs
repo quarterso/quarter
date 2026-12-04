@@ -6,6 +6,7 @@ use readers::files::{self, processor, seller};
 use readers::{Error, Fingerprints, books};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use time::Date;
 
 // The bank CSV read with every column found from its header, as `check` reads it.
@@ -232,16 +233,88 @@ pub fn read_file(
     })
 }
 
-// Every string masked as Quarter masks text a model sees: long digit runs keep their last four.
+// Every string masked as Quarter masks text a model sees: `schema::mask` first (long digit runs and card numbers),
+// then email addresses. This is the display path only (`read --mask` and every MCP read); it never touches receipts
+// or record bytes. Names are not masked.
 pub fn masked(v: &mut Value) {
     match v {
         Value::String(s) => {
-            let m = schema::mask(s).into_owned();
-            *s = m;
+            if let Cow::Owned(m) = schema::mask(s) {
+                *s = m;
+            }
+            if let Cow::Owned(m) = mask_emails(s) {
+                *s = m;
+            }
         }
         Value::Array(items) => items.iter_mut().for_each(masked),
         Value::Object(map) => map.values_mut().for_each(masked),
         _ => {}
+    }
+}
+
+// Mask email addresses, keeping the local part's first character and the whole domain: `jane.doe@example.com`
+// becomes `j***@example.com`. An email is a local part of `[A-Za-z0-9._%+-]+`, an `@`, and a domain of
+// dot-separated `[A-Za-z0-9-]+` labels with at least one dot. `@handle`, `a@b` (no dot), amounts and dates are left
+// alone, and a second pass changes nothing, because `j***@` has no local part before the `@`. The scanner only ever
+// cuts on these ASCII bytes, so it never splits a multi-byte character.
+fn mask_emails(text: &str) -> Cow<'_, str> {
+    let bytes = text.as_bytes();
+    let is_local =
+        |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'%' | b'+' | b'-');
+    let is_label = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
+    // From `start`, the end of a domain of `is_label` labels joined by single dots, or None without at least one dot.
+    let domain_end = |start: usize| {
+        let (mut i, mut end, mut dots) = (start, start, 0usize);
+        loop {
+            let label = i;
+            while i < bytes.len() && is_label(bytes[i]) {
+                i += 1;
+            }
+            if i == label {
+                break;
+            }
+            end = i;
+            if bytes.get(i) == Some(&b'.') {
+                dots += 1;
+                i += 1;
+            } else {
+                break;
+            }
+        }
+        (dots >= 1 && end > start).then_some(end)
+    };
+    let mut out: Option<String> = None;
+    let (mut i, mut local_start, mut flushed) = (0, 0, 0);
+    while i < bytes.len() {
+        let b = bytes[i];
+        if is_local(b) {
+            if i == 0 || !is_local(bytes[i - 1]) {
+                local_start = i;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'@'
+            && i > local_start
+            && is_local(bytes[i - 1])
+            && let Some(end) = domain_end(i + 1)
+        {
+            let out = out.get_or_insert_with(|| String::with_capacity(text.len()));
+            out.push_str(&text[flushed..local_start]);
+            out.push(bytes[local_start] as char);
+            out.push_str("***@");
+            out.push_str(&text[i + 1..end]);
+            (flushed, i, local_start) = (end, end, end);
+            continue;
+        }
+        i += 1;
+    }
+    match out {
+        Some(mut out) => {
+            out.push_str(&text[flushed..]);
+            Cow::Owned(out)
+        }
+        None => Cow::Borrowed(text),
     }
 }
 
@@ -288,6 +361,73 @@ pub fn contract() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn masked_str(s: &str) -> String {
+        let mut v = Value::String(s.to_owned());
+        masked(&mut v);
+        v.as_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn an_email_in_a_bank_csv_description_cell_is_masked() {
+        let mut v = json!({"line": 2, "record":
+            {"type": "bank_line", "counterparty": {"name": "PAYMENT FROM jane.doe@example.com"}}});
+        masked(&mut v);
+        assert_eq!(
+            v["record"]["counterparty"]["name"],
+            "PAYMENT FROM j***@example.com"
+        );
+    }
+
+    #[test]
+    fn an_email_in_a_bank_file_memo_is_masked() {
+        let mut v =
+            json!({"line": 5, "record": {"type": "bank_line", "memo": "REF noreply@bank.example"}});
+        masked(&mut v);
+        assert_eq!(v["record"]["memo"], "REF n***@bank.example");
+    }
+
+    #[test]
+    fn an_email_in_counterparty_name_is_masked() {
+        let mut v = json!({"counterparty": {"name": "Contact a.b+tag@mail.co.uk"}});
+        masked(&mut v);
+        assert_eq!(v["counterparty"]["name"], "Contact a***@mail.co.uk");
+    }
+
+    #[test]
+    fn two_emails_in_one_string_are_both_masked() {
+        assert_eq!(
+            masked_str("from a@example.com to bob@test.org"),
+            "from a***@example.com to b***@test.org"
+        );
+    }
+
+    #[test]
+    fn an_email_in_angle_brackets_or_quotes_is_masked() {
+        assert_eq!(masked_str("<jane@example.com>"), "<j***@example.com>");
+        assert_eq!(masked_str("\"bob@example.org\""), "\"b***@example.org\"");
+    }
+
+    #[test]
+    fn masking_an_email_twice_changes_nothing() {
+        let once = masked_str("jane.doe@example.com");
+        assert_eq!(once, "j***@example.com");
+        assert_eq!(masked_str(&once), once);
+    }
+
+    #[test]
+    fn a_handle_a_dotless_host_an_amount_and_a_date_are_left_alone() {
+        for s in [
+            "@handle",
+            "a@b",
+            "ping @team now",
+            "reach me at user@localhost",
+            "balance 4321",
+            "2026-11-02",
+        ] {
+            assert_eq!(masked_str(s), s, "{s}");
+        }
+    }
 
     #[test]
     fn the_contract_names_itself_and_is_stable() {

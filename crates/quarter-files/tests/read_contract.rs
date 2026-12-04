@@ -304,6 +304,29 @@ fn a_csv_line_carries_its_running_balance_and_its_bank_reference() {
     assert!(lines[0]["record"].get("balance_minor").is_none());
 }
 
+// The display path: `read --mask` masks the email and the account-like digit run in a description cell, and leaves
+// the personal name. Names are never masked. (All values here are synthetic.)
+#[test]
+fn read_mask_masks_the_email_and_digits_in_a_description_but_not_the_name() {
+    let dir = fresh("janedoe");
+    let file = dir.join("bank.csv");
+    std::fs::write(
+        &file,
+        "Date,Description,Amount\n\
+         2026-11-02,PAYMENT FROM Jane Doe jane@example.com ACCT 123459012,1748.60\n",
+    )
+    .unwrap();
+    let (code, out, err) = run(&["read", "--mask", file.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("PAYMENT FROM Jane Doe j***@example.com ACCT ****9012"),
+        "{out}"
+    );
+    // Without --mask the email passes through, proving the email mask is on the display path only.
+    let (_, plain, _) = run(&["read", file.to_str().unwrap()]);
+    assert!(plain.contains("jane@example.com"), "{plain}");
+}
+
 #[test]
 fn column_options_read_a_csv_whose_headers_the_reader_would_not_find() {
     let dir = fresh("cols");
