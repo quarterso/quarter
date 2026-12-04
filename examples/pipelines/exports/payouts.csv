@@ -1,0 +1,4 @@
+payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status
+po_1ExampleLanded,2026-11-02 00:00:00,usd,-1748.60,0.00,-1748.60,payout,2026-11-02,paid
+po_1ExampleLate,2026-11-03 00:00:00,usd,-920.15,0.00,-920.15,payout,2026-11-03,paid
+po_1ExampleMissing,2026-11-04 00:00:00,usd,-310.40,0.00,-310.40,payout,2026-11-04,paid
