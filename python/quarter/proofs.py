@@ -138,7 +138,7 @@ def _gtn_csv(answers: list[dict], without: list[dict], columns: tuple, lines: di
     w.writeheader()
 
     def guard(row: dict) -> dict:
-        return {k: ("'" + v if isinstance(v, str) and v[:1] in "=+-@" else v) for k, v in row.items()}
+        return {k: ("'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v) for k, v in row.items()}
 
     for a in answers:
         w.writerow(guard({**a, "lines": "; ".join(lines.get(a["payout_id"], []))}))
