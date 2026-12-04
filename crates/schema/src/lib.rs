@@ -215,6 +215,30 @@ text!(
     |s| parse_utc(s).and_then(|t| iso(t).ok()).as_deref() == Some(s)
 );
 
+// A calendar day as YYYY-MM-DD, a real date on the proleptic Gregorian calendar. A payout's
+// expected arrival is a day, not an instant, so it is kept as the date the source gives.
+text!(Day, "a date as YYYY-MM-DD", is_day);
+
+fn is_day(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !b[..4].iter().all(u8::is_ascii_digit)
+        || !b[5..7].iter().all(u8::is_ascii_digit)
+        || !b[8..].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    match (s[..4].parse::<i32>(), s[5..7].parse::<u8>(), s[8..].parse::<u8>()) {
+        (Ok(y), Ok(m), Ok(d)) => time::Month::try_from(m)
+            .ok()
+            .and_then(|mon| time::Date::from_calendar_date(y, mon, d).ok())
+            .is_some(),
+        _ => false,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     Record(Kind),
@@ -346,7 +370,7 @@ pub struct Body {
     pub payout_status: Option<PayoutStatus>,
     #[serde(default, deserialize_with = "present")]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub expected_arrival: Option<Timestamp>,
+    pub expected_arrival: Option<Day>,
 }
 
 impl Body {
@@ -659,7 +683,7 @@ impl Record {
                 .transpose()?,
             expected_arrival: body
                 .get("expected_arrival")
-                .map(Timestamp::deserialize)
+                .map(Day::deserialize)
                 .transpose()?,
         };
         let as_of = Timestamp::try_from(origin.as_of.to_owned()).map_err(de::Error::custom)?;

@@ -48,8 +48,8 @@ pub(crate) fn payout_status(status: Option<&str>) -> (&'static str, &'static str
     }
 }
 
-// A payout record's own processor status and expected arrival day (midnight UTC), each only when the source gives it.
-// A status outside the schema's five names is left out rather than guessed.
+// A payout record's own processor status and expected arrival day (a date, YYYY-MM-DD), each only when the
+// source gives it. A status outside the schema's five names is left out rather than guessed.
 pub(crate) fn payout_extras(record: &mut Value, status: Option<&str>, arrival: Option<&str>) {
     if let Some(s) = status
         .map(str::trim)
@@ -58,7 +58,7 @@ pub(crate) fn payout_extras(record: &mut Value, status: Option<&str>, arrival: O
         record["payout_status"] = s.as_str().into();
     }
     if let Some(day) = arrival.map(str::trim).filter(|d| !d.is_empty()) {
-        record["expected_arrival"] = format!("{day}T00:00:00.000000Z").into();
+        record["expected_arrival"] = day.into();
     }
 }
 
