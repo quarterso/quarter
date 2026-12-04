@@ -1,0 +1,3 @@
+F;SAP MultiCash;Format Version 3.0
+K;account;EUR
+U;01/01/2026;-50.00;Synthetic SAP MultiCash record

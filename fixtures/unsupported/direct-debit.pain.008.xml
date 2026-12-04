@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.008.001.08">
+  <CstmrDrctDbtInitn><GrpHdr><MsgId>SAMPLE-008</MsgId></GrpHdr></CstmrDrctDbtInitn>
+</Document>
