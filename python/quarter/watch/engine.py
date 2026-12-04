@@ -36,7 +36,7 @@ import tomllib
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -278,15 +278,15 @@ def _save_state(folder: Path, state: dict) -> None:
 
 
 def _iso(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).isoformat()
+    return dt.astimezone(UTC).isoformat()
 
 
 def _parse(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
 
 
 def _z(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 _DURATION = re.compile(r"^\s*(\d+)\s*([dh])\s*$")
@@ -404,7 +404,7 @@ def _send_slack(message: str) -> tuple[bool, str | None]:
     body = json.dumps({"text": message}).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310  local webhook only
+        with urllib.request.urlopen(req, timeout=10) as resp:
             if 200 <= resp.status < 300:
                 return True, None
             return False, f"HTTP {resp.status}"
@@ -426,7 +426,7 @@ def run_once(pipeline_path, now):
 
     run_no = state["run_counter"] + 1
     state["run_counter"] = run_no
-    day = now.astimezone(timezone.utc).date().isoformat()
+    day = now.astimezone(UTC).date().isoformat()
 
     record = execute.run(cfg.pipeline, now=_iso(now))
     match_ran = "summary" in record
@@ -497,15 +497,17 @@ def run_once(pipeline_path, now):
             message = _message(line, location, amount if ch.send_amounts else None)
             ok, why = _send_email(message) if ch.to == "email" else _send_slack(message)
             if not ok:
-                emit({
-                    "run": run_no,
-                    "monitor": "watch-delivery",
-                    "status": "delivery_failed",
-                    "channel": ch.to,
-                    "why": why,
-                    "for_alert": line["dedup_key"],
-                    "notify": "none",
-                })
+                emit(
+                    {
+                        "run": run_no,
+                        "monitor": "watch-delivery",
+                        "status": "delivery_failed",
+                        "channel": ch.to,
+                        "why": why,
+                        "for_alert": line["dedup_key"],
+                        "notify": "none",
+                    }
+                )
 
     def event_fire(mon: Monitor, entity: str, location=None, amount=None, extra=None) -> None:
         key = f"{mon.id}\x00{entity}"
@@ -663,14 +665,14 @@ def run_once(pipeline_path, now):
                 event_fire(mon, entity, extra={"why": why, "not_evaluated": not_eval})
             else:
                 event_resolve(mon, entity)
-            firing = any(
-                tr["firing"] for k, tr in state["events"].items() if k.startswith(f"{mon.id}\x00")
-            )
+            firing = any(tr["firing"] for k, tr in state["events"].items() if k.startswith(f"{mon.id}\x00"))
             runs_status[mon.id] = "firing" if firing else "clean"
             firing_now[mon.id] = firing
 
         elif mon.when == "check_failed":
-            limit = next((c.args.get("after_business_days", 0) for c in cfg.pipeline.checks if c.rule == mon.args["check"]), 0)
+            limit = next(
+                (c.args.get("after_business_days", 0) for c in cfg.pipeline.checks if c.rule == mon.args["check"]), 0
+            )
             failing = _failing_rows(table, mon.args["check"], limit)
             current = set()
             for row in failing:
@@ -681,9 +683,7 @@ def run_once(pipeline_path, now):
                 mid, entity = key.split("\x00", 1)
                 if mid == mon.id and tr["firing"] and entity not in current:
                     event_resolve(mon, entity)
-            firing = any(
-                tr["firing"] for k, tr in state["events"].items() if k.startswith(f"{mon.id}\x00")
-            )
+            firing = any(tr["firing"] for k, tr in state["events"].items() if k.startswith(f"{mon.id}\x00"))
             muted = mute_status(mon.id)[0]
             runs_status[mon.id] = ("firing, muted" if muted else "firing") if firing else "clean"
             firing_now[mon.id] = firing
