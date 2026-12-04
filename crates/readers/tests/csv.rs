@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+use std::fmt::Write as _;
+
 use readers::Error;
 use readers::csv::{
     CURRENCY, Columns, DATE_FORMAT, DECIMAL, MAX_FILE_BYTES, MAX_ROW_BYTES, ROW_ID, Skip,
@@ -1645,12 +1647,11 @@ fn deducing() -> Columns<'static> {
 }
 
 fn dated(dates: &[&str]) -> String {
-    let rows: String = dates
-        .iter()
-        .enumerate()
-        .map(|(n, d)| format!("{d},Line {n},-1.00\n"))
-        .collect();
-    format!("Date,Description,Amount\n{rows}")
+    let mut text = String::from("Date,Description,Amount\n");
+    for (n, d) in dates.iter().enumerate() {
+        writeln!(text, "{d},Line {n},-1.00").unwrap();
+    }
+    text
 }
 
 fn days(s: &Statement) -> Vec<String> {
