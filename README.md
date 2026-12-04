@@ -40,7 +40,7 @@ The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.m
 ## Honest limits
 
 - **Tested mostly on samples, not real files.** No format here has been confirmed on a real customer's export. [FORMATS.md](FORMATS.md) lists what each reader was tested on.
-- **Many sample files are refused.** On public sample files the OFX reader reads 12 of 29, BAI2 4 of 23, camt.053 7 of 19 and NACHA 30 of 48. A refusal names the line and the reason. `check` lists every problem at once.
+- **Many sample files are refused.** Of the 332 public sample files we test against, Quarter Ingest reads 133 whole: OFX 15 of 29, BAI2 8 of 23, camt.053 19 of 38, NACHA 39 of 48 and bank CSV 10 of 21. Each of the other 199 is refused with its reason, 194 of them naming the line. `check` lists every problem at once. Measured with `quarter-ingest check` on 2026-12-04.
 - **Books exports:** the QuickBooks and Xero readers read our own test files. Real Xero demo-company exports are refused today.
 - **Not audits.** Receipts prove what was computed from which files. They do not prove the files are true.
 - Version 0.3.1, pre-release. No independent security review. Linux and macOS for the Rust crates.
