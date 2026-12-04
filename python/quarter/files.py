@@ -78,11 +78,13 @@ def binary() -> str:
     return find(BINARY, "QUARTER_INGEST_BIN")
 
 
-def run(path, kind: str | None = None) -> tuple[dict, list[dict]]:
-    """The contract line and the raw JSON lines for one file."""
+def run(path, kind: str | None = None, date_format: str | None = None) -> tuple[dict, list[dict]]:
+    """The contract line and the raw JSON lines for one file. date_format reads a bank CSV whose dates are ambiguous."""
     args = [binary(), "read", "--format", "jsonl", "--schema-version"]
     if kind:
         args += ["--as", kind]
+    if date_format:
+        args += ["--date-format", date_format]
     # "--" ends the options, so a file whose name starts with "-" is read as a file, never taken as a flag.
     done = subprocess.run(
         args + ["--", str(path)], capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False
@@ -127,7 +129,7 @@ def to_record(item: dict) -> Record:
     )
 
 
-def read(path, kind: str | None = None) -> list[Record]:
+def read(path, kind: str | None = None, date_format: str | None = None) -> list[Record]:
     """Every record of one file, in file order. Raises rather than returning a partial read."""
-    _head, items = run(path, kind)
+    _head, items = run(path, kind, date_format)
     return [to_record(i) for i in items]
