@@ -767,8 +767,8 @@ impl<'a> Reader<'a> {
             .ok_or_else(|| self.at(line, "payout_expected_arrival_date is not a date"))
     }
 
-    // A payouts report's payout row: Stripe names every payout po_ and writes its gross negative, the money leaving the
-    // balance. Anything else is not a payout, or the sign was flipped, and would be answered as if it were one.
+    // A payouts report's payout row: Stripe names every payout po_, so another id is not a payout. Its gross may be
+    // positive: a negative payout (refunds and fees beyond charges) is a debit from the bank, and is read as one.
     fn payouts_row(&self, line: usize, t: &Txn) -> Result<(), Error> {
         let named = t.source.strip_prefix("po_").is_some_and(|rest| {
             !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric())
@@ -777,12 +777,6 @@ impl<'a> Reader<'a> {
             return Err(self.at(
                 line,
                 "the payout_id is not a Stripe payout id, which starts po_",
-            ));
-        }
-        if t.gross >= 0 {
-            return Err(self.at(
-                line,
-                "a payout's gross is the money leaving the Stripe balance, so it must be negative",
             ));
         }
         Ok(())
