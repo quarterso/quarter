@@ -1,6 +1,6 @@
 # Quarter plugin
 
-Finance tools for AI coders. Version 0.1.0, pre-release. Everything here reads; nothing moves money. Nothing leaves your machine.
+Finance tools for AI coders. Version 0.2.0, pre-release. Everything here reads; nothing moves money. Nothing leaves your machine.
 
 | Inside | What it is | Status |
 |---|---|---|
