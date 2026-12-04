@@ -37,6 +37,10 @@ pub fn json_schema() -> Value {
                 "type": "string",
                 "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
             },
+            "day": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            },
             "body": body(),
             "source": {
                 "type": "object",
@@ -124,7 +128,7 @@ fn body() -> Value {
             },
             "memo_sha256": refs("sha256"),
             "payout_status": {"enum": PayoutStatus::NAMES},
-            "expected_arrival": refs("timestamp"),
+            "expected_arrival": refs("day"),
         },
     })
 }
