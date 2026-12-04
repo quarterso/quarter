@@ -45,7 +45,9 @@ class Payout:
     amount_minor: int  # positive: what should reach the bank
     currency: str
     arrival: date
-    status: str
+    arrival_from: str  # expected_arrival when the file gives it, else effective_at
+    status: str  # the record's status: posted, pending or void
+    processor_status: str | None  # the processor's own word, when the file gives it: paid, failed, canceled, ...
     where: str
 
 
@@ -69,20 +71,47 @@ def arrival_end(day: date) -> date:
     return add_business_days(day, ARRIVAL_WINDOW_DAYS)
 
 
-def payouts_of(records) -> tuple[list[Payout], dict[str, str]]:
-    """The payouts in a processor file, and those that will not reach the bank, with why."""
-    payouts = [
-        Payout(r.source_id, abs(r.amount_minor), r.currency, r.occurred_on, r.record.get("status", ""), _where(r))
-        for r in records
-        if r.type == "payout"
-    ]
+FAILED_STATUSES = frozenset({"failed", "canceled"})
+
+
+def _payout(r) -> Payout:
+    expected = r.record.get("expected_arrival")
+    arrival, arrival_from = (
+        (date.fromisoformat(expected), "expected_arrival") if expected else (r.occurred_on, "effective_at")
+    )
+    return Payout(
+        r.source_id,
+        abs(r.amount_minor),
+        r.currency,
+        arrival,
+        arrival_from,
+        r.record.get("status", ""),
+        r.record.get("payout_status"),
+        _where(r),
+    )
+
+
+def payouts_of(records) -> tuple[list[Payout], dict[str, str], dict[str, str]]:
+    """The payouts in a processor file; those that will not reach the bank, with why; and where the two signals of a
+    failed payout (the processor's status and a reversal in the file) disagree. Either signal makes it failed: a
+    failed payout is never read as unpaid."""
+    payouts = [_payout(r) for r in records if r.type == "payout"]
     ids = {p.id for p in payouts}
-    off = {p.id: "voided" for p in payouts if p.status == "void"}
-    for r in records:
-        if r.type != "payout":
-            for pid in sorted(r.keys & ids):
-                off.setdefault(pid, "reversed")
-    return payouts, off
+    reversed_ = {pid for r in records if r.type != "payout" for pid in r.keys & ids}
+    off, disagree = {}, {}
+    for p in payouts:
+        said = p.processor_status in FAILED_STATUSES
+        if p.status == "void":
+            off[p.id] = "voided"
+        elif said:
+            off[p.id] = p.processor_status
+        elif p.id in reversed_:
+            off[p.id] = "reversed"
+        if said and p.id not in reversed_:
+            disagree[p.id] = f"the processor says {p.processor_status}, but no reversal in the file cites it"
+        elif p.id in reversed_ and p.processor_status and not said:
+            disagree[p.id] = f"a reversal in the file cites it, but the processor says {p.processor_status}"
+    return payouts, off, disagree
 
 
 def match(payouts: list[Payout], credits: list) -> tuple[dict, dict[str, str]]:
@@ -161,7 +190,7 @@ def _sha(b: bytes) -> str:
 
 def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
     """Every payout's answer, the bank file's date range, the credits citing unknown payouts, and the receipts."""
-    payouts, off = payouts_of(processor_records)
+    payouts, off, disagree = payouts_of(processor_records)
     payouts.sort(key=lambda p: (p.arrival, p.id))
     bank = sorted(bank_records, key=lambda b: (b.occurred_on, b.file, b.line or 0, b.source_id))
     credits = [b for b in bank if b.amount_minor > 0]
@@ -176,7 +205,10 @@ def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
             "amount_minor": p.amount_minor,
             "currency": _cur(p.currency),
             "expected_arrival": p.arrival.isoformat(),
-            "processor_status": p.status,
+            "arrival_from": p.arrival_from,
+            "record_status": p.status,
+            "processor_status": p.processor_status,
+            "signals_disagree": disagree.get(p.id),
             "payout_line": p.where,
             "bank": None,
             "rule": None,

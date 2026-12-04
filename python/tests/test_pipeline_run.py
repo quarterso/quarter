@@ -132,6 +132,7 @@ class Run(unittest.TestCase):
         # Lineage: every row names the source lines it came from.
         self.assertEqual(rows[0]["payout_line"], "payouts.csv line 2")
         self.assertEqual(rows[0]["bank_where"], "statement.bai line 4")
+        self.assertEqual(rows[0]["arrival_from"], "effective_at")
         db = sqlite3.connect(self.dir / "out/payouts.sqlite")
         self.addCleanup(db.close)
         self.assertEqual(db.execute("SELECT count(*), sum(amount_minor) FROM answers").fetchone(), (3, 60000))

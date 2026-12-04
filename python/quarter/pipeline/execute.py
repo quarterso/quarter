@@ -42,6 +42,9 @@ COLUMNS = (
     "payout_line",
     "processor_status",
     "why",
+    "arrival_from",
+    "record_status",
+    "signals_disagree",
 )
 INTEGERS = frozenset({"amount_minor", "business_days_late", "bank_amount_minor"})
 CHECKED = {"payout_missing": ("missing",), "payout_short": ("short", "over"), "payout_late": ("late",)}
@@ -130,6 +133,9 @@ def rows(result: dict) -> list[dict]:
                 "payout_line": a["payout_line"],
                 "processor_status": a["processor_status"],
                 "why": a["why"],
+                "arrival_from": a["arrival_from"],
+                "record_status": a["record_status"],
+                "signals_disagree": a["signals_disagree"],
             }
         )
     return out
