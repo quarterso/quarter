@@ -119,11 +119,16 @@ jobs:
           merge-multiple: true
       # The bundle ships the standard-library `quarter` package beside the quarter-ingest binary for each platform,
       # taken from the per-target archives this release already built. manifest.json picks the binary by platform.
+      # The mcpb CLI and every package under it come from mcpb/tool/package-lock.json (integrity-checked), with no
+      # install scripts run. No npx: nothing resolves fresh from npm inside the job that builds an attested file.
+      - name: install the pinned mcpb CLI
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix mcpb/tool
       - name: assemble and pack the bundle
         env:
           ref: ${{ github.ref_name }}
         run: |
           set -eu
+          mcpb="$PWD/mcpb/tool/node_modules/.bin/mcpb"
           stage=mcpb-build
           mkdir -p "$stage/server"
           cp mcpb/manifest.json "$stage/manifest.json"
@@ -141,9 +146,11 @@ jobs:
             chmod +x "$stage/server/bin/$arch/quarter-ingest"
           done
           out="quarter-mcp-${ref}.mcpb"
-          npx --yes @anthropic-ai/mcpb@2.1.2 validate "$stage/manifest.json"
-          npx --yes @anthropic-ai/mcpb@2.1.2 pack "$stage" "$out"
-          npx --yes @anthropic-ai/mcpb@2.1.2 info "$out"
+          "$mcpb" validate "$stage/manifest.json"
+          "$mcpb" pack "$stage" "$out"
+          "$mcpb" info "$out"
+          # The bundle must hold exactly the staged files, byte for byte, and nothing else.
+          python3 -I scripts/check-mcpb.py "$stage" "$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mcpb
