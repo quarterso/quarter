@@ -26,6 +26,7 @@ from pathlib import Path
 from quarter import files
 from quarter.nickel import gross_to_net as gtn
 from quarter.nickel import payouts as nickel
+from quarter.nickel import webhooks
 from quarter.pipeline import execute, spec
 
 NEEDS_A_LOOK = ("late", "short", "over", "missing", "not_proved", "failed")
@@ -64,6 +65,19 @@ def _read(path: Path, kind: str | None) -> tuple[list, str]:
         return files.read(path, kind), hashlib.sha256(data).hexdigest()
     except (files.ReadRefused, files.ContractUnknown, files.BinaryMissing) as e:
         raise Refused(f"{path.name}: {e}") from None
+
+
+def _run(path: Path, kind: str) -> tuple[list[dict], str]:
+    """The reader's raw records for one file (as the readers print them), and the file's hash."""
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        raise Refused(f"{path.name}: no such file") from None
+    try:
+        _head, items = files.run(path, kind)
+    except (files.ReadRefused, files.ContractUnknown, files.BinaryMissing) as e:
+        raise Refused(f"{path.name}: {str(e).removeprefix('quarter-files: ')}") from None
+    return items, hashlib.sha256(data).hexdigest()
 
 
 def _taken(folder: Path) -> bool:
@@ -223,13 +237,62 @@ def gross_to_net(args: list[str]) -> int:
     return 1 if off or result["rows_without_payout"] or bank_look else 0
 
 
+def _write_webhooks_csv(folder: Path, result: dict) -> None:
+    text = io.StringIO()
+    w = csv.DictWriter(text, fieldnames=webhooks.COLUMNS, lineterminator="\n")
+    w.writeheader()
+    # A cell a spreadsheet would read as a formula is written with a leading quote (as the pipeline output does).
+    for a in result["answers"]:
+        w.writerow(
+            {
+                k: ("'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v)
+                for k, v in webhooks.csv_row(a).items()
+            }
+        )
+    (folder / "answers.csv").write_text(text.getvalue(), encoding="utf-8")
+
+
+def webhooks_job(args: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="quarter proofs webhooks", description="Did the app process every event, once and in order?"
+    )
+    parser.add_argument("events", help="the processor's event export (JSON lines)")
+    parser.add_argument("log", help="the app's processed-event log (CSV with event_id and processed_at)")
+    parser.add_argument(
+        "--as-of", dest="as_of", help="the time ages are measured to (default: the newest time in either file)"
+    )
+    parser.add_argument("--out", help="a new or empty folder for the answers (default: proofs next to the log)")
+    try:
+        a = parser.parse_args(args)
+    except SystemExit as e:
+        return 2 if e.code else 0
+    try:
+        events, events_sha = _run(Path(a.events), "stripe-events")
+        log, log_sha = _run(Path(a.log), "events-log")
+        folder = _folder(Path(a.log), a.out)
+        result = webhooks.check(events, log, as_of=a.as_of, inputs={"events_sha256": events_sha, "log_sha256": log_sha})
+    except (Refused, webhooks.Refused) as e:
+        print(f"quarter: {e}", file=sys.stderr)
+        return 2
+    folder.mkdir(parents=True, exist_ok=True)
+    _write_webhooks_csv(folder, result)
+    (folder / "receipts.jsonl").write_text(
+        "".join(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n" for r in result["receipts"]),
+        encoding="utf-8",
+    )
+    print(webhooks.summary(result))
+    print(f"Answers: {folder} (answers.csv: every event and the lines it rests on; receipts.jsonl: hash-chained)")
+    return 0 if all(x["status"] in ("processed", "pending") for x in result["answers"]) else 1
+
+
 def main(args: list[str]) -> int:
     """Quarter Proofs: one job per subcommand."""
-    jobs = {"payouts": payouts, "gross-to-net": gross_to_net}
+    jobs = {"payouts": payouts, "gross-to-net": gross_to_net, "webhooks": webhooks_job}
     if not args or args[0] not in jobs:
         print(
             "usage: quarter proofs payouts PAYOUTS.csv BANK [--out DIR]\n"
-            "       quarter proofs gross-to-net RECON.csv [PAYOUTS.csv] [BANK.csv] [--out DIR]",
+            "       quarter proofs gross-to-net RECON.csv [PAYOUTS.csv] [BANK.csv] [--out DIR]\n"
+            "       quarter proofs webhooks EVENTS LOG [--as-of TIME] [--out DIR]",
             file=sys.stderr,
         )
         return 2
