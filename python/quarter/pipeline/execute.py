@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from quarter import files
+from quarter.nickel import gross_to_net as gtn
 from quarter.nickel import payouts as nickel
 from quarter.pipeline.runner import Step, StepFailed, run_steps
 
@@ -46,8 +47,43 @@ COLUMNS = (
     "record_status",
     "signals_disagree",
 )
-INTEGERS = frozenset({"amount_minor", "business_days_late", "bank_amount_minor"})
-CHECKED = {"payout_missing": ("missing",), "payout_short": ("short", "over"), "payout_late": ("late",)}
+GTN_COLUMNS = (
+    "payout_id",
+    "currency",
+    "payout_minor",
+    "charges_minor",
+    "refunds_minor",
+    "disputes_minor",
+    "fees_minor",
+    "other_minor",
+    "rows_net_minor",
+    "difference_minor",
+    "rows",
+    "status",
+    "lines",
+)
+INTEGERS = frozenset(
+    {
+        "amount_minor",
+        "business_days_late",
+        "bank_amount_minor",
+        "payout_minor",
+        "charges_minor",
+        "refunds_minor",
+        "disputes_minor",
+        "fees_minor",
+        "other_minor",
+        "rows_net_minor",
+        "difference_minor",
+        "rows",
+    }
+)
+CHECKED = {
+    "payout_missing": ("missing",),
+    "payout_short": ("short", "over"),
+    "payout_late": ("late",),
+    "payout_off": ("off",),
+}
 
 
 def _canon(obj) -> str:
@@ -95,17 +131,38 @@ def _matcher(p, step):
     return match
 
 
+def _gtn(p, step):
+    def run(ctx):
+        recon = ctx["records"][step.args["recon"]]
+        payouts = ctx["records"][step.args["payouts"]] if "payouts" in step.args else None
+        inputs = {"recon_sha256": ctx["inputs"][_rel(p, next(s for s in p.sources if s.id == step.args["recon"]).path)]}
+        if "payouts" in step.args:
+            src = next(s for s in p.sources if s.id == step.args["payouts"])
+            inputs["payouts_sha256"] = ctx["inputs"][_rel(p, src.path)]
+        result = gtn.prove(recon, payouts, inputs)
+        ctx["gtn"] = result
+        return {s: n for s, n in result["counts"].items() if n}
+
+    return run
+
+
 def _checker(check):
     def run_check(ctx):
-        answers = ctx.get("match", {}).get("answers", [])
+        res = ctx.get("gtn") or ctx.get("match") or {}
+        answers = res.get("answers", [])
+        whys = res.get("whys", {})
         limit = check.args.get("after_business_days", 0)
         bad = [
             a
             for a in answers
-            if a["status"] in CHECKED[check.rule] and (check.rule != "payout_late" or a["business_days_late"] > limit)
+            if a["status"] in CHECKED[check.rule]
+            and (check.rule != "payout_late" or a["business_days_late"] > limit)
         ]
         if bad:
-            raise StepFailed("; ".join(f"{a['payout_id']} {a['status']}: {a['why']}" for a in bad))
+            parts = [
+                f"{a['payout_id']} {a['status']}: {a.get('why') or whys.get(a['payout_id'], '')}" for a in bad
+            ]
+            raise StepFailed("; ".join(parts))
         return "none"
 
     return run_check
@@ -141,17 +198,43 @@ def rows(result: dict) -> list[dict]:
     return out
 
 
+def gtn_rows(result: dict) -> list[dict]:
+    """One flat row per gross-to-net answer, then the rows whose payout the report does not hold, each naming its
+    file lines."""
+    lines = result.get("lines", {})
+    out = [{**a, "lines": "; ".join(lines.get(a["payout_id"], []))} for a in result["answers"]]
+    for g in result.get("rows_without_payout", []):
+        out.append(
+            {
+                "payout_id": g["payout_id"],
+                "currency": g["currency"],
+                "payout_minor": None,
+                "charges_minor": g["charges_minor"],
+                "refunds_minor": g["refunds_minor"],
+                "disputes_minor": g["disputes_minor"],
+                "fees_minor": g["fees_minor"],
+                "other_minor": g["other_minor"],
+                "rows_net_minor": g["rows_net_minor"],
+                "difference_minor": None,
+                "rows": g["rows"],
+                "status": "rows_without_a_payout",
+                "lines": "; ".join(g["lines"]),
+            }
+        )
+    return out
+
+
 def _type(column: str) -> str:
     return "INTEGER" if column in INTEGERS else "TEXT"
 
 
-def write_output(output, table: list[dict]) -> bytes:
+def write_output(output, table: list[dict], columns: tuple = COLUMNS) -> bytes:
     output.path.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.path.with_name(output.path.name + ".tmp")
     tmp.unlink(missing_ok=True)
     if output.format == "csv":
         text = io.StringIO()
-        w = csv.DictWriter(text, fieldnames=COLUMNS, lineterminator="\n")
+        w = csv.DictWriter(text, fieldnames=columns, lineterminator="\n")
         w.writeheader()
         # A cell a spreadsheet would read as a formula is written with a leading quote.
         w.writerows(
@@ -164,10 +247,10 @@ def write_output(output, table: list[dict]) -> bytes:
         db = sqlite3.connect(tmp)
         try:
             with db:
-                db.execute(f"CREATE TABLE answers ({', '.join(f'{c} {_type(c)}' for c in COLUMNS)})")
+                db.execute(f"CREATE TABLE answers ({', '.join(f'{c} {_type(c)}' for c in columns)})")
                 db.executemany(
-                    f"INSERT INTO answers VALUES ({', '.join('?' for _ in COLUMNS)})",
-                    [tuple(r[c] for c in COLUMNS) for r in table],
+                    f"INSERT INTO answers VALUES ({', '.join('?' for _ in columns)})",
+                    [tuple(r[c] for c in columns) for r in table],
                 )
         finally:
             db.close()
@@ -183,12 +266,17 @@ def run(p, now: str | None = None, sleep=time.sleep) -> dict:
     """Run the pipeline. Returns its record, which is also written under runs/ in the pipeline's folder."""
     started = now or datetime.now(UTC).replace(microsecond=0).isoformat()
     ctx = {"results": {}, "records": {}, "inputs": {}}
+    runners = {"match": _matcher, "gross_to_net": _gtn}
     steps = [Step(f"read {s.id}", _reader(p, s)) for s in p.sources]
-    steps += [Step(s.use, _matcher(p, s)) for s in p.steps]
+    steps += [Step(s.use, runners[s.use](p, s)) for s in p.steps]
     steps += [Step(f"check {c.rule}", _checker(c)) for c in p.checks]
     status, failed, done = run_steps(steps, ctx, sleep=sleep)
     outputs = {}
-    if "match" in ctx:
+    if "gtn" in ctx:
+        table = gtn_rows(ctx["gtn"])
+        for o in p.outputs:
+            outputs[_rel(p, o.path)] = _sha(write_output(o, table, GTN_COLUMNS))
+    elif "match" in ctx:
         table = rows(ctx["match"])
         for o in p.outputs:
             outputs[_rel(p, o.path)] = _sha(write_output(o, table))
@@ -219,7 +307,9 @@ def run(p, now: str | None = None, sleep=time.sleep) -> dict:
         "receipt": receipt,
         "note": "The receipt is hash-chained to the run before it; it is not signed yet.",
     }
-    if "match" in ctx:
+    if "gtn" in ctx:
+        record["summary"] = gtn.summary(ctx["gtn"])
+    elif "match" in ctx:
         record["summary"] = nickel.summary(ctx["match"])
     runs = p.root / RUNS
     runs.mkdir(exist_ok=True)
