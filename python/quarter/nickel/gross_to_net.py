@@ -15,7 +15,8 @@ Each row lands in one of five buckets, from the reader's record type and refs (D
 
 rows_net is the five buckets added up; difference is the payout less rows_net. A payout ties when the difference is
 zero, is off when it is not (its rows' lines are named), and is not_proved when the reconciliation report has no rows
-for it. Rows whose payout the Payouts report does not hold are listed apart, never dropped. A description, customer
+for it, or when any of its rows is in another currency than the payout (nothing is converted). Rows whose payout the
+Payouts report does not hold are listed apart, never dropped. A description, customer
 name or email never reaches an output. Receipts are hash-chained like the payouts job, not signed.
 """
 
@@ -98,6 +99,22 @@ def _answer(payout_id: str, payout_minor: int, currency: str, rows: list) -> tup
             "status": "not_proved",
         }
         return answer, "no itemized rows in the reconciliation report add up to this payout"
+    # Rows in another currency cannot be added to the payout's money: nothing is converted or guessed.
+    other = sorted({_cur(r.currency) for r in rows} - {_cur(currency)})
+    if other:
+        answer = {
+            **base,
+            **dict.fromkeys(BUCKETS, None),
+            "rows_net_minor": None,
+            "difference_minor": None,
+            "rows": len({r.line for r in rows}),
+            "status": "not_proved",
+        }
+        lines = ", ".join(sorted({_where(r) for r in rows if _cur(r.currency) != _cur(currency)}))
+        return answer, (
+            f"the payout is in {_cur(currency)} but rows are in {', '.join(other)} ({lines}); "
+            "amounts in different currencies are not added up"
+        )
     t = _tally(rows)
     difference = payout_minor - t["rows_net_minor"]
     status = "ties" if difference == 0 else "off"

@@ -124,5 +124,27 @@ class GrossToNet(unittest.TestCase):
         self.assertNotIn("Jo Example", str(result["answers"]))
 
 
+class MixedCurrency(unittest.TestCase):
+    def test_a_row_in_another_currency_is_never_added_to_the_payout(self):
+        # A USD payout of 100.00 whose rows are 100.00 USD and 5.00 EUR: adding them would be wrong either way.
+        rows = [
+            rec("payment", "ch_usd", 10000, "po_MIX", line=2),
+            rec("payment", "ch_eur", 500, "po_MIX", currency="EUR", line=3),
+        ]
+        result = gtn.prove(rows, [payout("po_MIX", 10000)])
+        (a,) = result["answers"]
+        self.assertEqual((a["status"], a["rows_net_minor"], a["difference_minor"]), ("not_proved", None, None))
+        why = result["whys"]["po_MIX"]
+        self.assertIn("USD", why)
+        self.assertIn("EUR", why)
+        self.assertIn("recon.csv line 3", why)
+        self.assertNotIn("recon.csv line 2", why)
+
+    def test_rows_in_the_payouts_currency_still_tie(self):
+        rows = [rec("payment", "ch_a", 10000, "po_ONE", currency="usd", line=2)]
+        (a,) = gtn.prove(rows, [payout("po_ONE", 10000, currency="USD")])["answers"]
+        self.assertEqual(a["status"], "ties")
+
+
 if __name__ == "__main__":
     unittest.main()
