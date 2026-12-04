@@ -9,6 +9,9 @@ Skipped unless QUARTER_INGEST_BIN names the built binary (CI and the laptop set 
 All ids and amounts are made up.
 """
 
+import contextlib
+import csv
+import io
 import os
 import sys
 import tempfile
@@ -18,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from quarter import files
+from quarter import cli, files
 from quarter.files import Record
 from quarter.nickel import payouts as nickel
 
@@ -153,3 +156,28 @@ class RealReaderExpectedArrival(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# F2.3: Stripe's itemized Payouts report with its default columns has no balance_transaction_id, so a payout and its
+# reversal share the payout id. 0.2.0 and 0.3.0 refused such a file; the whole hero command now answers it.
+DEFAULT_PAYOUTS = Path(__file__).resolve().parents[2] / "fixtures" / "processor" / "stripe-payouts-default-columns.csv"
+
+
+@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+class RealReaderDefaultPayoutsReport(unittest.TestCase):
+    def test_proofs_answers_a_default_payouts_report_with_a_reversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            payouts = folder / "payouts.csv"
+            payouts.write_bytes(DEFAULT_PAYOUTS.read_bytes())
+            bank = folder / "bank.csv"
+            bank.write_text("Date,Description,Amount\n2026-11-03,STRIPE TRANSFER,1748.60\n2026-11-30,FEE,-1.00\n")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.main(["proofs", "payouts", str(payouts), str(bank)])
+            # Exit 2 is bad input: the reader refused the file, as 0.2.0 and 0.3.0 did.
+            self.assertEqual(code, 1, err.getvalue())
+            with (folder / "proofs" / "answers.csv").open(encoding="utf-8") as f:
+                rows = {r["payout_id"]: r["status"] for r in csv.DictReader(f)}
+        self.assertEqual(rows, {"po_1DefaultPaid": "landed", "po_1DefaultReversed": "failed"})
+        self.assertIn("1 landed, 1 failed", out.getvalue().splitlines()[0])

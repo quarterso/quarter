@@ -4,7 +4,7 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
-- **A Stripe Payouts report with a reversal now reads.** Stripe's itemized Payouts report leaves `balance_transaction_id` out by default, so a payout and its reversal share the payout id, and such a file was refused as a repeat. Rows are now told apart by the payout id and the reporting category. The reversal is a transfer record citing its payout, with the id `<payout id>:payout_reversal`, and Quarter Proofs answers failed for that payout, since the reversal brought the money back. A second payout row or a second reversal for one payout is still refused.
+- **A Stripe Payouts report with a reversal now reads. 0.2.0 and 0.3.0 refused it**, so `quarter proofs payouts` stopped with exit 2 on such a file. Stripe's itemized Payouts report leaves `balance_transaction_id` out by default, so a payout and its reversal share the payout id, and the file was refused as a repeat. Rows are now told apart by the payout id and the reporting category. The reversal is a transfer record citing its payout, with the id `<payout id>:payout_reversal`, and Quarter Proofs answers failed for that payout, since the reversal brought the money back. A second payout row or a second reversal for one payout is still refused.
 
 ## 0.3.0 (2026-12-04)
 
