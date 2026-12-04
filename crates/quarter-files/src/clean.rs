@@ -206,7 +206,7 @@ pub fn clean(
             "Amounts are integers in minor units (cents for USD), never floats.",
             "Each record cites the line of the file it came from; a books posting has no line.",
             "Text a spreadsheet would run as a formula starts with an apostrophe in records.csv only.",
-            "Account numbers in a bank file are fingerprints that match within this run only."
+            "Account numbers in a bank file are fingerprints made with your key file: the same account and line keep their ids from run to run while the key stays the same, and nobody without the key can link them or work a number back out (with --ephemeral-key they match within this run only)."
         ],
     });
     Ok(Cleaned { csv, jsonl, report })

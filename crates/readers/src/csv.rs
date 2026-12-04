@@ -286,6 +286,8 @@ pub struct Statement {
     pub separator: &'static str,
     // How the dates were read when the date column decided it, as "%m/%d/%Y (deduced from the column)".
     pub date_format: Option<String>,
+    // Each line's running balance in minor units, by line, where the file gives one.
+    pub balances: Vec<(usize, i64)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -380,6 +382,7 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
         hashes: HashMap::new(),
         ids: HashMap::new(),
         balances: Vec::new(),
+        line_balances: Vec::new(),
         statuses: ["posted", "pending", "not_posted"].map(|k| (k, 0)).into(),
         unread: BTreeMap::new(),
     };
@@ -425,6 +428,7 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
         card_spend,
         separator,
         date_format: deduced.then(|| format!("{date_format} (deduced from the column)")),
+        balances: reader.line_balances,
         lines,
         skipped,
     })
@@ -676,6 +680,8 @@ struct Reader<'a> {
     hashes: HashMap<String, usize>,
     ids: HashMap<String, usize>,
     balances: Vec<(Date, i64, Option<i64>)>,
+    // Each line's own running balance, by line, for the Statement.
+    line_balances: Vec<(usize, i64)>,
     statuses: BTreeMap<&'static str, usize>,
     unread: BTreeMap<String, usize>,
 }
@@ -944,10 +950,18 @@ impl Reader<'_> {
                 .map(|(b, i)| self.money((i, None), b, line, "balance", places))
                 .transpose()
             {
-                Ok(balance) => self.balances.push((day, amount_minor, balance)),
+                Ok(balance) => {
+                    self.balances.push((day, amount_minor, balance));
+                    if let Some(b) = balance {
+                        self.line_balances.push((line, b));
+                    }
+                }
                 Err(e) if self.c.balance.is_some() => return Err(e),
                 // A balance found only by its header is not worth refusing the file over.
-                Err(_) => (self.map.balance, self.balances) = (None, Vec::new()),
+                Err(_) => {
+                    (self.map.balance, self.balances) = (None, Vec::new());
+                    self.line_balances.clear();
+                }
             }
         }
         let said = self.map.status.map_or("", |i| cell(i).trim());
@@ -981,6 +995,13 @@ impl Reader<'_> {
         }
         if let Some(memo) = self.edits(row) {
             record["memo_sha256"] = memo.into();
+        }
+        // The bank's own reference for the line, masked like any reference, where it is a valid id.
+        if let Some(r) = self.map.reference.map(cell).filter(|r| !r.is_empty()) {
+            let r = crate::mask(r.trim());
+            if schema::Id::try_from(r.clone()).is_ok() {
+                record["references"] = json!([{"kind": "bank", "id": r}]);
+            }
         }
         Ok(Some(record))
     }

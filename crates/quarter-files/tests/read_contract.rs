@@ -2,7 +2,8 @@
 // The contract other programs rely on when they read through this binary (the Quarter platform does, over a
 // subprocess): with --schema-version the first line names the contract, then one JSON record per line, each citing
 // its line; a refusal goes to stderr with exit status 1 and nothing on stdout.
-use std::path::PathBuf;
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::Value;
@@ -13,9 +14,21 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
+// A config folder of the test's own, so a bank-file read never makes a key in the home folder of whoever runs the tests.
+fn config() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("quarter-ingest-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
 fn run(args: &[&str]) -> (i32, String, String) {
+    run_in(&config(), args)
+}
+
+fn run_in(config: &Path, args: &[&str]) -> (i32, String, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_quarter-ingest"))
         .args(args)
+        .env("XDG_CONFIG_HOME", config)
         .output()
         .unwrap();
     (
@@ -130,7 +143,7 @@ fn a_deduced_date_format_rides_on_each_line_and_a_given_one_wins() {
         bai.to_str().unwrap(),
     ]);
     assert_eq!(code, 1);
-    assert!(err.contains("--date-format reads a bank CSV only"), "{err}");
+    assert!(err.contains("read a bank CSV only"), "{err}");
 }
 
 // F2.1: a BAI2 line whose currency is the format's default, because the file names none, says so beside its record.
@@ -155,4 +168,185 @@ fn a_bai2_default_currency_rides_on_each_line_it_applies_to() {
         let v: Value = serde_json::from_str(l).unwrap();
         assert!(v.get("currency").is_none(), "{v}");
     }
+}
+
+// F2.2: a bank file's ids are stable across runs for one key file; the key is the user's alone.
+fn ids(out: &str) -> Vec<String> {
+    out.lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap()["record"]["external_id"].to_string())
+        .collect()
+}
+
+fn fresh(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("quarter-ingest-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn bank_file_ids_are_stable_across_runs_with_a_key_made_on_first_use() {
+    let config = fresh("stable");
+    let bai = fixture("operating.bai");
+    let path = bai.to_str().unwrap();
+    let (code, first, err) = run_in(&config, &["read", path]);
+    assert_eq!(code, 0, "{err}");
+    let key = config.join("quarter").join("ingest.key");
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(&key), 0o600);
+    assert_eq!(mode(&config.join("quarter")), 0o700);
+    let (_, second, _) = run_in(&config, &["read", path]);
+    assert_eq!(ids(&first), ids(&second));
+    // The key itself is never printed.
+    let hex = std::fs::read_to_string(&key).unwrap();
+    assert!(!first.contains(hex.trim()));
+    // --ephemeral-key keeps nothing and changes the ids; another key file gives other ids.
+    let (_, eph, _) = run_in(&config, &["read", "--ephemeral-key", path]);
+    assert_ne!(ids(&eph), ids(&first));
+    let other = fresh("other").join("my.key");
+    let (code, mine, err) = run_in(
+        &config,
+        &["read", "--key-file", other.to_str().unwrap(), path],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert_ne!(ids(&mine), ids(&first));
+    // Reading a CSV makes no key.
+    let empty = fresh("nokey");
+    let (code, _, err) = run_in(
+        &empty,
+        &[
+            "read",
+            fixture("variants/csv-month-first.csv").to_str().unwrap(),
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(!empty.join("quarter").exists());
+}
+
+#[test]
+fn a_key_others_can_read_or_one_inside_a_git_work_tree_is_refused() {
+    let config = fresh("open");
+    let bai = fixture("operating.bai");
+    let path = bai.to_str().unwrap();
+    assert_eq!(run_in(&config, &["read", path]).0, 0);
+    let key = config.join("quarter").join("ingest.key");
+    std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let (code, out, err) = run_in(&config, &["read", path]);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.contains("readable by group or others"), "{err}");
+    // fixtures/ is tracked, so a key there is refused before anything is written.
+    let inside = fixture("variants").join("refused.key");
+    let (code, _, err) = run_in(
+        &config,
+        &["read", "--key-file", inside.to_str().unwrap(), path],
+    );
+    assert_eq!(code, 1);
+    assert!(err.contains("inside the git work tree"), "{err}");
+    assert!(!inside.exists());
+    // Both kinds of key at once are refused by the parser.
+    let (code, _, _) = run_in(
+        &config,
+        &["read", "--ephemeral-key", "--key-file", "k", path],
+    );
+    assert_eq!(code, 2);
+}
+
+#[test]
+fn the_head_line_lists_each_accounts_closing_balance() {
+    let (code, out, err) = run(&[
+        "read",
+        "--schema-version",
+        fixture("operating.bai").to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let head: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
+    assert_eq!(head["contract"], "quarter-files-read/1");
+    assert_eq!(
+        head["statements"],
+        serde_json::json!([
+            {"account": "****2345", "currency": "USD", "closing_minor": 5_985_215},
+            {"account": "****1111", "currency": "USD", "closing_minor": 1_000_000}
+        ])
+    );
+    // A CSV has no statements line in its head.
+    let (_, out, _) = run(&[
+        "read",
+        "--schema-version",
+        fixture("variants/csv-month-first.csv").to_str().unwrap(),
+    ]);
+    let head: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
+    assert!(head.get("statements").is_none(), "{head}");
+}
+
+#[test]
+fn a_csv_line_carries_its_running_balance_and_its_bank_reference() {
+    let dir = fresh("csvbal");
+    let file = dir.join("bank.csv");
+    std::fs::write(
+        &file,
+        "Date,Description,Amount,Balance,Transaction ID\n\
+         2026-11-02,PAYMENT PROCESSOR TRANSFER,1748.60,2748.60,EX-1001\n\
+         2026-11-03,Coffee,-4.50,2744.10,EX-1002\n",
+    )
+    .unwrap();
+    let (code, out, err) = run(&["read", file.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let lines: Vec<Value> = out
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines[0]["balance_minor"], 274_860);
+    assert_eq!(lines[1]["balance_minor"], 274_410);
+    assert_eq!(
+        lines[0]["record"]["references"],
+        serde_json::json!([{"kind": "bank", "id": "EX-1001"}])
+    );
+    assert!(lines[0]["record"].get("balance_minor").is_none());
+}
+
+#[test]
+fn column_options_read_a_csv_whose_headers_the_reader_would_not_find() {
+    let dir = fresh("cols");
+    let file = dir.join("odd.csv");
+    std::fs::write(&file, "When,What,Value\n2026-11-02,Coffee,-4.50\n").unwrap();
+    let path = file.to_str().unwrap();
+    let (code, _, err) = run(&["read", path]);
+    assert_eq!(code, 1, "{err}");
+    let (code, out, err) = run(&[
+        "read",
+        "--date",
+        "When",
+        "--description",
+        "What",
+        "--amount",
+        "Value",
+        path,
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let line: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
+    assert_eq!(line["record"]["amount_minor"], -450);
+    let (code, _, err) = run(&[
+        "read",
+        "--date",
+        "Missing",
+        "--description",
+        "What",
+        "--amount",
+        "Value",
+        path,
+    ]);
+    // A named column the header lacks is refused, naming the column's part (the date).
+    assert_eq!(code, 1);
+    assert!(err.contains("date"), "{err}");
+    let bai = fixture("operating.bai");
+    let (code, _, err) = run(&[
+        "read",
+        "--amount",
+        "Value",
+        "--as",
+        "bank-file",
+        bai.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 1);
+    assert!(err.contains("read a bank CSV only"), "{err}");
 }
