@@ -399,16 +399,16 @@ mod tests {
 
     #[test]
     fn an_email_in_counterparty_name_is_masked() {
-        let mut v = json!({"counterparty": {"name": "Contact a.b+tag@mail.co.uk"}});
+        let mut v = json!({"counterparty": {"name": "Contact a.b+tag@mail.example"}});
         masked(&mut v);
-        assert_eq!(v["counterparty"]["name"], "Contact a***@mail.co.uk");
+        assert_eq!(v["counterparty"]["name"], "Contact a***@mail.example");
     }
 
     #[test]
     fn two_emails_in_one_string_are_both_masked() {
         assert_eq!(
-            masked_str("from a@example.com to bob@test.org"),
-            "from a***@example.com to b***@test.org"
+            masked_str("from a@example.com to bob@example.net"),
+            "from a***@example.com to b***@example.net"
         );
     }
 
@@ -463,7 +463,7 @@ mod tests {
 
     #[test]
     fn a_multi_label_domain_is_masked() {
-        assert_eq!(masked_str("jane@mail.example.co"), "j***@mail.example.co");
+        assert_eq!(masked_str("jane@shop.mail.example"), "j***@shop.mail.example");
     }
 
     #[test]
