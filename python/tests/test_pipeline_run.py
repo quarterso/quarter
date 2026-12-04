@@ -29,7 +29,7 @@ def payout(pid, minor, arrival, line):
             "type": "payout",
             "external_id": pid,
             "occurred_at": arrival,
-            "amount_minor": -minor,
+            "amount_minor": minor,
             "currency": "USD",
             "status": "posted",
         },

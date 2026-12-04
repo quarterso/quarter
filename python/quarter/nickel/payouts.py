@@ -81,7 +81,7 @@ def _payout(r) -> Payout:
     )
     return Payout(
         r.source_id,
-        -r.amount_minor,  # what reaches the bank: a payout leaves the balance, so its record is negative
+        r.amount_minor,  # the reader writes a payout's outflow: what reaches the bank, negative for a bank debit
         r.currency,
         arrival,
         arrival_from,
