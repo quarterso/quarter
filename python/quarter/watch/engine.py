@@ -32,6 +32,7 @@ import json
 import os
 import re
 import smtplib
+import ssl
 import tomllib
 import urllib.error
 import urllib.request
@@ -39,7 +40,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from quarter import money
 from quarter.pipeline import execute, spec
@@ -378,19 +379,48 @@ def _message(line: dict, location: str | None, amount: str | None) -> str:
     return "\n".join(parts)
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def _local(host: str | None) -> bool:
+    return (host or "").lower() in LOCAL_HOSTS
+
+
+def _smtp(parts):
+    """An SMTP connection that is encrypted unless the server is on this machine: smtps:// is TLS from the start
+    (port 465), smtp:// upgrades with STARTTLS (port 587). A server that will not encrypt is refused, so a password
+    in QUARTER_SMTP_URL never crosses the network in clear."""
+    context = ssl.create_default_context()
+    if parts.scheme == "smtps":
+        return smtplib.SMTP_SSL(parts.hostname, parts.port or 465, timeout=10, context=context)
+    local = _local(parts.hostname)
+    smtp = smtplib.SMTP(parts.hostname, parts.port or (25 if local else 587), timeout=10)
+    if not local:
+        try:
+            smtp.starttls(context=context)
+        except smtplib.SMTPNotSupportedError:
+            smtp.close()
+            raise smtplib.SMTPException("the SMTP server does not offer STARTTLS; use smtps:// or a server that does")
+    return smtp
+
+
 def _send_email(message: str) -> tuple[bool, str | None]:
     url = os.environ.get("QUARTER_SMTP_URL")
     to = os.environ.get("QUARTER_ALERT_TO")
     if not url or not to:
         return False, "QUARTER_SMTP_URL or QUARTER_ALERT_TO is not set"
     parts = urlsplit(url)
+    if parts.scheme not in ("smtp", "smtps") or not parts.hostname:
+        return False, "QUARTER_SMTP_URL must be smtp://host[:port] or smtps://host[:port]"
     msg = EmailMessage()
     msg["From"] = "quarter-watch@localhost"
     msg["To"] = to
     msg["Subject"] = "Quarter Watch alert"
     msg.set_content(message)
     try:
-        with smtplib.SMTP(parts.hostname, parts.port or 25, timeout=10) as smtp:
+        with _smtp(parts) as smtp:
+            if parts.username:
+                smtp.login(unquote(parts.username), unquote(parts.password or ""))
             smtp.send_message(msg)
         return True, None
     except (OSError, smtplib.SMTPException) as e:  # delivery failures are recorded, never swallowed
@@ -401,6 +431,9 @@ def _send_slack(message: str) -> tuple[bool, str | None]:
     url = os.environ.get("QUARTER_SLACK_WEBHOOK")
     if not url:
         return False, "QUARTER_SLACK_WEBHOOK is not set"
+    target = urlsplit(url)
+    if target.scheme != "https" and not (target.scheme == "http" and _local(target.hostname)):
+        return False, "QUARTER_SLACK_WEBHOOK must be an https:// URL"
     body = json.dumps({"text": message}).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:

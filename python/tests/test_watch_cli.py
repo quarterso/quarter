@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -168,6 +169,56 @@ class RunRefusals(unittest.TestCase):
         from quarter.watch import cli as watch
 
         self.assertEqual(watch._instant("2026-11-09T06:00:00Z"), datetime(2026, 11, 9, 6, 0, tzinfo=UTC))
+
+
+class DeliveryTransport(unittest.TestCase):
+    """Email and Slack are encrypted unless the server is on this machine (the test stand-ins are)."""
+
+    def _env(self, **kw):
+        base = {"QUARTER_ALERT_TO": "ops@example.test"}
+        return mock.patch.dict("os.environ", {**base, **kw})
+
+    def test_smtp_to_a_remote_server_upgrades_with_starttls_and_logs_in(self):
+        from quarter.watch import engine
+
+        with (
+            self._env(QUARTER_SMTP_URL="smtp://user%40example.test:p%40ss@mail.example.test"),
+            mock.patch("smtplib.SMTP") as smtp,
+        ):
+            ok, why = engine._send_email("hello")
+        conn = smtp.return_value
+        smtp.assert_called_once_with("mail.example.test", 587, timeout=10)
+        conn.starttls.assert_called_once()
+        conn.__enter__.return_value.login.assert_called_once_with("user@example.test", "p@ss")
+        self.assertEqual((ok, why), (True, None))
+
+    def test_smtps_is_tls_from_the_start(self):
+        from quarter.watch import engine
+
+        with self._env(QUARTER_SMTP_URL="smtps://mail.example.test"), mock.patch("smtplib.SMTP_SSL") as ssl_smtp:
+            ok, _ = engine._send_email("hello")
+        self.assertEqual(ssl_smtp.call_args.args[:2], ("mail.example.test", 465))
+        self.assertTrue(ok)
+
+    def test_a_server_without_starttls_is_refused(self):
+        import smtplib
+
+        from quarter.watch import engine
+
+        with self._env(QUARTER_SMTP_URL="smtp://mail.example.test"), mock.patch("smtplib.SMTP") as smtp:
+            smtp.return_value.starttls.side_effect = smtplib.SMTPNotSupportedError("no")
+            ok, why = engine._send_email("hello")
+        self.assertFalse(ok)
+        self.assertIn("STARTTLS", why)
+        smtp.return_value.send_message.assert_not_called()
+
+    def test_a_plain_http_webhook_off_this_machine_is_refused(self):
+        from quarter.watch import engine
+
+        with self._env(QUARTER_SLACK_WEBHOOK="http://hooks.example.test/x"), mock.patch("urllib.request.urlopen") as op:
+            ok, why = engine._send_slack("hello")
+        self.assertEqual((ok, why), (False, "QUARTER_SLACK_WEBHOOK must be an https:// URL"))
+        op.assert_not_called()
 
 
 if __name__ == "__main__":
