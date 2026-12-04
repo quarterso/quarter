@@ -11,6 +11,7 @@ use time::macros::format_description;
 pub mod books;
 pub mod check;
 pub mod csv;
+pub mod events;
 pub mod files;
 mod stripe;
 pub mod vendors;
