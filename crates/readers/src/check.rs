@@ -42,6 +42,84 @@ pub(crate) fn utf8<'a>(bytes: &'a [u8], plain: &str) -> Result<&'a str, String> 
         .map_err(|_| sniff(bytes).map_or_else(|| plain.to_owned(), |kind| format!("it is {kind}")))
 }
 
+// A known export format Quarter Ingest has no reader for: its stable id and a refusal that names
+// it and points at CSV. Checked only once no reader reads the file whole, so a format a reader
+// already handles (camt.053) is never shadowed here.
+fn detect(bytes: &[u8]) -> Option<(&'static str, String)> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let starts = |tag: &str| text.lines().any(|l| l.starts_with(tag));
+    let refusal = |desc: &str, name: &str| {
+        format!(
+            "this looks like {desc}; Quarter Ingest has no {name} reader yet, so export it as CSV (UTF-8) and import that instead"
+        )
+    };
+
+    // ISO 20022 XML messages name their type in the Document namespace.
+    for (ns, id, desc, name) in [
+        (
+            "urn:iso:std:iso:20022:tech:xsd:camt.052",
+            "camt.052",
+            "a camt.052 bank report (ISO 20022)",
+            "camt.052",
+        ),
+        (
+            "urn:iso:std:iso:20022:tech:xsd:camt.054",
+            "camt.054",
+            "a camt.054 bank notification (ISO 20022)",
+            "camt.054",
+        ),
+        (
+            "urn:iso:std:iso:20022:tech:xsd:pain.001",
+            "pain.001",
+            "a pain.001 credit-transfer file (ISO 20022)",
+            "pain.001",
+        ),
+        (
+            "urn:iso:std:iso:20022:tech:xsd:pain.002",
+            "pain.002",
+            "a pain.002 payment-status report (ISO 20022)",
+            "pain.002",
+        ),
+        (
+            "urn:iso:std:iso:20022:tech:xsd:pain.008",
+            "pain.008",
+            "a pain.008 direct-debit file (ISO 20022)",
+            "pain.008",
+        ),
+    ] {
+        if text.contains(ns) {
+            return Some((id, refusal(desc, name)));
+        }
+    }
+
+    // SWIFT MT940 statements carry a transaction-reference tag and an opening-balance tag.
+    if starts(":20:") && starts(":60F:") {
+        return Some(("mt940", refusal("an MT940 bank statement", "MT940")));
+    }
+    // QuickBooks IIF files open with a list header.
+    if starts("!TRNS") || starts("!ACCNT") {
+        return Some(("iif", refusal("a QuickBooks IIF export", "IIF")));
+    }
+    // Quicken QIF files declare their list type first.
+    if starts("!Type:") {
+        return Some(("qif", refusal("a Quicken QIF register", "QIF")));
+    }
+
+    // Line-oriented bank exports that identify themselves in their first line.
+    let header = text.lines().next().unwrap_or_default();
+    if header.to_ascii_lowercase().contains("multicash") {
+        return Some((
+            "sap-multicash",
+            refusal("a SAP MultiCash export", "SAP MultiCash"),
+        ));
+    }
+    if header.starts_with("BRS") {
+        return Some(("brs", refusal("a BRS bank reconciliation statement", "BRS")));
+    }
+
+    None
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     BankFile,
@@ -361,6 +439,14 @@ pub fn file(bytes: &[u8], given: Option<Kind>, today: Date) -> Value {
     let mut out =
         json!({"bytes": bytes.len(), "reads_as": reads, "refused_by": refused, "problems": []});
     if any {
+        return out;
+    }
+    // Before blaming the closest reader, name the format outright when the file plainly is one we
+    // have no reader for. A bare unknown file falls through to the closest-reader fallback below.
+    if let Some((id, why)) = detect(bytes) {
+        out["detected"] = id.into();
+        out["problems"] = json!([{"why": why, "count": 1, "lines": []}]);
+        out["stopped"] = json!("this format has no reader yet; import it as CSV instead");
         return out;
     }
     // The kind whose refusal names the latest line read furthest; a tie goes to the kind tried first.
