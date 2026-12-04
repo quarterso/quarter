@@ -360,38 +360,11 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
             .all(|(_, row)| worded(row))
             .then_some(i);
     }
-    let reads = |f: &str| {
-        rows[head + 1..]
-            .iter()
-            .filter_map(|(_, row)| row.get(map.date).map(|d| d.trim()))
-            .filter(|d| !d.is_empty() && d.starts_with(|ch: char| ch.is_ascii_digit()))
-            .all(|d| date(d, f).is_some())
-    };
-    // Mercury writes its Date (UTC) column month first with dashes; a format given that reads the cells still wins.
-    let mercury = rows[head].1[map.date]
-        .trim()
-        .eq_ignore_ascii_case("date (utc)")
-        && !reads(c.date_format)
-        && reads(MERCURY);
-    let deduced = if c.date_format_given || mercury || reads(c.date_format) {
-        None
-    } else {
-        let cells: Vec<&str> = rows[head + 1..]
-            .iter()
-            .filter_map(|(_, row)| row.get(map.date).map(|d| d.trim()))
-            .filter(|d| !d.is_empty() && d.starts_with(|ch: char| ch.is_ascii_digit()))
-            .collect();
-        deduce(&cells, &crate::mask(rows[head].1[map.date].trim()))?
-    };
-    let date_format = match (mercury, deduced) {
-        (true, _) => MERCURY,
-        (false, Some(f)) => f,
-        (false, None) => c.date_format,
-    };
+    let (date_format, deduced) = read_dates_as(c, &rows[head + 1..], &rows[head].1, map.date)?;
     let mut reader = Reader {
         c,
         date_format,
-        deduced: deduced.is_some(),
+        deduced,
         rows: &rows[head + 1..],
         separator,
         header: &rows[head].1,
@@ -446,9 +419,39 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
         unread_statuses: reader.unread,
         card_spend,
         separator,
-        date_format: deduced.map(|f| format!("{f} (deduced from the column)")),
+        date_format: deduced.then(|| format!("{date_format} (deduced from the column)")),
         lines,
         skipped,
+    })
+}
+
+// The format a line's date is read in, and whether the date column decided it: the format given, Mercury's for its
+// Date (UTC) column when the given one does not read it, or else the one the column decides (deduce).
+fn read_dates_as<'f>(
+    c: &Columns<'f>,
+    rows: &[(usize, Vec<String>)],
+    header: &[String],
+    at: usize,
+) -> Result<(&'f str, bool), Error> {
+    let cells: Vec<&str> = rows
+        .iter()
+        .filter_map(|(_, row)| row.get(at).map(|d| d.trim()))
+        .filter(|d| !d.is_empty() && d.starts_with(|ch: char| ch.is_ascii_digit()))
+        .collect();
+    let reads = |f: &str| cells.iter().all(|d| date(d, f).is_some());
+    // Mercury writes its Date (UTC) column month first with dashes; a format given that reads the cells still wins.
+    if header[at].trim().eq_ignore_ascii_case("date (utc)")
+        && !reads(c.date_format)
+        && reads(MERCURY)
+    {
+        return Ok((MERCURY, false));
+    }
+    if c.date_format_given || reads(c.date_format) {
+        return Ok((c.date_format, false));
+    }
+    Ok(match deduce(&cells, &crate::mask(header[at].trim()))? {
+        Some(f) => (f, true),
+        None => (c.date_format, false),
     })
 }
 
