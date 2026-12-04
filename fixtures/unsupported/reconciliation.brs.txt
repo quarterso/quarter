@@ -1,0 +1,3 @@
+BRS;Bank Reconciliation Statement;v1
+H;account;EUR;01/01/2026
+D;01/01/2026;-50.00;Synthetic BRS reconciliation line
