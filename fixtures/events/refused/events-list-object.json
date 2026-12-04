@@ -1,0 +1,8 @@
+{
+  "object": "list",
+  "data": [
+    {"id": "evt_1R01", "object": "event", "created": 1794495600, "data": {"object": {"id": "in_R1", "object": "invoice"}}, "livemode": false, "type": "invoice.paid"}
+  ],
+  "has_more": false,
+  "url": "/v1/events"
+}
