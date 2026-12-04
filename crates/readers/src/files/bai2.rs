@@ -2,7 +2,7 @@
 use time::Date;
 
 use super::{Entry, Id, Out, digits, iso_currency, yymmdd};
-use crate::Error;
+use crate::{Error, SAMPLE, spoken};
 
 const OPENING_LEDGER: u32 = 10;
 const CLOSING_LEDGER: u32 = 15;
@@ -272,15 +272,21 @@ impl Reader {
             net: 0,
         };
         while !f.done() {
-            let code = f.next();
+            let (code, given) = (f.next(), f.next());
+            f.next();
+            funds(f, line, out)?;
+            // Some writers end the account record with blank fields where a summary would be: no summary at all.
+            if code.is_empty() {
+                if given.is_empty() {
+                    continue;
+                }
+                return Err(out.at(line, "an amount has no type code"));
+            }
             let code: u32 = code
                 .parse()
                 .ok()
                 .filter(|_| digits(code))
                 .ok_or_else(|| out.at(line, "a type code is not a number"))?;
-            let given = f.next();
-            f.next();
-            funds(f, line, out)?;
             if given.is_empty() {
                 continue;
             }
@@ -361,9 +367,13 @@ impl Reader {
         if let (Some(open), Some(close)) = (a.opening, a.closing)
             && open.checked_add(a.net) != Some(close)
         {
+            let gap = i128::from(close) - i128::from(open) - i128::from(a.net);
             return Err(out.at(
                 line,
-                "the opening ledger plus the details does not give the closing ledger",
+                &format!(
+                    "the opening balance plus the entries does not equal the closing balance (difference {}): {SAMPLE}",
+                    spoken(gap, &a.currency)
+                ),
             ));
         }
         let g = self.group.as_mut().expect("matched with a group");

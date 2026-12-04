@@ -81,6 +81,24 @@ fn minor(text: &str, places: i32) -> Option<i64> {
     Some(if negative { -cents } else { cents })
 }
 
+// An amount in minor units as a person reads it, for a refusal that names a difference: "-0.02 USD".
+fn spoken(minor: i128, currency: &str) -> String {
+    let places = places(currency).max(0).unsigned_abs();
+    let (sign, n) = (if minor < 0 { "-" } else { "" }, minor.unsigned_abs());
+    match 10_u128.checked_pow(places) {
+        Some(scale) if places > 0 => format!(
+            "{sign}{}.{:0width$} {currency}",
+            n / scale,
+            n % scale,
+            width = usize::try_from(places).unwrap_or(0)
+        ),
+        _ => format!("{sign}{n} {currency}"),
+    }
+}
+
+// Why a file whose balances or totals do not add up is refused rather than read.
+const SAMPLE: &str = "the file may be incomplete or a sample";
+
 // Payee account fingerprints keyed as Quarter's engine keys remittance hashes, so no number can be guessed back.
 pub struct Fingerprints([u8; 32]);
 
