@@ -99,9 +99,60 @@ jobs:
           path: quarter-*.tar.gz
           if-no-files-found: error
 
+  mcpb:
+    name: mcpb bundle
+    needs: [binaries, pyz]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: archives
+          merge-multiple: true
+      # The bundle ships the standard-library `quarter` package beside the quarter-ingest binary for each platform,
+      # taken from the per-target archives this release already built. manifest.json picks the binary by platform.
+      - name: assemble and pack the bundle
+        env:
+          ref: ${{ github.ref_name }}
+        run: |
+          set -eu
+          stage=mcpb-build
+          mkdir -p "$stage/server"
+          cp mcpb/manifest.json "$stage/manifest.json"
+          cp -r python/quarter "$stage/server/quarter"
+          find "$stage/server/quarter" -name __pycache__ -type d -prune -exec rm -rf {} +
+          for pair in \
+            "aarch64-apple-darwin:darwin-arm64" \
+            "x86_64-apple-darwin:darwin-x64" \
+            "x86_64-unknown-linux-gnu:linux-x64"; do
+            target="${pair%%:*}"; arch="${pair##*:}"
+            dir="quarter-${ref}-${target}"
+            tar -xzf "archives/${dir}.tar.gz"
+            mkdir -p "$stage/server/bin/$arch"
+            cp "$dir/quarter-ingest" "$stage/server/bin/$arch/quarter-ingest"
+            chmod +x "$stage/server/bin/$arch/quarter-ingest"
+          done
+          out="quarter-mcp-${ref}.mcpb"
+          npx --yes @anthropic-ai/mcpb validate "$stage/manifest.json"
+          npx --yes @anthropic-ai/mcpb pack "$stage" "$out"
+          npx --yes @anthropic-ai/mcpb info "$out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcpb
+          path: quarter-mcp-*.mcpb
+          if-no-files-found: error
+
   release:
     name: draft release
-    needs: [binaries, pyz]
+    needs: [binaries, pyz, mcpb]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
