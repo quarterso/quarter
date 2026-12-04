@@ -30,10 +30,17 @@ KINDS = frozenset(
         "csv",
     }
 )
-# Each step: the keys it takes, each naming a source.
-STEPS = {"match": ("payouts", "bank")}
+# Each step: the source-naming keys it requires.
+STEPS = {"match": ("payouts", "bank"), "gross_to_net": ("recon",)}
+# Source-naming keys a step may also take, but does not require.
+STEP_OPTIONAL = {"gross_to_net": ("payouts", "bank")}
 # Each check: the keys it takes, with the type and the least value of each.
-CHECKS = {"payout_missing": {}, "payout_short": {}, "payout_late": {"after_business_days": (int, 0)}}
+CHECKS = {
+    "payout_missing": {},
+    "payout_short": {},
+    "payout_late": {"after_business_days": (int, 0)},
+    "payout_off": {},
+}
 FORMATS = {".csv": "csv", ".jsonl": "jsonl", ".sqlite": "sqlite"}
 SECTIONS = {"pipeline", "source", "step", "check", "output"}
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -157,11 +164,13 @@ def load(file) -> Pipeline:
         use = s.get("use") if isinstance(s, dict) else None
         if use not in STEPS:
             raise Refused(f"step {use or i} is not known; known: {', '.join(sorted(STEPS))}")
-        args = {k: v for k, v in _keys(s, {"use", *STEPS[use]}, f"step {use}").items() if k != "use"}
+        optional = STEP_OPTIONAL.get(use, ())
+        args = {k: v for k, v in _keys(s, {"use", *STEPS[use], *optional}, f"step {use}").items() if k != "use"}
         for key in STEPS[use]:
             if key not in args:
                 raise Refused(f"step {use}: needs {key} (a source id)")
-            if args[key] not in ids:
+        for key in (*STEPS[use], *optional):
+            if key in args and args[key] not in ids:
                 raise Refused(f"step {use}: {key} = {args[key]!r}, but there is no source {args[key]}")
         steps.append(Step(use, args))
     if not steps:
