@@ -53,8 +53,9 @@ enum Command {
         /// file it also lists each account's closing balance
         #[arg(long)]
         schema_version: bool,
+        // Boxed: ten column options would make every Command as large as this one.
         #[command(flatten)]
-        csv: read::CsvArgs,
+        csv: Box<read::CsvArgs>,
         #[command(flatten)]
         key: key::KeyArgs,
     },
