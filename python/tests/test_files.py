@@ -142,7 +142,7 @@ class RealBinary(unittest.TestCase):
 
     def test_a_payout_reads_as_its_outflow_to_the_bank_positive(self):
         # The stand-ins above use this sign; this pins it to what the real reader writes.
-        records = files.read(FIXTURES.parent / "examples" / "pipelines" / "exports" / "payouts.csv", kind="stripe")
+        records = files.read(FIXTURES.parent / "examples" / "flows" / "exports" / "payouts.csv", kind="stripe")
         by_id = {r.source_id: r.amount_minor for r in records if r.type == "payout"}
         self.assertEqual(by_id["po_1ExampleLanded"], 174860)
         self.assertTrue(all(v > 0 for v in by_id.values()), by_id)
