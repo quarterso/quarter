@@ -21,6 +21,8 @@ const SEPARATORS: [(char, &str); 4] = [
     ('\t', "tab"),
     ('|', "pipe"),
 ];
+// A ledger or journal export is books, never a bank statement, whatever its columns or dates.
+const BOOKS_REPORT: &str = "it is a books report, a ledger or journal export, not a bank statement; read it with --as books";
 const SAMPLE_ROWS: usize = 3;
 // Keeps an id Quarter makes from ever reading as an account number or an IBAN.
 pub const ROW_ID: &str = "row_";
@@ -343,6 +345,9 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
     check(c)?;
     let text =
         crate::check::utf8(bytes, "it is not UTF-8 text; save it as UTF-8").map_err(Error::Csv)?;
+    if crate::books::is_report(text) {
+        return Err(refuse(BOOKS_REPORT));
+    }
     let (rows, head, mut map, separator) =
         separated(text.strip_prefix('\u{feff}').unwrap_or(text), c)?;
     if map.indicator.is_none()

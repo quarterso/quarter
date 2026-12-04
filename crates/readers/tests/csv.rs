@@ -1743,3 +1743,24 @@ fn a_csv_that_is_not_a_bank_statement_is_still_refused_with_a_date_it_could_read
         .to_string();
     assert!(e.contains("no header in its first"), "{e}");
 }
+
+// R2 (F2.1): a books report is refused as a bank statement, whether or not its dates read, so a ledger never becomes
+// bank lines. It reads as books, as before.
+#[test]
+fn a_books_report_is_refused_as_a_bank_statement_whatever_its_dates() {
+    for name in [
+        "quickbooks-general-ledger.csv",
+        "quickbooks-journal.csv",
+        "xero-general-ledger.csv",
+        "xero-journal.csv",
+    ] {
+        let path = format!("{}/../../fixtures/books/{name}", env!("CARGO_MANIFEST_DIR"));
+        let bytes = std::fs::read(path).unwrap();
+        for c in [deducing(), usd()] {
+            let e = read(&bytes, &c).err().unwrap().to_string();
+            assert!(e.contains("it is a books report"), "{name}: {e}");
+            assert!(e.contains("--as books"), "{name}: {e}");
+        }
+        assert!(readers::books::read(&bytes, CURRENCY).is_ok(), "{name}");
+    }
+}

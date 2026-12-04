@@ -453,6 +453,31 @@ pub struct Given<'g> {
     pub kind: &'g dyn Fn(System, &str) -> Option<String>,
 }
 
+// Whether a file's first rows name a books report this reader knows, by the test read_given makes. The bank CSV
+// reader refuses such a file, so a ledger or journal is never read as a bank statement.
+pub(crate) fn is_report(text: &str) -> bool {
+    let Ok(rows) = rows(text.strip_prefix('\u{feff}').unwrap_or(text)) else {
+        return false;
+    };
+    let mut title = String::new();
+    for (_, row) in rows.iter().take(HEADER_ROWS) {
+        let cells: Vec<String> = row.iter().map(|c| c.trim().to_lowercase()).collect();
+        let head = Head {
+            cells: &cells,
+            title: &title,
+        };
+        if [&quickbooks::DIALECT, &xero::DIALECT, &quickbooks::DESKTOP]
+            .iter()
+            .any(|d| (d.detect)(&head).is_some())
+        {
+            return true;
+        }
+        title.push_str(&cells.join(" "));
+        title.push('\n');
+    }
+    false
+}
+
 pub fn read(bytes: &[u8], currency: &str) -> Result<Book, Error> {
     let given = Given {
         currency,
