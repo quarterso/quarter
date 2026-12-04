@@ -49,11 +49,13 @@ pub enum Kind {
     Books,
     Vendors,
     Stripe,
+    StripeEvents,
+    EventsLog,
     Export(seller::Export),
 }
 
 // The names `quarter-ingest check --as` takes, each naming the reader for one kind.
-pub const NAMES: [&str; 11] = [
+pub const NAMES: [&str; 13] = [
     "bank-file",
     "stripe",
     "paypal-activity",
@@ -64,12 +66,14 @@ pub const NAMES: [&str; 11] = [
     "paypal-settlement",
     "books",
     "vendors",
+    "stripe-events",
+    "events-log",
     "csv",
 ];
 
 impl Kind {
     // In the order tried: formats a file names by its header first, the bank CSV, which reads the most layouts, last.
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 13] = [
         Kind::BankFile,
         Kind::Stripe,
         Kind::Export(seller::Export::PaypalActivity),
@@ -80,6 +84,8 @@ impl Kind {
         Kind::Export(seller::Export::PaypalSettlement),
         Kind::Books,
         Kind::Vendors,
+        Kind::StripeEvents,
+        Kind::EventsLog,
         Kind::BankCsv,
     ];
 
@@ -90,6 +96,8 @@ impl Kind {
             Kind::Books => "books",
             Kind::Vendors => "vendors",
             Kind::Stripe => "stripe",
+            Kind::StripeEvents => "stripe-events",
+            Kind::EventsLog => "events-log",
             Kind::Export(seller::Export::PaypalActivity) => "paypal-activity",
             Kind::Export(seller::Export::ShopifyTransactions) => "shopify-payout-transactions",
             Kind::Export(seller::Export::ShopifyPayouts) => "shopify-payouts",
@@ -128,6 +136,8 @@ impl Kind {
             Kind::Stripe => {
                 processor::read(bytes, today, &processor::Zone::named(None)?).map(|r| r.lines.len())
             }
+            Kind::StripeEvents => crate::events::events(bytes).map(|l| l.len()),
+            Kind::EventsLog => crate::events::log(bytes).map(|l| l.len()),
             Kind::Export(export) => {
                 seller::read(export, bytes, today, &processor::Zone::named(None)?)
                     .map(|r| r.lines.len())

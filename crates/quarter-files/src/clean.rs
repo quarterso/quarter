@@ -123,6 +123,13 @@ pub fn clean(
     mask: bool,
 ) -> Result<Cleaned, String> {
     let kind = read::kind_of(bytes, given, today)?;
+    if matches!(kind, Kind::StripeEvents | Kind::EventsLog) {
+        return Err(format!(
+            "a {} file is read with `quarter-ingest read --as {}`, not cleaned",
+            kind.name(),
+            kind.name()
+        ));
+    }
     let mut records = read::records(kind, bytes, today, key).map_err(|e| e.to_string())?;
     if mask {
         records.iter_mut().for_each(read::masked);

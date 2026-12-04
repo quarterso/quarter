@@ -116,6 +116,17 @@ pub fn records(kind: Kind, bytes: &[u8], today: Date, key: &[u8; 32]) -> Result<
 // As `records`, with the statements and a bank CSV read as the person said. What the record shape has no place for
 // rides beside it in the line: a deduced date format ("date_format"), a CSV line's running balance ("balance_minor"),
 // and a currency only BAI2's default gives ("currency").
+// The event reader kinds carry no statements and keep no bank-file balances, so each line is just its record.
+fn rows_only(lines: Vec<readers::csv::Line>) -> Read {
+    Read {
+        lines: lines
+            .into_iter()
+            .map(|l| json!({"line": l.at, "record": l.record}))
+            .collect(),
+        statements: Vec::new(),
+    }
+}
+
 pub fn read_file(
     kind: Kind,
     bytes: &[u8],
@@ -203,6 +214,8 @@ pub fn read_file(
                 statements: Vec::new(),
             });
         }
+        Kind::StripeEvents => return Ok(rows_only(readers::events::events(bytes)?)),
+        Kind::EventsLog => return Ok(rows_only(readers::events::log(bytes)?)),
         Kind::Vendors => {
             return Err(Error::File {
                 format: "vendor list",
