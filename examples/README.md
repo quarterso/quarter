@@ -5,11 +5,12 @@ example here never goes stale.
 
 | Example | What it shows |
 |---|---|
-| [quarter-files](quarter-files/) | Check, read and clean a bank file; every record cites its line |
-| [receipts](receipts/) | Verify a signed receipt offline, in Rust and in Python |
+| [ingest](ingest/) | Quarter Ingest: check, read and clean a bank file; every record cites its line |
+| [proofs](proofs/) | Quarter Proofs: did every payout reach the bank? One command, two CSV files |
+| [receipts](receipts/) | Quarter Receipts: verify a signed receipt offline, in Rust and in Python |
 | [pulley-exit](pulley-exit/) | Find the exports still missing before an equity platform closes |
-| [pipelines](pipelines/) | One pipeline file matches payouts to a bank file, with checks, lineage and a receipt per run |
-| [cent](cent/) | Money skills for Claude Code, Cursor, AGENTS.md tools and any chat |
+| [flows](flows/) | Quarter Flows: one pipeline file matches payouts to a bank file, with checks, lineage and a receipt per run |
+| [guard](guard/) | Quarter Guard: money skills for Claude Code, Cursor, AGENTS.md tools and any chat |
 
 ```sh
 cargo build --locked

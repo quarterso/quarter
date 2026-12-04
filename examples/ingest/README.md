@@ -1,4 +1,4 @@
-# Quarter Files: read, check and clean a bank file
+# Quarter Ingest: read, check and clean a bank file
 
 `run.sh` takes the sample BAI2 statement in `fixtures/bankfiles/operating.bai` through the three commands:
 
@@ -9,7 +9,7 @@
 
 ```sh
 cargo build --locked
-sh examples/quarter-files/run.sh
+sh examples/ingest/run.sh
 ```
 
 Try it on your own export: `target/debug/quarter-files clean your-statement.bai --out cleaned`.

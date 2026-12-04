@@ -1,6 +1,6 @@
-# Cent: money skills for your AI coding tool
+# Quarter Guard: money skills for your AI coding tool
 
-Cent is six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks,
+Quarter Guard is six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks,
 Stripe and database sync, ledgers and payout reconciliation.
 
 - Claude Code: `claude --plugin-dir plugins/quarter`.
@@ -11,5 +11,5 @@ Stripe and database sync, ledgers and payout reconciliation.
 `run.sh` checks that those exports match the skills and that the plugin validates:
 
 ```sh
-sh examples/cent/run.sh
+sh examples/guard/run.sh
 ```

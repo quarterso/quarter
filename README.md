@@ -1,4 +1,4 @@
-<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Files, Cent, Quarter Receipts, and Pipelines next. quarterfi.com"></a>
+<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Ingest, Flows, Proofs, Guard and Receipts. quarterfi.com"></a>
 
 # Quarter
 
@@ -8,14 +8,15 @@ Everything here runs on your machine and reads files only. It opens no network c
 
 | Tool | What it does | Status |
 |---|---|---|
-| **Quarter Files** | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Works on our test files. Many public samples are still refused (see Honest limits). |
-| **Cent** | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
-| **The Quarter plugin** | Quarter Files and Cent in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Works locally. Not in a marketplace yet. |
+| **Quarter Ingest** (`quarter ingest`) | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Works on our test files. Many public samples are still refused (see Honest limits). |
+| **Quarter Guard** (the money skills) | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
+| **The Quarter plugin** | Quarter Ingest and the Quarter Guard skills in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Works locally. Not in a marketplace yet. |
 | **Quarter Receipts** | Ed25519 receipts over a result and the records it cites, an append-only log, and offline verifiers in Rust and Python. | Works. No independent security review yet. |
-| **Quarter Pipelines** (v0) | One small `pipeline.toml` names the sources, steps, checks and outputs; `quarter run` reads each source once through Quarter Files, matches processor payouts to the bank (Nickel's basic matching), runs the checks and writes CSV, JSON lines or SQLite, every row naming the file lines it came from, with a hash-chained receipt per run. Python 3.11 or newer, standard library only. | Works on synthetic files. Receipts are hash-chained, not signed yet. |
+| **Quarter Proofs** (`quarter proofs`) | `quarter proofs payouts payouts.csv bank.csv`: did every payout reach the bank? Each payout gets one answer (landed, late, short, over, missing, failed, or not proved yet), citing the lines in both files it rests on. | Works on synthetic files; tested against the real reader in CI. |
+| **Quarter Flows** (`quarter flows`, v0) | One small `pipeline.toml` names the sources, steps, checks and outputs; `quarter flows run` reads each source once through Quarter Ingest, matches processor payouts to the bank (the Quarter Proofs match), runs the checks and writes CSV, JSON lines or SQLite, every row naming the file lines it came from, with a hash-chained receipt per run. Python 3.11 or newer, standard library only. | Works on synthetic files. Receipts are hash-chained, not signed yet. |
 | **Pulley exit check** | Checks that every export from a closing equity platform is saved and opens, with a receipt per file. | Works on synthetic exports. |
 
-Coming, not in this repository yet: the rest of **Nickel** (Stripe against your app, gross to net, webhook gaps), **Dime** (monitoring) and the **Quarter Data MCP**. See [ROADMAP.md](ROADMAP.md) and [EXCLUDED.md](EXCLUDED.md).
+Coming, not in this repository yet: more Quarter Proofs jobs (webhook gaps, gross to net, Stripe against your app), **Quarter Watch** (monitoring) and **Quarter Data** (public data over MCP). See [ROADMAP.md](ROADMAP.md) and [EXCLUDED.md](EXCLUDED.md).
 
 ## Try it
 
@@ -71,7 +72,7 @@ sh examples/run-all.sh
 | `crates/schema` | One JSON shape for a financial record, canonical bytes and masking |
 | `crates/receipt` | Quarter Receipts: signing, the log and the Rust verifier |
 | `verifiers/python` | A second receipt verifier, standard library only |
-| `plugins/quarter` | The Claude Code plugin and the Cent skills |
+| `plugins/quarter` | The Claude Code plugin and the Quarter Guard money skills |
 | `verify/` | The Pulley exit check (Python 3.9 or newer, standard library only) |
 | `fixtures/` | Test files Quarter wrote, with invented companies and numbers |
 | `docs/threat-model.md` | What receipts and masking do and do not protect |
