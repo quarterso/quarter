@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Minor units per currency, and US bank business days. Moved with the code from the Quarter platform (D662)."""
+
 import sys
 import unittest
 from datetime import date
