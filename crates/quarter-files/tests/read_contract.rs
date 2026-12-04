@@ -94,3 +94,41 @@ fn only_jsonl_is_a_format() {
     let (code, _, err) = run(&["read", "--format", "csv", file.to_str().unwrap()]);
     assert_eq!(code, 2, "{err}");
 }
+
+// F2.1: a bank CSV whose date column decides its own format says so on each line, beside its record; a format
+// given always wins, and is for a bank CSV only.
+#[test]
+fn a_deduced_date_format_rides_on_each_line_and_a_given_one_wins() {
+    let file = fixture("variants/csv-month-first.csv");
+    let path = file.to_str().unwrap();
+    let (code, out, err) = run(&["read", path]);
+    assert_eq!(code, 0, "{err}");
+    let lines: Vec<Value> = out
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 2);
+    for l in &lines {
+        assert_eq!(l["kind"], "csv");
+        assert_eq!(l["date_format"], "%m/%d/%Y (deduced from the column)");
+        assert!(l["record"].get("date_format").is_none(), "{l}");
+    }
+    assert_eq!(lines[1]["record"]["occurred_at"], "2026-11-14");
+    let (code, out, _) = run(&["read", "--date-format", "%m/%d/%Y", path]);
+    assert_eq!(code, 0);
+    assert!(!out.contains("date_format"), "{out}");
+    let (code, out, err) = run(&["read", "--date-format", "%d/%m/%Y", path]);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.contains("the date does not read as %d/%m/%Y"), "{err}");
+    let bai = fixture("operating.bai");
+    let (code, _, err) = run(&[
+        "read",
+        "--date-format",
+        "%m/%d/%Y",
+        "--as",
+        "bank-file",
+        bai.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 1);
+    assert!(err.contains("--date-format reads a bank CSV only"), "{err}");
+}

@@ -245,6 +245,9 @@ pub struct Columns<'a> {
     pub balance: Option<&'a str>,
     pub currency_column: Option<&'a str>,
     pub date_format: &'a str,
+    // The date format was given by the caller and is the only one tried. When it was not, a date column the default
+    // does not read may decide its own format, but only when every way of reading it gives the same days.
+    pub date_format_given: bool,
     pub thousands: Option<char>,
     pub decimal: char,
     pub currency: &'a str,
@@ -279,6 +282,8 @@ pub struct Statement {
     // Why a card or spend export was read as money out, and what it read so.
     pub card_spend: Option<Value>,
     pub separator: &'static str,
+    // How the dates were read when the date column decided it, as "%m/%d/%Y (deduced from the column)".
+    pub date_format: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -368,10 +373,25 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
         .eq_ignore_ascii_case("date (utc)")
         && !reads(c.date_format)
         && reads(MERCURY);
-    let date_format = if mercury { MERCURY } else { c.date_format };
+    let deduced = if c.date_format_given || mercury || reads(c.date_format) {
+        None
+    } else {
+        let cells: Vec<&str> = rows[head + 1..]
+            .iter()
+            .filter_map(|(_, row)| row.get(map.date).map(|d| d.trim()))
+            .filter(|d| !d.is_empty() && d.starts_with(|ch: char| ch.is_ascii_digit()))
+            .collect();
+        deduce(&cells, &crate::mask(rows[head].1[map.date].trim()))?
+    };
+    let date_format = match (mercury, deduced) {
+        (true, _) => MERCURY,
+        (false, Some(f)) => f,
+        (false, None) => c.date_format,
+    };
     let mut reader = Reader {
         c,
         date_format,
+        deduced: deduced.is_some(),
         rows: &rows[head + 1..],
         separator,
         header: &rows[head].1,
@@ -426,9 +446,47 @@ pub fn read(bytes: &[u8], c: &Columns) -> Result<Statement, Error> {
         unread_statuses: reader.unread,
         card_spend,
         separator,
+        date_format: deduced.map(|f| format!("{f} (deduced from the column)")),
         lines,
         skipped,
     })
+}
+
+// The one date format every date cell reads in, where the formats that read them all give the same days. None
+// when no format reads them all; a refusal when two read them all as different days (month first and day first
+// on 03/04/2026), or when the cells are written in more than one way, so nothing is guessed.
+fn deduce(cells: &[&str], column: &str) -> Result<Option<&'static str>, Error> {
+    let Some(first_cell) = cells.first() else {
+        return Ok(None);
+    };
+    let fits: Vec<&'static str> = FORMATS
+        .iter()
+        .copied()
+        .filter(|f| cells.iter().all(|d| date(d, f).is_some()))
+        .collect();
+    let same = |a: &str, b: &str| cells.iter().all(|d| date(d, a) == date(d, b));
+    match fits.as_slice() {
+        [] if cells
+            .iter()
+            .all(|d| FORMATS.iter().any(|f| date(d, f).is_some())) =>
+        {
+            Err(refuse(format!(
+                "the dates in column \"{column}\" are not written one way: each reads in some date format, \
+                 but no one format reads them all, as when month first and day first are mixed; fix the cells"
+            )))
+        }
+        [] => Ok(None),
+        [first, rest @ ..] if rest.iter().all(|f| same(first, f)) => Ok(Some(first)),
+        [first, rest @ ..] => {
+            let other = rest.iter().find(|f| !same(first, f)).unwrap_or(first);
+            Err(refuse(format!(
+                "the dates in column \"{column}\" are written {}, which --date-format {first} and --date-format \
+                 {other} both read as different days, and no date shows whether the day or the month comes \
+                 first; give the one the bank writes with --date-format",
+                shape(first_cell)
+            )))
+        }
+    }
 }
 
 // What a header row does not name, each with the flags that name it.
@@ -595,6 +653,8 @@ fn filled(row: &[String]) -> usize {
 struct Reader<'a> {
     c: &'a Columns<'a>,
     date_format: &'a str,
+    // The date column decided the format, so the mapping says so.
+    deduced: bool,
     // The rows after the header, read again only to advise on a date that does not read.
     rows: &'a [(usize, Vec<String>)],
     map: Map,
@@ -808,6 +868,9 @@ impl Reader<'_> {
         };
         if dates > 1 {
             m["date_why"] = format!("the file has more than one date column; {why}").into();
+        }
+        if self.deduced {
+            m["date_format"] = format!("{} (deduced from the column)", self.date_format).into();
         }
         match self.map.amount {
             Amount::Signed(i) => m["amount"] = named(Some(i)).into(),

@@ -51,6 +51,11 @@ enum Command {
         /// Print a first line naming the record contract, so a caller can refuse one it does not know
         #[arg(long)]
         schema_version: bool,
+        /// Read a bank CSV's dates in this format, such as %m/%d/%Y. Without it, a date column that is not
+        /// year-month-day may decide its own format when every way of reading it gives the same days, and each
+        /// line then names the format beside its record
+        #[arg(long)]
+        date_format: Option<String>,
     },
     /// Write the file's records as a typed CSV and JSON lines, with a report of its kind, columns and problems
     Clean {
@@ -100,15 +105,27 @@ fn run(cli: Cli) -> Result<(), String> {
             mask,
             format: _,
             schema_version,
+            date_format,
         } => {
             let bytes = bytes_of(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let found = read::kind_of(&bytes, kind(&k), today)?;
+            let given = match (&date_format, kind(&k)) {
+                (None, given) => given,
+                (Some(_), None | Some(Kind::BankCsv)) => Some(Kind::BankCsv),
+                (Some(_), Some(other)) => {
+                    return Err(format!(
+                        "--date-format reads a bank CSV only, not {}",
+                        other.name()
+                    ));
+                }
+            };
+            let found = read::kind_of(&bytes, given, today)?;
             if schema_version {
                 println!("{}", read::contract());
             }
             let key = read::run_key().map_err(|e| e.to_string())?;
             let name = file.file_name().map(|n| n.to_string_lossy().into_owned());
-            for mut r in read::records(found, &bytes, today, &key).map_err(|e| e.to_string())? {
+            let records = read::records_dated(found, &bytes, today, &key, date_format.as_deref());
+            for mut r in records.map_err(|e| e.to_string())? {
                 r["file"] = name.clone().into();
                 r["kind"] = found.name().into();
                 if mask {

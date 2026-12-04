@@ -17,6 +17,7 @@ fn usd() -> Columns<'static> {
         balance: None,
         currency_column: None,
         date_format: DATE_FORMAT,
+        date_format_given: true,
         thousands: Some(THOUSANDS),
         decimal: DECIMAL,
         currency: CURRENCY,
@@ -1632,4 +1633,113 @@ fn a_source_first_read_with_its_running_balance_in_the_id_keeps_those_ids() {
         fresh.mapping["identity"],
         json!(["Date", "Description", "Amount"])
     );
+}
+
+// F2.1: where no date format is given, the whole date column may decide one, and only when every way of reading
+// it gives the same days.
+fn deducing() -> Columns<'static> {
+    Columns {
+        date_format_given: false,
+        ..usd()
+    }
+}
+
+fn dated(dates: &[&str]) -> String {
+    let rows: String = dates
+        .iter()
+        .enumerate()
+        .map(|(n, d)| format!("{d},Line {n},-1.00\n"))
+        .collect();
+    format!("Date,Description,Amount\n{rows}")
+}
+
+fn days(s: &Statement) -> Vec<String> {
+    s.lines
+        .iter()
+        .map(|l| l.record["occurred_at"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_month_first_column_decides_its_format_and_says_so() {
+    let s = read(dated(&["11/02/2026", "11/14/2026"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(days(&s), ["2026-11-02", "2026-11-14"]);
+    let said = "%m/%d/%Y (deduced from the column)";
+    assert_eq!(s.date_format.as_deref(), Some(said));
+    assert_eq!(s.mapping["date_format"], said);
+    let s = read(dated(&["14/11/2026", "02/11/2026"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(days(&s), ["2026-11-14", "2026-11-02"]);
+    assert_eq!(
+        s.date_format.as_deref(),
+        Some("%d/%m/%Y (deduced from the column)")
+    );
+}
+
+#[test]
+fn a_year_first_column_with_slashes_is_read() {
+    let s = read(dated(&["2026/11/02", "2026/11/03"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(days(&s), ["2026-11-02", "2026-11-03"]);
+    assert_eq!(
+        s.date_format.as_deref(),
+        Some("%Y/%m/%d (deduced from the column)")
+    );
+}
+
+#[test]
+fn a_column_that_reads_either_way_is_refused_with_the_hint() {
+    for dates in [&["03/04/2026", "05/06/2026"][..], &["03/04/2026"][..]] {
+        let e = read(dated(dates).as_bytes(), &deducing())
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(e.contains("both read as different days"), "{e}");
+        assert!(e.contains("--date-format %m/%d/%Y"), "{e}");
+    }
+    // One row decides when it can only be read one way, and a column whose day and month are equal reads the same
+    // either way.
+    let one = read(dated(&["13/04/2026"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(days(&one), ["2026-04-13"]);
+    let equal = read(dated(&["03/03/2026", "04/04/2026"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(days(&equal), ["2026-03-03", "2026-04-04"]);
+}
+
+#[test]
+fn a_column_that_mixes_day_first_and_month_first_is_refused_as_inconsistent() {
+    let e = read(dated(&["13/04/2026", "04/14/2026"]).as_bytes(), &deducing())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(e.contains("are not written one way"), "{e}");
+}
+
+#[test]
+fn a_date_format_given_always_wins_over_the_column() {
+    let given = |f: &'static str| Columns {
+        date_format: f,
+        date_format_given: true,
+        ..usd()
+    };
+    let s = read(dated(&["03/04/2026"]).as_bytes(), &given("%d/%m/%Y")).unwrap();
+    assert_eq!(days(&s), ["2026-04-03"]);
+    assert_eq!(s.date_format, None);
+    assert!(s.mapping.get("date_format").is_none());
+    let e = read(dated(&["11/14/2026"]).as_bytes(), &given(DATE_FORMAT))
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(e.contains("the date does not read as %Y-%m-%d"), "{e}");
+    // An ISO column reads as it always did and says nothing more.
+    let iso = read(dated(&["2026-11-02"]).as_bytes(), &deducing()).unwrap();
+    assert_eq!(iso.date_format, None);
+}
+
+#[test]
+fn a_csv_that_is_not_a_bank_statement_is_still_refused_with_a_date_it_could_read() {
+    let text =
+        "Name,Email,Joined\nAda,ada@example.com,11/14/2026\nGrace,grace@example.com,11/15/2026\n";
+    let e = read(text.as_bytes(), &deducing())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(e.contains("no header in its first"), "{e}");
 }
