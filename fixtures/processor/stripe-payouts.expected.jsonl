@@ -1,0 +1,5 @@
+{"type":"payout","external_id":"po_1ExamplePaid","occurred_at":"2026-11-02","amount_minor":174860,"currency":"USD","status":"posted","payout_status":"paid","expected_arrival":"2026-11-02T00:00:00.000000Z"}
+{"type":"payout","external_id":"po_1ExampleTransit","occurred_at":"2026-11-20","amount_minor":92015,"currency":"USD","status":"pending","payout_status":"in_transit","expected_arrival":"2026-11-21T00:00:00.000000Z"}
+{"type":"payout","external_id":"po_1ExampleCanceled","occurred_at":"2026-11-05","amount_minor":31040,"currency":"USD","status":"posted","payout_status":"canceled","expected_arrival":"2026-11-06T00:00:00.000000Z"}
+{"type":"payout","external_id":"po_1ExampleFailed","occurred_at":"2026-11-07","amount_minor":50000,"currency":"USD","status":"posted","payout_status":"failed","expected_arrival":"2026-11-09T00:00:00.000000Z"}
+{"type":"transfer","external_id":"txn_1ExampleReversal","occurred_at":"2026-11-10T00:00:00Z","amount_minor":50000,"currency":"USD","status":"posted","refs":[{"type":"transfer","external_id":"po_1ExampleFailed"}]}
