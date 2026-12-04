@@ -93,6 +93,22 @@ jobs:
       - run: python -I scripts/validate-plugin.py plugins/quarter
       - run: python -I scripts/release-check.py
 
+  lint:
+    # The Python package's lint and format rules, with ruff pinned by version and hash so every run checks the same.
+    name: python lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --require-hashes --only-binary :all: --no-deps -r python/requirements-lint.txt
+      - run: ruff check python/
+      - run: ruff format --check python/
+
   secrets:
     # gitleaks over the whole history, from the official release checked against its published SHA-256.
     name: secrets (gitleaks)
