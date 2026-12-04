@@ -724,7 +724,8 @@ fn the_payouts_report_is_read_as_its_own_layout_with_the_status_stripe_gives() {
     assert_eq!(
         record(&r, "payout", "po_1"),
         &json!({"type": "payout", "external_id": "po_1", "occurred_at": "2026-10-05",
-                "amount_minor": 20719, "currency": "USD", "status": "posted"})
+                "amount_minor": 20719, "currency": "USD", "status": "posted",
+                "payout_status": "paid", "expected_arrival": "2026-10-06"})
     );
     assert_eq!(record(&r, "payout", "po_2")["status"], "pending");
     let bare = file(
