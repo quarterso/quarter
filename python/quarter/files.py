@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Read a file through the Rust readers (the quarter-files binary), as plain records. D662, one reader.
+"""Read a file through the Rust readers (the quarter-ingest binary), as plain records. D662, one reader.
 
 The binary prints its record contract first (`read --format jsonl --schema-version`), then one JSON record per line,
 each citing the line of the file it came from. A contract this module does not know is refused, so a changed record
@@ -40,7 +40,7 @@ class ContractUnknown(Exception):
 
 
 class BinaryMissing(Exception):
-    """No quarter-files binary was found."""
+    """No quarter-ingest binary was found."""
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ def run(path, kind: str | None = None) -> tuple[dict, list[dict]]:
         args + ["--", str(path)], capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False
     )
     if done.returncode != 0:
-        raise ReadRefused(done.stderr.strip().removeprefix("quarter-files: ") or f"exit status {done.returncode}")
+        raise ReadRefused(done.stderr.strip().removeprefix("quarter-ingest: ") or f"exit status {done.returncode}")
     lines = done.stdout.splitlines()
     if not lines:
         raise ContractUnknown("no contract line: the binary is older than read --schema-version")

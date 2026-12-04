@@ -14,7 +14,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# The kinds `quarter-files read --as` takes (crates/readers/src/check.rs NAMES).
+# The kinds `quarter-ingest read --as` takes (crates/readers/src/check.rs NAMES).
 KINDS = frozenset(
     {
         "bank-file",

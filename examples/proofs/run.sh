@@ -2,7 +2,7 @@
 # Quarter Proofs: one command on two synthetic CSV files (the Flows example's exports), then check the answers.
 # Run from the repository root after `cargo build --locked`.
 set -eu
-export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-files}"
+export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
 out=$(mktemp -d)
 quarter="python3 -I $PWD/python/bin/quarter"
 # One payout landed, one is late and one is missing, so the command exits 1 and names the two.

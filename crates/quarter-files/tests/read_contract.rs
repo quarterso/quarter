@@ -14,7 +14,7 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_quarter-files"))
+    let out = Command::new(env!("CARGO_BIN_EXE_quarter-ingest"))
         .args(args)
         .output()
         .unwrap();
@@ -85,7 +85,7 @@ fn a_refusal_prints_nothing_to_stdout_and_exits_1() {
     std::fs::remove_dir(&dir).unwrap();
     assert_eq!(code, 1);
     assert!(out.is_empty(), "{out}");
-    assert!(err.starts_with("quarter-files: "), "{err}");
+    assert!(err.starts_with("quarter-ingest: "), "{err}");
 }
 
 #[test]

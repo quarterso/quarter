@@ -2,7 +2,7 @@
 # Quarter Ingest: check, read and clean a sample BAI2 statement. Run from the repository root after
 # `cargo build --locked`. QUARTER_INGEST_BIN overrides the binary.
 set -eu
-bin=${QUARTER_INGEST_BIN:-target/debug/quarter-files}
+bin=${QUARTER_INGEST_BIN:-target/debug/quarter-ingest}
 out=$(mktemp -d)
 "$bin" check fixtures/bankfiles/operating.bai > "$out/check.json"
 grep -q '"bank-file"' "$out/check.json"

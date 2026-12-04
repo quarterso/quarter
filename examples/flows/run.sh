@@ -2,7 +2,7 @@
 # Quarter Flows: run the payouts-against-the-bank pipeline on the synthetic files here, then check the answers,
 # the rerun bytes and the receipt chain. Run from the repository root after `cargo build --locked`.
 set -eu
-export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-files}"
+export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
 here=$(mktemp -d)
 cp -R examples/flows/. "$here/"
 quarter="python3 -I $PWD/python/bin/quarter"

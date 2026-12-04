@@ -15,17 +15,17 @@
     "mcp"
   ],
   "userConfig": {
-    "files_root": {
+    "ingest_root": {
       "type": "directory",
       "title": "Files folder",
       "description": "The one folder whose files Quarter Ingest may read. Nothing outside it is read.",
       "required": true
     },
-    "files_bin": {
+    "ingest_bin": {
       "type": "string",
       "title": "Quarter Ingest command",
-      "description": "The quarter-files binary, a name on PATH or a full path.",
-      "default": "quarter-files"
+      "description": "The quarter-ingest binary, a name on PATH or a full path.",
+      "default": "quarter-ingest"
     }
   }
 }

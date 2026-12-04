@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Nickel against the REAL Rust reader (F2, one reader).
+"""Quarter Proofs (payouts) against the REAL Rust reader (F2, one reader).
 
-A small synthetic Stripe payout CSV is written to a temp folder and read through the real quarter-files binary
-(QUARTER_FILES_BIN), and the records it produces go straight into Nickel. Nothing here is canned: if the reader does
-not carry `payout_status` and `expected_arrival`, or Nickel does not use them, these tests fail.
+A small synthetic Stripe payout CSV is written to a temp folder and read through the real quarter-ingest binary
+(QUARTER_INGEST_BIN), and the records it produces go straight into the payouts job. Nothing here is canned: if the reader does
+not carry `payout_status` and `expected_arrival`, or the job does not use them, these tests fail.
 
-Skipped unless QUARTER_FILES_BIN names the built binary (CI and the laptop set it), like RealBinary in test_files.py.
+Skipped unless QUARTER_INGEST_BIN names the built binary (CI and the laptop set it), like RealBinary in test_files.py.
 All ids and amounts are made up.
 """
 
@@ -22,7 +22,9 @@ from quarter import files
 from quarter.files import Record
 from quarter.nickel import payouts as nickel
 
-HEADER = "payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status"
+HEADER = (
+    "payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status"
+)
 
 
 def csv_row(pid, amount, effective, expected, status):
@@ -72,7 +74,7 @@ def answer_for(payout_records, bank_records, pid):
     return next(a for a in result["answers"] if a["payout_id"] == pid)
 
 
-@unittest.skipUnless(os.environ.get("QUARTER_FILES_BIN"), "set QUARTER_FILES_BIN to the built quarter-files to run")
+@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
 class RealReaderFailedPayout(unittest.TestCase):
     def test_the_reader_carries_the_processors_own_status(self):
         recs = read_payouts(
@@ -114,7 +116,7 @@ class RealReaderFailedPayout(unittest.TestCase):
         self.assertTrue(a["signals_disagree"])
 
 
-@unittest.skipUnless(os.environ.get("QUARTER_FILES_BIN"), "set QUARTER_FILES_BIN to the built quarter-files to run")
+@unittest.skipUnless(os.environ.get("QUARTER_INGEST_BIN"), "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
 class RealReaderExpectedArrival(unittest.TestCase):
     def test_the_reader_carries_expected_arrival_beside_the_effective_day(self):
         [r] = read_payouts(csv_row("po_F2ARR", 100, "2026-11-02", "2026-11-05", "in_transit"))

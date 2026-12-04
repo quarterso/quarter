@@ -22,9 +22,9 @@ Coming, not in this repository yet: more Quarter Proofs jobs (webhook gaps, gros
 
 ```sh
 cargo build --release -p quarter-files
-target/release/quarter-files check fixtures/bankfiles/operating.ofx
-target/release/quarter-files read fixtures/bankfiles/operating.ofx | head -3
-target/release/quarter-files clean fixtures/bankfiles/operating.bai --out /tmp/operating-clean
+target/release/quarter-ingest check fixtures/bankfiles/operating.ofx
+target/release/quarter-ingest read fixtures/bankfiles/operating.ofx | head -3
+target/release/quarter-ingest clean fixtures/bankfiles/operating.bai --out /tmp/operating-clean
 ```
 
 `clean` writes `records.csv` (typed, money in minor units), `records.jsonl` and `report.json` (the file's kind, SHA-256, each column's type and every problem found).
@@ -32,7 +32,7 @@ target/release/quarter-files clean fixtures/bankfiles/operating.bai --out /tmp/o
 An AI assistant can read one folder over MCP, and nothing outside it:
 
 ```sh
-quarter-files mcp --root /path/to/exports
+quarter-ingest mcp --root /path/to/exports
 ```
 
 The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.md](plugins/quarter/README.md).

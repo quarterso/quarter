@@ -1,11 +1,11 @@
 {
   "mcpServers": {
-    "quarter-files": {
-      "command": "${user_config.files_bin}",
+    "quarter-ingest": {
+      "command": "${user_config.ingest_bin}",
       "args": [
         "mcp",
         "--root",
-        "${user_config.files_root}"
+        "${user_config.ingest_root}"
       ]
     }
   }
