@@ -459,13 +459,20 @@ struct Reader<'a> {
     adjustments: BTreeMap<String, usize>,
     fees: BTreeMap<String, i64>,
     fee_credits: BTreeMap<String, i64>,
-    txns: HashMap<&'a str, usize>,
+    // A row's key: its balance_transaction_id, or, in a payouts report that leaves that column out, its payout_id
+    // with its reporting_category, since a payout and its reversal share the payout_id.
+    txns: HashMap<(&'a str, &'a str), usize>,
     ids: HashMap<(&'static str, &'a str), usize>,
     payouts: Vec<Payout<'a>>,
     held: HashMap<&'a str, usize>,
 }
 
 impl<'a> Reader<'a> {
+    // A payouts report without a balance_transaction_id column keys its rows by payout_id.
+    fn by_payout_id(&self) -> bool {
+        self.c.source == Some(self.c.txn)
+    }
+
     fn at(&self, line: usize, why: &str) -> Error {
         Error::File {
             format: self.report.name(),
@@ -512,7 +519,13 @@ impl<'a> Reader<'a> {
                 };
                 (cites, id.filter(|id| !id.is_empty()).unwrap_or(t.id))
             });
-            self.moved(&t, t.id, t.gross, cited)?;
+            // Keyed by payout_id, a reversal's own id would be its payout's, so it names its category too.
+            let id = if self.by_payout_id() {
+                format!("{}:{}", t.id, t.category)
+            } else {
+                t.id.to_owned()
+            };
+            self.moved(&t, &id, t.gross, cited)?;
         } else {
             if t.source.is_empty() {
                 return Err(self.at(line, "it names no source_id"));
@@ -599,11 +612,15 @@ impl<'a> Reader<'a> {
         if txn.is_empty() {
             return Err(self.at(line, "it has no balance_transaction_id"));
         }
-        if let Some(first) = self.txns.insert(txn, line) {
-            return Err(self.at(
-                line,
-                &format!("the balance_transaction_id repeats the one on line {first}"),
-            ));
+        let by_payout = self.by_payout_id();
+        let category = if by_payout { cell(row, c.category) } else { "" };
+        if let Some(first) = self.txns.insert((txn, category), line) {
+            let why = if by_payout {
+                format!("the payout_id and reporting_category repeat the ones on line {first}")
+            } else {
+                format!("the balance_transaction_id repeats the one on line {first}")
+            };
+            return Err(self.at(line, &why));
         }
         let currency = cell(row, c.currency).to_ascii_uppercase();
         if !iso_currency(&currency) {
