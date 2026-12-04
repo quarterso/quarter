@@ -4,7 +4,7 @@ members = ["crates/quarter-files", "crates/readers", "crates/receipt", "crates/s
 
 [workspace.package]
 edition = "2024"
-version = "0.2.0"
+version = "0.3.0"
 rust-version = "1.100.0"
 license = "Apache-2.0"
 repository = "https://github.com/quarterso/quarter"

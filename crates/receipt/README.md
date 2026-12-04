@@ -4,7 +4,7 @@ A receipt is a small JSON file that says: this key signed a statement that names
 
 ## Status
 
-Version 0.2.0, not on crates.io. No independent security review has been done. Linux and macOS only: the crate uses Unix file permissions and does not build on Windows.
+Version 0.3.0, not on crates.io. No independent security review has been done. Linux and macOS only: the crate uses Unix file permissions and does not build on Windows.
 
 ## Example: issue a receipt and verify it
 

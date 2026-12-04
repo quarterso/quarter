@@ -4,7 +4,7 @@ One JSON shape for a financial record, written so that the same record always ha
 
 ## Status
 
-Version 0.2.0, not on crates.io. No independent security review has been done. Linux and macOS only: `read_private` uses Unix file permissions, so the crate does not build on Windows.
+Version 0.3.0, not on crates.io. No independent security review has been done. Linux and macOS only: `read_private` uses Unix file permissions, so the crate does not build on Windows.
 
 ## Example: the hash of a record
 

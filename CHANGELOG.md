@@ -2,7 +2,17 @@
 
 Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
 
-## Unreleased
+## 0.3.0 (2026-12-04)
+
+Quarter Ingest gives the same ids on every run and keeps the balances. In short, for sharing:
+
+- **Stable bank-file ids**: read a bank file twice and each line keeps its id. The key behind the ids sits in a file only you can read.
+- **Balances beside the records**: each account's closing balance, and each bank CSV line's running balance.
+- **A bank CSV's reference** is now the record's bank reference.
+- **Read a bank CSV by the columns you name**: `--date`, `--amount`, `--balance` and six more.
+- **38 of the public sample files we test against now read**, up from 25. A books ledger is refused as a bank CSV.
+
+### All changes
 
 - **Bank-file record ids are now stable across runs, by default.** A bank file's account fingerprints are made with a key file, `$XDG_CONFIG_HOME/quarter/ingest.key` or `~/.config/quarter/ingest.key`, made the first time a bank file is read: 32 random bytes, in a folder and a file only you can read. While the key stays the same, the same line keeps its id, so a store keyed by id does not duplicate a file read twice. Losing or replacing the key changes every bank-file id from then on; outputs made before stay valid. `--key-file FILE` uses another key; `--ephemeral-key` keeps the old behaviour, a fresh key for each run and nothing on disk. A key file others can read, or one inside a git work tree with no ignore rule covering it, is refused. Reading any other kind of file needs no key.
 - **`quarter-ingest read` gives more beside each record**, outside the record shape, so the contract and its schema hash are unchanged: with `--schema-version`, the head line lists each account a bank file holds with its closing balance (`"statements"`), and a bank CSV line with a balance column carries its running balance (`"balance_minor"`). A bank CSV's reference column (transaction id, bank reference) is now the record's bank reference, so the record changes for such files. New options read a bank CSV by the columns you name: `--date`, `--description`, `--amount`, `--credit`, `--debit`, `--balance`, `--id`, `--currency-column` and `--currency`.
