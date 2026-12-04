@@ -776,3 +776,35 @@ fn another_processors_export_is_refused_by_its_own_name_and_never_as_a_broken_st
         assert!(!e.contains("Stripe report file"), "{e}");
     }
 }
+
+// F2.1: an expected arrival written as a full time with a UTC offset keeps the date it states.
+#[test]
+fn an_expected_arrival_with_a_utc_offset_keeps_the_date_it_states() {
+    let head = "currency,description,effective_at,fee,gross,net,payout_expected_arrival_date,payout_id,payout_status,reporting_category";
+    let arrival = |when: &str| {
+        let text = format!(
+            "{head}\nusd,STRIPE PAYOUT,2026-10-05 00:00:00,0.00,-207.19,-207.19,{when},po_1,paid,payout\n"
+        );
+        file(text.as_bytes())
+            .lines
+            .iter()
+            .find(|l| l.record["type"] == "payout")
+            .map(|l| l.record["expected_arrival"].clone())
+            .unwrap()
+    };
+    for when in [
+        "2026-10-06",
+        "2026-10-06T23:30:00Z",
+        "2026-10-06T23:30:00-05:00",
+        "2026-10-06 00:30:00+14:00",
+    ] {
+        assert_eq!(arrival(when), "2026-10-06", "{when}");
+    }
+    let why = refused(&format!(
+        "{head}\nusd,STRIPE PAYOUT,2026-10-05 00:00:00,0.00,-207.19,-207.19,2026-10-06T23:30:00 EST,po_1,paid,payout\n"
+    ));
+    assert!(
+        why.contains("payout_expected_arrival_date is not a date"),
+        "{why}"
+    );
+}

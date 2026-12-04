@@ -727,12 +727,22 @@ impl<'a> Reader<'a> {
             .map_err(|_| self.at(line, &format!("{} is not a date", self.heads[t.at])))
     }
 
-    // The expected arrival is a day; a full time is cut to its UTC date, as a payout's own day is.
+    // The expected arrival is a day. A full time keeps the date it states, at Z or before a UTC offset: converting
+    // it would move it to another day.
     fn arrival_day(&self, line: usize, text: &str) -> Result<String, Error> {
         if let Ok(day) = Date::parse(text, format_description!("[year]-[month]-[day]")) {
             return Ok(day.to_string());
         }
-        naive(text)
+        let stated = text.get(..19).filter(|_| {
+            text.get(19..).is_some_and(|rest| {
+                UtcOffset::parse(
+                    rest,
+                    format_description!("[offset_hour sign:mandatory]:[offset_minute]"),
+                )
+                .is_ok()
+            })
+        });
+        naive(stated.unwrap_or(text))
             .map(|t| t.date().to_string())
             .ok_or_else(|| self.at(line, "payout_expected_arrival_date is not a date"))
     }
