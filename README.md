@@ -37,6 +37,40 @@ quarter-ingest mcp --root /path/to/exports
 
 The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.md](plugins/quarter/README.md).
 
+## Use it in Claude, Cursor, VS Code
+
+<!-- mcp-name: io.github.quarterso/quarter -->
+
+**Claude Desktop.** Download `quarter-mcp-v<version>.mcpb` from the [latest release](https://github.com/quarterso/quarter/releases) and open it. It bundles the `quarter-ingest` binary for your platform; on first run it asks for the one folder Quarter may read.
+
+**Cursor** (`.cursor/mcp.json`) **or VS Code** (`.vscode/mcp.json`), pointing at a build in a clone:
+
+```json
+{
+  "mcpServers": {
+    "quarter": {
+      "command": "python3",
+      "args": ["-I", "python/bin/quarter", "mcp", "--root", "/path/to/exports"]
+    }
+  }
+}
+```
+
+For reading files only, without the payout proofs, point at the single Rust binary instead:
+
+```json
+{
+  "mcpServers": {
+    "quarter-ingest": {
+      "command": "quarter-ingest",
+      "args": ["mcp", "--root", "/path/to/exports"]
+    }
+  }
+}
+```
+
+Which server: use `quarter mcp` for the full set including Quarter Proofs (`proofs_payouts`); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
+
 ## Honest limits
 
 - **Tested mostly on samples, not real files.** No format here has been confirmed on a real customer's export. [FORMATS.md](FORMATS.md) lists what each reader was tested on.

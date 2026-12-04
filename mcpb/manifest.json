@@ -1,0 +1,72 @@
+{
+  "manifest_version": "0.4",
+  "name": "quarter",
+  "display_name": "Quarter",
+  "version": "0.3.2",
+  "description": "Read bank and payment exports as records, and prove that payouts reached the bank. Read only, no network, confined to one folder you choose.",
+  "long_description": "Quarter over MCP serves four tools for one folder you name: list_files, check_file and read_file read bank and payment exports (OFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Adyen and more) as plain records, each citing its line, with long digit runs, card numbers and email addresses masked on the display path; proofs_payouts ties a Payouts report to a bank file and answers whether every payout landed, citing the lines in both. It reads only, reaches no network, and writes only when a tool is given an out folder inside the chosen folder. The file tools are served by the bundled quarter-ingest binary; the server itself is the standard-library Python `quarter` package.",
+  "author": {
+    "name": "Quarter",
+    "email": "hello@quarterfi.com",
+    "url": "https://github.com/quarterso/quarter"
+  },
+  "homepage": "https://quarterfi.com/tools/",
+  "documentation": "https://github.com/quarterso/quarter/blob/main/README.md",
+  "support": "https://github.com/quarterso/quarter/issues",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quarterso/quarter"
+  },
+  "keywords": ["finance", "reconciliation", "payouts", "bank", "stripe", "read-only"],
+  "server": {
+    "type": "uv",
+    "entry_point": "server/quarter/__main__.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--directory",
+        "${__dirname}/server",
+        "python",
+        "-m",
+        "quarter",
+        "mcp",
+        "--root",
+        "${user_config.root}"
+      ],
+      "env": {
+        "QUARTER_INGEST_BIN": "${__dirname}/server/bin/linux-x64/quarter-ingest"
+      },
+      "platform_overrides": {
+        "darwin-arm64": {
+          "env": { "QUARTER_INGEST_BIN": "${__dirname}/server/bin/darwin-arm64/quarter-ingest" }
+        },
+        "darwin-x64": {
+          "env": { "QUARTER_INGEST_BIN": "${__dirname}/server/bin/darwin-x64/quarter-ingest" }
+        },
+        "linux-x64": {
+          "env": { "QUARTER_INGEST_BIN": "${__dirname}/server/bin/linux-x64/quarter-ingest" }
+        }
+      }
+    }
+  },
+  "user_config": {
+    "root": {
+      "type": "directory",
+      "title": "Folder to read",
+      "description": "The one folder Quarter may read. It reads nothing outside this folder, reaches no network, and writes only when a tool is given an out folder inside it.",
+      "required": true
+    }
+  },
+  "tools": [
+    { "name": "list_files", "description": "List the readable files under the folder." },
+    { "name": "check_file", "description": "Say whether a file reads, and name the line of any problem." },
+    { "name": "read_file", "description": "Read a file as records, each citing its line; masked on the display path." },
+    { "name": "proofs_payouts", "description": "Tie a Payouts report to a bank file and answer whether every payout landed." }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "linux"]
+  }
+}
