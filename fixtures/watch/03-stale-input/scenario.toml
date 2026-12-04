@@ -1,0 +1,32 @@
+# stale_input breaches when the source's SHA-256 is the same for unchanged_runs runs in a row (run 3 is the third), then fires after 2 breaching runs like any threshold monitor. A new file is clean; 2 clean runs resolve it.
+# Each run copies its two inputs to exports/payouts.csv and exports/bank.csv, then runs at the fixed clock.
+
+[[run]]
+at = "2026-11-9T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all.csv"
+
+[[run]]
+at = "2026-11-10T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all.csv"
+
+[[run]]
+at = "2026-11-11T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all.csv"
+
+[[run]]
+at = "2026-11-12T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all.csv"
+
+[[run]]
+at = "2026-11-13T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all-later.csv"
+
+[[run]]
+at = "2026-11-14T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all-later.csv"

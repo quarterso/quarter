@@ -1,0 +1,9 @@
+{"run": 1, "monitors": {"payouts-missing": "firing"}}
+{"run": 2, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 3, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 4, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 5, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 6, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 7, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 8, "monitors": {"payouts-missing": "firing, muted"}}
+{"run": 9, "monitors": {"payouts-missing": "firing"}}

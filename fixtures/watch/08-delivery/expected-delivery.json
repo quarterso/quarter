@@ -1,0 +1,56 @@
+{
+ "email": {
+  "sent": true,
+  "must_contain": [
+   "payouts-missing",
+   "po_1WatchMissing",
+   "2026-11-09",
+   "alerts.jsonl",
+   "error"
+  ],
+  "must_not_contain": [
+   "310.40",
+   "31040",
+   "1748.60",
+   "920.15",
+   "PAYMENT PROCESSOR TRANSFER",
+   "Office supplies"
+  ],
+  "with_send_amounts_must_contain": [
+   "310.40 USD"
+  ]
+ },
+ "slack": {
+  "sent": false,
+  "record": {
+   "channel": "slack",
+   "status": "failed",
+   "why": "HTTP 500"
+  },
+  "must_not_contain_in_request": [
+   "310.40",
+   "31040",
+   "PAYMENT PROCESSOR TRANSFER"
+  ],
+  "with_send_amounts_request_must_contain": [
+   "310.40 USD"
+  ]
+ },
+ "file_alerts_after_payouts_missing": [
+  {
+   "monitor": "payouts-missing",
+   "status": "fired",
+   "entity": "po_1WatchMissing",
+   "notify": "now"
+  },
+  {
+   "monitor": "watch-delivery",
+   "status": "delivery_failed",
+   "channel": "slack",
+   "why": "HTTP 500",
+   "for_alert": "payouts-missing:po_1watchmissing:2026-11-09",
+   "notify": "none"
+  }
+ ],
+ "file_keeps_everything": "alerts.jsonl carries the amounts and file lines locally in both runs"
+}

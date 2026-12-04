@@ -1,0 +1,7 @@
+{"run": 1, "monitors": {"payouts-missing": "firing"}, "count": {"payouts-missing": 1}}
+{"run": 2, "monitors": {"payouts-missing": "firing"}, "count": {"payouts-missing": 2}}
+{"run": 3, "monitors": {"payouts-missing": "firing"}}
+{"run": 4, "monitors": {"payouts-missing": "firing"}}
+{"run": 5, "monitors": {"payouts-missing": "firing"}}
+{"run": 6, "monitors": {"payouts-missing": "firing"}}
+{"run": 7, "monitors": {"payouts-missing": "clean"}}

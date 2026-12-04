@@ -1,0 +1,2 @@
+{"run": 2, "monitor": "too-many-late", "status": "fired", "entity": "out/payouts.csv", "day": "2026-11-10", "dedup_key": "too-many-late:out/payouts.csv:2026-11-10", "severity": "warning", "notify": "digest", "observed": 2, "threshold": 1}
+{"run": 4, "monitor": "too-many-late", "status": "resolved", "entity": "out/payouts.csv", "day": "2026-11-12", "dedup_key": "too-many-late:out/payouts.csv:2026-11-12:resolved", "severity": "warning", "notify": "digest", "fired_for_hours": 48, "cleared_by_run": 4}

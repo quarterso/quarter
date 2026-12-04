@@ -1,0 +1,36 @@
+[pipeline]
+name = "watch-scenario"
+
+[[source]]
+id = "payouts"
+file = "exports/payouts.csv"
+as = "stripe"
+
+[[source]]
+id = "bank"
+file = "exports/bank.csv"
+as = "csv"
+
+[[step]]
+use = "match"
+payouts = "payouts"
+bank = "bank"
+
+[[check]]
+rule = "payout_missing"
+
+[[check]]
+rule = "payout_late"
+after_business_days = 1
+
+[[output]]
+to = "out/payouts.csv"
+
+[[monitor]]
+id = "payouts-missing"
+when = "check_failed"
+check = "payout_missing"
+severity = "error"
+
+[[alert]]
+to = "file"

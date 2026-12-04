@@ -1,0 +1,12 @@
+# A source the reader refuses fails the run: run_failed fires, and every monitor that needed that source or an output is recorded not_evaluated with why. Not evaluated is never a pass, and the run_failed alert lists them. At run 2, one payout is late, which is not more than 1, so too-many-late stays clean (no breach).
+# Each run copies its two inputs to exports/payouts.csv and exports/bank.csv, then runs at the fixed clock.
+
+[[run]]
+at = "2026-11-09T06:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-refused.csv"
+
+[[run]]
+at = "2026-11-09T18:00:00Z"
+payouts = "../inputs/payouts.csv"
+bank = "../inputs/bank-all.csv"

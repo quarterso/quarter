@@ -1,0 +1,22 @@
+# A threshold monitor (rows) fires after 2 breaching runs and resolves after 2 clean ones. A warning never notifies at once: the alert and its recovery go to the daily digest.
+# Each run copies its two inputs to exports/payouts.csv and exports/bank.csv, then runs at the fixed clock.
+
+[[run]]
+at = "2026-11-9T06:00:00Z"
+payouts = "../inputs/payouts-two-late.csv"
+bank = "../inputs/bank-two-late.csv"
+
+[[run]]
+at = "2026-11-10T06:00:00Z"
+payouts = "../inputs/payouts-two-late.csv"
+bank = "../inputs/bank-two-late.csv"
+
+[[run]]
+at = "2026-11-11T06:00:00Z"
+payouts = "../inputs/payouts-two-late.csv"
+bank = "../inputs/bank-one-late.csv"
+
+[[run]]
+at = "2026-11-12T06:00:00Z"
+payouts = "../inputs/payouts-two-late.csv"
+bank = "../inputs/bank-one-late.csv"

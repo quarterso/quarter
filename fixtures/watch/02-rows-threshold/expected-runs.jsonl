@@ -1,0 +1,4 @@
+{"run": 1, "monitors": {"too-many-late": "breach 1 of 2"}}
+{"run": 2, "monitors": {"too-many-late": "firing"}}
+{"run": 3, "monitors": {"too-many-late": "clean 1 of 2"}}
+{"run": 4, "monitors": {"too-many-late": "clean"}}
