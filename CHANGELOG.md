@@ -5,6 +5,7 @@ Changes to the crates in this repository are listed here. Versions follow semant
 ## Unreleased
 
 - **Quarter Proofs proves a payout gross to net**: `quarter proofs gross-to-net RECON.csv [PAYOUTS.csv] [BANK.csv]` reads a processor's itemized payout reconciliation report and, per payout, sorts its rows into charges, refunds, disputes, fees and other, adds them up, and answers whether they tie to the Payouts report's amount (ties, off with the rows' lines named, or not proved when there are no rows). Rows whose payout the report does not hold are listed apart, never dropped. Amounts stay in minor units with the currency's own exponent; a negative payout is a debit; no customer name, email or description reaches an output. Writes `answers.csv`, `answers.json` and a hash-chained `receipts.jsonl`. Also a Quarter Flows step (`use = "gross_to_net"`) with a `payout_off` check. Exit 0, 1 or 2.
+- **`quarter proofs webhooks EVENTS LOG` checks the processed-event log against the processor's event export**: one answer per event (processed, pending, missed, at_risk, duplicate, out_of_order, unknown, not_proved), each citing the lines it rests on, with hash-chained receipts. It reads both files through quarter-ingest (reader kinds `stripe-events` and `events-log`), never over the network, and never writes an event's payload. Exit 0 when every event is processed or pending, 1 when any needs a look, 2 on a bad input or a `--as-of` before the files end.
 
 ## 0.3.1 (2026-12-04)
 
