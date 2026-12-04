@@ -30,9 +30,7 @@ jobs:
       - name: build
         run: |
           set -eu
-          mkdir build
-          cp -R python/quarter build/
-          python3 -m zipapp build -m "quarter.cli:main" -p "/usr/bin/env python3" -o quarter.pyz
+          python3 -I scripts/build-pyz.py quarter.pyz
           python3 -I quarter.pyz flows check examples/flows/pipeline.toml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
