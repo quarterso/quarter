@@ -1,0 +1,97 @@
+name: release
+
+# On a version tag only. Builds the binaries and the Python command, attaches SHA-256 checksums and build
+# attestations, and opens a DRAFT release: a person reads it and publishes it by hand. Uses GITHUB_TOKEN only.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  binaries:
+    name: binaries (${{ matrix.target }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15, target: x86_64-apple-darwin }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p quarter-files -p receipt
+      - name: package
+        run: |
+          set -eu
+          name="quarter-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir "$name"
+          cp target/${{ matrix.target }}/release/quarter-files target/${{ matrix.target }}/release/quarter-receipt "$name/"
+          cp LICENSE NOTICE README.md "$name/"
+          tar -czf "$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-${{ matrix.target }}
+          path: quarter-*.tar.gz
+          if-no-files-found: error
+
+  pyz:
+    name: python command (quarter.pyz)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python3 -I -W error::ResourceWarning -m unittest discover -s python/tests
+      - name: build
+        run: |
+          set -eu
+          mkdir build
+          cp -R python/quarter build/
+          python3 -m zipapp build -m "quarter.cli:main" -p "/usr/bin/env python3" -o quarter.pyz
+          python3 quarter.pyz check examples/pipelines/pipeline.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pyz
+          path: quarter.pyz
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    needs: [binaries, pyz]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write      # to create the draft release
+      id-token: write      # for the build attestations
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Quarter $GITHUB_REF_NAME" \
+            --notes "Draft. Checksums in SHA256SUMS; provenance with: gh attestation verify FILE --repo $GITHUB_REPOSITORY"
