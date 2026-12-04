@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // MCP over stdio, one JSON-RPC message a line. An assistant may list, check and read files under one folder, and
-// nothing else: no writes, no network, no path outside the folder. Text it is shown is masked.
+// nothing else: no writes, no network, no path outside the folder. In what it is shown, long digit runs, card
+// numbers and email addresses are masked; names are not.
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -67,7 +68,7 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "required": ["path"], "properties": {
              "path": {"type": "string", "description": "The file, relative to the shared folder."}, "as": kind}},
          "annotations": {"readOnlyHint": true, "openWorldHint": false}},
-        {"name": "read_file", "description": "Read a finance export into records of one shape, each citing the line it came from. Text is masked.",
+        {"name": "read_file", "description": "Read a finance export into records of one shape, each citing the line it came from; long digit runs, card numbers and email addresses are masked; names are not.",
          "inputSchema": {"type": "object", "required": ["path"], "properties": {
              "path": {"type": "string", "description": "The file, relative to the shared folder."}, "as": kind,
              "offset": {"type": "integer", "minimum": 0, "description": "Records to skip."},
