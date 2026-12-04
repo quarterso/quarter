@@ -35,7 +35,7 @@ class StandIn:
         self.path.chmod(self.path.stat().st_mode | stat.S_IXUSR)
 
     def __enter__(self):
-        self.env = mock.patch.dict(os.environ, {"QUARTER_FILES_BIN": str(self.path)})
+        self.env = mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": str(self.path)})
         self.env.start()
         return self
 
