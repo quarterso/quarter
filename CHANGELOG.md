@@ -4,7 +4,9 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
-- **Quarter Pipelines v0**: `quarter run pipeline.toml` reads each source once through Quarter Files, matches processor payouts to the bank (Nickel's basic matching, open under D664), runs checks that fail with their rows, and writes CSV, JSON lines or SQLite, every row naming the file lines it came from. Reruns write the same bytes. Each run keeps a record whose receipt names the run before it (hash-chained, not signed yet). Python 3.11 or newer, standard library only.
+- **Renamed before any announcement**, with one `quarter` command: Quarter Ingest (was Quarter Files), Quarter Guard (the money skills, was Cent), Quarter Flows (pipelines), Quarter Proofs (payout checks), Quarter Receipts. No aliases: nobody used the old names yet.
+- **Quarter Proofs**: `quarter proofs payouts PAYOUTS BANK` answers, for every payout, whether it reached the bank (landed, late, short, over, missing, failed or not proved yet), citing the lines in both files, with hash-chained receipts. Exit 0, 1 or 2.
+- **Quarter Flows v0**: `quarter flows run pipeline.toml` reads each source once through Quarter Ingest, matches processor payouts to the bank (the Quarter Proofs match, open under D664), runs checks that fail with their rows, and writes CSV, JSON lines or SQLite, every row naming the file lines it came from. Reruns write the same bytes. Each run keeps a record whose receipt names the run before it (hash-chained, not signed yet). Python 3.11 or newer, standard library only.
 - **quarter-files**: `read --format jsonl --schema-version` prints the record contract first (`quarter-files-read/1`, the schema version and its SHA-256), so programs that read through the tool refuse a record shape they do not know.
 
 ## 0.1.0 (2026-12)

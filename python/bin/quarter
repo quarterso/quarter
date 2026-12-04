@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The quarter command, run from a clone: python3 -I python/bin/quarter run pipeline.toml"""
+"""The quarter command, run from a clone: python3 -I python/bin/quarter flows run pipeline.toml"""
 import sys
 from pathlib import Path
 

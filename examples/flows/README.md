@@ -1,11 +1,11 @@
-# Pipelines example: payouts against the bank
+# Quarter Flows example: payouts against the bank
 
-`pipeline.toml` reads a payouts report and a bank CSV through Quarter Files, matches each payout to the bank, and
+`pipeline.toml` reads a payouts report and a bank CSV through Quarter Ingest, matches each payout to the bank, and
 fails the run if a payout is missing or more than one business day late. The files in `exports/` are synthetic.
 
 ```sh
 cargo build --locked
-cd examples/pipelines
+cd examples/flows
 QUARTER_INGEST_BIN=../../target/debug/quarter-files python3 -I ../../python/bin/quarter flows run pipeline.toml
 ```
 
