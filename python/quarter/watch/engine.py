@@ -358,7 +358,10 @@ def _failing_rows(table: list[dict], rule: str, limit: int) -> list[dict]:
 def _amount(row: dict | None) -> str | None:
     if not row or row.get("amount_minor") in (None, ""):
         return None
-    return money.fmt(abs(int(row["amount_minor"])), row.get("currency") or "USD")
+    minor = int(row["amount_minor"])
+    shown = money.fmt(abs(minor), row.get("currency") or "USD")
+    # A negative amount is a debit (a negative payout): say so, since the figure is shown without its sign.
+    return f"{shown} debit" if minor < 0 else shown
 
 
 def _message(line: dict, location: str | None, amount: str | None) -> str:

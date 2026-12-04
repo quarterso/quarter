@@ -221,5 +221,14 @@ class DeliveryTransport(unittest.TestCase):
         op.assert_not_called()
 
 
+class AlertAmount(unittest.TestCase):
+    def test_a_negative_amount_says_debit_and_a_positive_one_does_not(self):
+        from quarter.watch import engine
+
+        self.assertEqual(engine._amount({"amount_minor": -11146, "currency": "USD"}), "111.46 USD debit")
+        self.assertEqual(engine._amount({"amount_minor": 31040, "currency": "USD"}), "310.40 USD")
+        self.assertIsNone(engine._amount({"amount_minor": ""}))
+
+
 if __name__ == "__main__":
     unittest.main()
