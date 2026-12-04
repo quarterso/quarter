@@ -107,6 +107,15 @@ named!(Rel {
     Cites = "cites",
 });
 
+// A payout's own state at its processor, as the processor names it; only a payout carries one.
+named!(PayoutStatus {
+    Paid = "paid",
+    Failed = "failed",
+    Canceled = "canceled",
+    InTransit = "in_transit",
+    Pending = "pending",
+});
+
 named!(Term {
     DeleteOnDisconnect30d = "delete_on_disconnect_30d",
     NoModelTraining = "no_model_training",
@@ -331,6 +340,13 @@ pub struct Body {
     #[serde(default, deserialize_with = "present")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memo_sha256: Option<Sha256>,
+    // A payout's status at its processor, and the day it is expected to arrive; payouts only.
+    #[serde(default, deserialize_with = "present")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payout_status: Option<PayoutStatus>,
+    #[serde(default, deserialize_with = "present")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected_arrival: Option<Timestamp>,
 }
 
 impl Body {
@@ -369,6 +385,14 @@ impl Body {
                     l.rel.as_str()
                 ));
             }
+        }
+        if self.kind != Kind::Payout
+            && (self.payout_status.is_some() || self.expected_arrival.is_some())
+        {
+            return Err(format!(
+                "only a payout carries payout_status or expected_arrival, not a {}",
+                self.kind.as_str()
+            ));
         }
         if self.counterparty.as_ref().is_some_and(|c| {
             c.external_id.is_none() && c.name_sha256.is_none() && c.email_sha256.is_none()
@@ -521,6 +545,8 @@ const GRAPH_FIELDS: &[&str] = &[
     "refs",
     "references",
     "memo_sha256",
+    "payout_status",
+    "expected_arrival",
 ];
 
 const REF_FIELDS: &[&str] = &["type", "external_id", "source"];
@@ -626,6 +652,14 @@ impl Record {
             memo_sha256: body
                 .get("memo_sha256")
                 .map(Sha256::deserialize)
+                .transpose()?,
+            payout_status: body
+                .get("payout_status")
+                .map(PayoutStatus::deserialize)
+                .transpose()?,
+            expected_arrival: body
+                .get("expected_arrival")
+                .map(Timestamp::deserialize)
                 .transpose()?,
         };
         let as_of = Timestamp::try_from(origin.as_of.to_owned()).map_err(de::Error::custom)?;

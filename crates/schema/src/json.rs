@@ -2,8 +2,8 @@
 use serde_json::{Value, json};
 
 use crate::{
-    Kind, MAX_LINKS, MAX_MINOR, MAX_REFERENCES, MAX_UTC_OFFSET, Reason, ReferenceKind, Rel, Status,
-    System, Target, Term, VERSION,
+    Kind, MAX_LINKS, MAX_MINOR, MAX_REFERENCES, MAX_UTC_OFFSET, PayoutStatus, Reason,
+    ReferenceKind, Rel, Status, System, Target, Term, VERSION,
 };
 
 fn refs(name: &str) -> Value {
@@ -123,6 +123,8 @@ fn body() -> Value {
                 "items": refs("reference"),
             },
             "memo_sha256": refs("sha256"),
+            "payout_status": {"enum": PayoutStatus::NAMES},
+            "expected_arrival": refs("timestamp"),
         },
     })
 }
