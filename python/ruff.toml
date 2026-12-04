@@ -1,2 +1,4 @@
 # Ruff settings for the Python package: the Quarter platform's line length.
 line-length = 120
+# The moved platform files stay byte-identical to the platform until the platform imports them.
+extend-exclude = ["quarter/bizdays.py", "quarter/money.py"]
