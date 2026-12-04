@@ -1,6 +1,6 @@
 # Gross to net: scenarios
 
-Synthetic files for Nickel's gross-to-net job (F3), written before the code. Every company, customer and id is
+Synthetic files for Quarter Proofs' gross-to-net job (F3, `quarter proofs gross-to-net`), written before the code. Every company, customer and id is
 invented. `payout-reconciliation.csv` is the processor's itemized payout reconciliation report; `payouts.csv` is its
 payouts report. `expected.json` holds the answer for each payout, worked out by hand in minor units.
 
