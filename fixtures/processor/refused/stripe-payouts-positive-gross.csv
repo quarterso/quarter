@@ -1,0 +1,3 @@
+payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,description,payout_expected_arrival_date,payout_status
+po_1RefusedPaid,2026-11-02 00:00:00,usd,-1748.60,0.00,-1748.60,payout,STRIPE PAYOUT,2026-11-03,paid
+po_1RefusedSign,2026-11-04 00:00:00,usd,310.40,0.00,310.40,payout,STRIPE PAYOUT,2026-11-05,paid
