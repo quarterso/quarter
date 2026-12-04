@@ -43,7 +43,7 @@ The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.m
 - **Many sample files are refused.** On public sample files the OFX reader reads 12 of 29, BAI2 4 of 23, camt.053 7 of 19 and NACHA 30 of 48. A refusal names the line and the reason. `check` lists every problem at once.
 - **Books exports:** the QuickBooks and Xero readers read our own test files. Real Xero demo-company exports are refused today.
 - **Not audits.** Receipts prove what was computed from which files. They do not prove the files are true.
-- Version 0.3.0, pre-release. No independent security review. Linux and macOS for the Rust crates.
+- Version 0.3.1, pre-release. No independent security review. Linux and macOS for the Rust crates.
 
 ## Build and test
 

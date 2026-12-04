@@ -2,7 +2,14 @@
 
 Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
 
-## Unreleased
+## 0.3.1 (2026-12-04)
+
+A default Stripe Payouts report with a reversal now reads. In short, for sharing:
+
+- **A Stripe Payouts report with a reversal reads.** 0.2.0 and 0.3.0 refused it, so `quarter proofs payouts` stopped with exit 2 on such a file. Update if you read Stripe Payouts reports.
+- **What Quarter Ingest reads today:** 38 of the 83 public BAI2, camt.053, bank CSV and Stripe sample files we test against (133 of all 332). Each of the other 45 is refused with its reason, 42 of them naming the line.
+
+### All changes
 
 - **A Stripe Payouts report with a reversal now reads. 0.2.0 and 0.3.0 refused it**, so `quarter proofs payouts` stopped with exit 2 on such a file. Stripe's itemized Payouts report leaves `balance_transaction_id` out by default, so a payout and its reversal share the payout id, and the file was refused as a repeat. Rows are now told apart by the payout id and the reporting category. The reversal is a transfer record citing its payout, with the id `<payout id>:payout_reversal`, and Quarter Proofs answers failed for that payout, since the reversal brought the money back. A second payout row or a second reversal for one payout is still refused.
 

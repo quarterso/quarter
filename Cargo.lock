@@ -731,7 +731,7 @@ dependencies = [
 
 [[package]]
 name = "quarter-files"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "clap",
  "hex",
@@ -782,7 +782,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "readers"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "hex",
  "jiff",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "receipt"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "clap",
  "ed25519-dalek",
@@ -912,7 +912,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "schema"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "hex",
  "jsonschema",
