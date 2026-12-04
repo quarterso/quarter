@@ -59,7 +59,22 @@ pub fn records_dated(
     date_format: Option<&str>,
 ) -> Result<Vec<Value>, Error> {
     let lines = match kind {
-        Kind::BankFile => files::read(bytes, &Fingerprints::new(key))?.lines,
+        Kind::BankFile => {
+            let f = files::read(bytes, &Fingerprints::new(key))?;
+            let defaulted = f.defaulted_currency;
+            // A currency the file never names rides beside the record, outside the record shape.
+            return Ok(f
+                .lines
+                .into_iter()
+                .map(|l| {
+                    let mut v = json!({"line": l.at, "record": l.record});
+                    if defaulted.contains(&l.at) {
+                        v["currency"] = files::BAI2_DEFAULT_CURRENCY.into();
+                    }
+                    v
+                })
+                .collect());
+        }
         Kind::BankCsv => {
             let columns = Columns {
                 date_format: date_format.unwrap_or(csv::DATE_FORMAT),
