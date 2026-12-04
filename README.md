@@ -1,4 +1,4 @@
-<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Ingest, Flows, Proofs, Guard and Receipts. quarterfi.com"></a>
+<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Proofs, Ingest, Flows, Guard and Receipts. quarterfi.com"></a>
 
 # Quarter
 
