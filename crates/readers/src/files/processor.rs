@@ -537,6 +537,9 @@ impl<'a> Reader<'a> {
                 ));
             }
             let record = if kind == "payout" {
+                if self.report == Report::Payouts {
+                    self.payouts_row(line, &t)?;
+                }
                 let day = self.paid_on(line, row)?;
                 let status = self.c.status.map(|i| cell(row, i));
                 let mut record = payout_record(
@@ -762,6 +765,27 @@ impl<'a> Reader<'a> {
         naive(stated.unwrap_or(text))
             .map(|t| t.date().to_string())
             .ok_or_else(|| self.at(line, "payout_expected_arrival_date is not a date"))
+    }
+
+    // A payouts report's payout row: Stripe names every payout po_ and writes its gross negative, the money leaving the
+    // balance. Anything else is not a payout, or the sign was flipped, and would be answered as if it were one.
+    fn payouts_row(&self, line: usize, t: &Txn) -> Result<(), Error> {
+        let named = t.source.strip_prefix("po_").is_some_and(|rest| {
+            !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric())
+        });
+        if !named {
+            return Err(self.at(
+                line,
+                "the payout_id is not a Stripe payout id, which starts po_",
+            ));
+        }
+        if t.gross >= 0 {
+            return Err(self.at(
+                line,
+                "a payout's gross is the money leaving the Stripe balance, so it must be negative",
+            ));
+        }
+        Ok(())
     }
 
     fn outflow(&self, t: &Txn) -> Result<i64, Error> {

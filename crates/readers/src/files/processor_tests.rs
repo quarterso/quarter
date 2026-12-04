@@ -784,6 +784,40 @@ fn a_payouts_report_without_balance_transaction_ids_reads_a_payout_and_its_rever
     }
 }
 
+// F2.4: a payouts report's payout row needs a po_ id and a negative gross; either one wrong is refused at its line.
+#[test]
+fn a_payouts_report_refuses_a_row_that_is_not_a_payout_or_whose_sign_is_flipped() {
+    for (text, line, why) in [
+        (
+            &include_bytes!(
+                "../../../../fixtures/processor/refused/stripe-payouts-not-a-payout-id.csv"
+            )[..],
+            3,
+            "the payout_id is not a Stripe payout id, which starts po_",
+        ),
+        (
+            &include_bytes!(
+                "../../../../fixtures/processor/refused/stripe-payouts-positive-gross.csv"
+            )[..],
+            3,
+            "a payout's gross is the money leaving the Stripe balance, so it must be negative",
+        ),
+    ] {
+        let e = refused(std::str::from_utf8(text).unwrap());
+        assert!(
+            e.contains(&format!("Stripe payouts file: line {line}: {why}")),
+            "{e}"
+        );
+    }
+    // A test-mode or connected-account payout is still a po_ id, and reads.
+    let head = "payout_id,effective_at_utc,currency,gross,fee,net,reporting_category";
+    let r = file(
+        format!("{head}\npo_1Tq4C01ThimbleTest,2026-10-05 00:00:00,usd,-5.00,0.00,-5.00,payout\n")
+            .as_bytes(),
+    );
+    assert_eq!(kinds(&r), [0, 0, 1]);
+}
+
 #[test]
 fn a_report_with_only_its_header_is_a_period_with_no_activity() {
     let recon = "balance_transaction_id,created,available_on,currency,gross,fee,net,reporting_category,\
