@@ -350,19 +350,21 @@ fn a_control_total_that_does_not_tie_is_refused_with_its_line() {
             BAI2,
             "010,4120000,,,015,5985215",
             "010,4120001,,,015,5985214",
-            "the opening ledger plus the details does not give the closing ledger",
+            "the opening balance plus the entries does not equal the closing balance (difference -0.02 USD): \
+             the file may be incomplete or a sample",
         ),
         (
             CAMT,
             "<Sum>18837.05</Sum>",
             "<Sum>18837.06</Sum>",
-            "the statement's entry totals do not tie",
+            "the transaction summary's total does not equal the entries' (difference 0.01 USD): \
+             the file may be incomplete or a sample",
         ),
         (
             CAMT,
             "<NbOfNtries>4</NbOfNtries>",
             "<NbOfNtries>3</NbOfNtries>",
-            "the statement's entry totals do not tie",
+            "the transaction summary states 3 entries and the statement holds 4",
         ),
         (
             CAMT,
@@ -882,17 +884,81 @@ fn camt_an_element_not_understood_is_named_with_its_digits_masked() {
     }
 }
 
+// Rule S (F2.1): a batch splits only when every transaction gives its amount and they sum exactly to the entry.
 #[test]
-fn camt_a_batch_whose_transactions_do_not_sum_to_the_entry_is_refused_by_the_entry() {
-    let e = refused(&batch(
-        &[
-            ("310.00", "Oakfield Freight", "6620004444"),
-            ("95.50", "Parkway Garage", "8800112233"),
-        ],
-        "405.00",
+fn camt_a_batch_whose_transactions_do_not_sum_stays_one_record_citing_each_transaction() {
+    let parts = [
+        ("310.00", "Oakfield Freight", "6620004444"),
+        ("95.50", "Parkway Garage", "8800112233"),
+    ];
+    let cited = |text: String| {
+        text.replacen("NOTPROVIDED", "E2E-310", 1)
+            .replacen("NOTPROVIDED", "E2E-95", 1)
+    };
+    let f = ok(&cited(batch(&parts, "405.00")));
+    assert_eq!((amounts(&f), f.split.len()), (vec![-40_500], 0));
+    let r = records(&f);
+    assert!(ids(&f)[0].as_str().unwrap().ends_with(":BATCH-77"));
+    assert_eq!(
+        r[0]["references"],
+        json!([{"kind": "bank", "id": "BATCH-77"}, {"kind": "end_to_end", "id": "E2E-310"},
+            {"kind": "end_to_end", "id": "E2E-95"}])
+    );
+    // Kept whole, it names no one party and pays to no one account: neither stands for the whole amount.
+    assert!(r[0].get("counterparty").is_none(), "{}", r[0]);
+    assert!(r[0].get("refs").is_none(), "{}", r[0]);
+    // A transaction in another currency cannot stand for its part of the entry either.
+    let other =
+        cited(batch(&parts, "405.50")).replacen("Ccy=\"USD\">95.50", "Ccy=\"EUR\">95.50", 1);
+    let f = ok(&other);
+    assert_eq!((amounts(&f), f.split.len()), (vec![-40_550], 0));
+    // A sign that is neither CRDT nor DBIT is still refused, naming it.
+    let e = refused(&batch(&parts, "405.50").replacen(
+        "<CdtDbtInd>DBIT</CdtDbtInd><RltdPties>",
+        "<CdtDbtInd>DEBIT</CdtDbtInd><RltdPties>",
+        1,
     ));
+    assert!(e.contains("CdtDbtInd is not CRDT or DBIT"), "{e}");
+}
+
+// The synthetic BAI2 variants (F2.1): shapes public sample files showed.
+const BAI2_EMPTY_SUMMARY: &str =
+    include_str!("../../../../fixtures/bankfiles/variants/bai2-empty-summary.bai");
+const BAI2_NO_TYPE_CODE: &str =
+    include_str!("../../../../fixtures/bankfiles/variants/bai2-amount-without-type-code.bai");
+const BAI2_BALANCE_OFF: &str =
+    include_str!("../../../../fixtures/bankfiles/variants/bai2-balance-off.bai");
+
+#[test]
+fn bai2_an_account_record_with_an_empty_summary_reads_its_details() {
+    let f = ok(BAI2_EMPTY_SUMMARY);
+    assert_eq!(amounts(&f), [150_000, -25_000, 90_000]);
+    let at: Vec<usize> = f.lines.iter().map(|l| l.at).collect();
+    assert_eq!(at, [4, 5, 8]);
+    // An account with no currency of its own takes its group's.
+    assert_eq!(
+        closing(&f),
+        [
+            ("****2345".into(), "USD".into(), None),
+            ("****1111".into(), "USD".into(), None)
+        ]
+    );
+}
+
+#[test]
+fn bai2_an_amount_without_a_type_code_is_refused() {
+    let e = refused(BAI2_NO_TYPE_CODE);
+    assert!(e.contains("line 3: an amount has no type code"), "{e}");
+}
+
+#[test]
+fn bai2_balances_that_do_not_add_up_are_refused_naming_the_difference() {
+    let e = refused(BAI2_BALANCE_OFF);
     assert!(
-        e.contains("line 1: the batch entry's transactions do not sum to the entry's amount"),
+        e.contains(
+            "line 5: the opening balance plus the entries does not equal the closing balance \
+             (difference 50.00 USD): the file may be incomplete or a sample"
+        ),
         "{e}"
     );
 }
@@ -1262,7 +1328,9 @@ fn camt_two_equal_payments_under_one_bank_ref_read_by_their_place_and_a_copy_the
     let copy = format!("{}{}{two}", bal("OPBD", "100.00"), bal("CLBD", "95.50"));
     let e = refused(&camt(&copy, "USD"));
     assert!(
-        e.contains("the opening balance plus the booked entries does not give the closing balance"),
+        e.contains(
+            "the opening balance plus the booked entries does not equal the closing balance (difference 4.50 USD)"
+        ),
         "{e}"
     );
 }

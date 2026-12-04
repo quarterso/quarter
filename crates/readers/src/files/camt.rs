@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use roxmltree::{Document, Node};
 
 use super::{Entry, Id, Out, hash, iso_currency};
-use crate::{Error, day, minor, places};
+use crate::{Error, SAMPLE, day, minor, places, spoken};
 
 const NAMESPACE: &str = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.";
 // The elements a statement and an entry hold from .02 to .12; anything else is a change this reader has not seen.
@@ -110,6 +110,27 @@ fn other_party<'a>(tx: Option<Node<'a, '_>>, debit: bool) -> [Option<&'a str>; 3
     [name, party_id, paid_to]
 }
 
+// The bank's reference, then each cited transaction's end-to-end reference, each once.
+fn cited_references<'a>(
+    ntry: Node<'a, '_>,
+    cited: &[Node<'a, '_>],
+) -> Vec<(&'static str, &'a str)> {
+    let mut refs: Vec<(&'static str, &'a str)> = Vec::new();
+    let each = std::iter::once(("bank", text(ntry, &["AcctSvcrRef"]))).chain(
+        cited
+            .iter()
+            .map(|t| ("end_to_end", text(*t, &["Refs", "EndToEndId"]))),
+    );
+    for (kind, r) in each {
+        if let Some(r) = r
+            && !refs.contains(&(kind, r))
+        {
+            refs.push((kind, r));
+        }
+    }
+    refs
+}
+
 struct Reader<'a, 'b> {
     doc: &'a Document<'a>,
     out: &'a mut Out<'b>,
@@ -190,6 +211,8 @@ impl Reader<'_, '_> {
         Ok((self.sign(signer, value)?, currency))
     }
 
+    // A batch entry's transactions, each with its amount, or None when they cannot stand for the entry: one in
+    // another currency, or amounts that do not sum exactly to the entry's.
     fn parts<'a, 'i>(
         &self,
         ntry: Node<'a, 'i>,
@@ -197,26 +220,18 @@ impl Reader<'_, '_> {
         value: i64,
         ccy: &str,
         base: &str,
-    ) -> Result<Vec<Part<'a, 'i>>, Error> {
+    ) -> Result<Option<Vec<Part<'a, 'i>>>, Error> {
         let mut parts = Vec::with_capacity(txs.len());
-        let mut total = 0i64;
+        let mut total = Some(0i64);
         for (n, tx) in txs.iter().enumerate() {
             let (amount, currency) = self.part(*tx, ntry)?;
             if currency != ccy {
-                return Err(self.at(*tx, "a transaction's currency is not its entry's"));
+                return Ok(None);
             }
-            total = total
-                .checked_add(amount)
-                .ok_or_else(|| self.at(*tx, "the amounts overflow"))?;
+            total = total.and_then(|t| t.checked_add(amount));
             parts.push((Some(*tx), amount, format!("{base}/{}", n + 1)));
         }
-        if total != value {
-            return Err(self.at(
-                ntry,
-                "the batch entry's transactions do not sum to the entry's amount",
-            ));
-        }
-        Ok(parts)
+        Ok((total == Some(value)).then_some(parts))
     }
 
     fn balance(&self, stmt: Node, code: &str) -> Result<Option<i64>, Error> {
@@ -226,28 +241,68 @@ impl Reader<'_, '_> {
             .transpose()
     }
 
-    // The summary is optional; where given, its count, gross sum and net tie to the entries.
-    fn totals(&self, stmt: Node, count: u64, sum: i64, net: i64, places: i32) -> Result<(), Error> {
+    // The summary is optional; where given, its count, gross sum and net equal the entries'.
+    fn totals(
+        &self,
+        stmt: Node,
+        count: u64,
+        sum: i64,
+        net: i64,
+        currency: &str,
+    ) -> Result<(), Error> {
         let Some(totals) = path(stmt, &["TxsSummry", "TtlNtries"]) else {
             return Ok(());
         };
-        let count_ok =
-            text(totals, &["NbOfNtries"]).is_none_or(|n| n.parse::<u64>().ok() == Some(count));
-        let sum_ok = text(totals, &["Sum"]).is_none_or(|s| minor(s, places) == Some(sum));
+        let places = places(currency);
+        if let Some(n) = text(totals, &["NbOfNtries"]) {
+            let stated = n.parse::<u64>().map_err(|_| {
+                self.at(
+                    totals,
+                    "the transaction summary's entry count is not a number",
+                )
+            })?;
+            if stated != count {
+                return Err(self.at(
+                    totals,
+                    &format!(
+                        "the transaction summary states {stated} entries and the statement holds {count}: {SAMPLE}"
+                    ),
+                ));
+            }
+        }
+        let differs = |what: &str, stated: i64, read: i64| {
+            self.at(
+                totals,
+                &format!(
+                    "the transaction summary's {what} does not equal the entries' (difference {}): {SAMPLE}",
+                    spoken(i128::from(stated) - i128::from(read), currency)
+                ),
+            )
+        };
+        if let Some(s) = text(totals, &["Sum"]) {
+            let stated = minor(s, places).ok_or_else(|| {
+                self.at(
+                    totals,
+                    "the transaction summary's total is not a decimal amount",
+                )
+            })?;
+            if stated != sum {
+                return Err(differs("total", stated, sum));
+            }
+        }
         // .02 puts the net in TtlNetNtryAmt beside its CdtDbtInd; later versions nest both in TtlNetNtry.
-        let net_ok = match child(totals, "TtlNetNtry")
+        match child(totals, "TtlNetNtry")
             .map(|n| (n, child(n, "Amt")))
             .or_else(|| child(totals, "TtlNetNtryAmt").map(|a| (totals, Some(a))))
         {
-            Some((parent, Some(amt))) => self.sign(parent, self.decimal(amt, places)?)? == net,
+            Some((parent, Some(amt))) => {
+                let stated = self.sign(parent, self.decimal(amt, places)?)?;
+                if stated != net {
+                    return Err(differs("net", stated, net));
+                }
+            }
             Some((parent, None)) => return Err(self.at(parent, "an amount is missing")),
-            None => true,
-        };
-        if !count_ok || !sum_ok || !net_ok {
-            return Err(self.at(
-                totals,
-                "the statement's entry totals do not tie to its entries",
-            ));
+            None => {}
         }
         Ok(())
     }
@@ -349,10 +404,16 @@ impl Reader<'_, '_> {
                 }
             }
             let txs = details(ntry);
-            // A batch entry is one record per transaction, so each party and each repeat is seen; amounts are optional.
-            let split = txs.len() > 1 && txs.iter().all(|t| own_amount(*t).is_some());
-            let parts = if split {
-                let parts = self.parts(ntry, &txs, value, &ccy, &base)?;
+            // A batch entry is one record per transaction, so each party and each repeat is seen, but only when every
+            // transaction gives its amount and they sum exactly to the entry. Otherwise the entry stays one record
+            // that cites every transaction's reference and names no one party.
+            let parts = if txs.len() > 1 && txs.iter().all(|t| own_amount(*t).is_some()) {
+                self.parts(ntry, &txs, value, &ccy, &base)?
+            } else {
+                None
+            };
+            let split = parts.is_some();
+            let parts = if let Some(parts) = parts {
                 let whole = if bank { base.clone() } else { hash(&base) };
                 self.out.split.push(format!("{own}:{whole}"));
                 parts
@@ -360,9 +421,19 @@ impl Reader<'_, '_> {
                 vec![(txs.first().copied(), value, base)]
             };
             for (tx, amount, id) in parts {
-                let [name, party_id, paid_to] = other_party(tx, amount < 0);
+                // The transactions this record stands for: its own, or every one of an entry kept whole.
+                let cited: Vec<Node<'_, '_>> = if split {
+                    tx.into_iter().collect()
+                } else {
+                    txs.clone()
+                };
+                let one = match cited.as_slice() {
+                    [t] => Some(*t),
+                    _ => None,
+                };
+                let [name, party_id, paid_to] = other_party(one, amount < 0);
                 let name = name
-                    .or_else(|| tx.filter(|_| split).and_then(|t| text(t, &["AddtlTxInf"])))
+                    .or_else(|| one.filter(|_| split).and_then(|t| text(t, &["AddtlTxInf"])))
                     .or_else(|| text(ntry, &["AddtlNtryInf"]));
                 let paid_to = paid_to.map(|n| self.out.account("", n, at)).transpose()?;
                 let e = Entry {
@@ -374,38 +445,38 @@ impl Reader<'_, '_> {
                     name,
                     party_id,
                     // The remittance text, the end-to-end reference or the entry note can carry a Stripe payout id.
-                    payout: super::payout_in([
-                        tx.and_then(|t| text(t, &["RmtInf", "Ustrd"])),
-                        tx.and_then(|t| text(t, &["Refs", "EndToEndId"])),
-                        text(ntry, &["AddtlNtryInf"]),
-                    ]),
+                    payout: super::payout_in(
+                        cited
+                            .iter()
+                            .flat_map(|t| {
+                                [
+                                    text(*t, &["RmtInf", "Ustrd"]),
+                                    text(*t, &["Refs", "EndToEndId"]),
+                                ]
+                            })
+                            .chain([text(ntry, &["AddtlNtryInf"])]),
+                    ),
                     paid_to,
                     status,
-                    references: [
-                        ("bank", text(ntry, &["AcctSvcrRef"])),
-                        (
-                            "end_to_end",
-                            tx.and_then(|t| text(t, &["Refs", "EndToEndId"])),
-                        ),
-                    ]
-                    .into_iter()
-                    .filter_map(|(kind, r)| r.map(|r| (kind, r)))
-                    .collect(),
+                    references: cited_references(ntry, &cited),
                 };
                 self.out.push(&own, e)?;
             }
         }
-        let places = places(currency.as_deref().unwrap_or("USD"));
-        self.totals(stmt, count, sum, net, places)?;
+        let currency = currency.unwrap_or_else(|| "USD".into());
+        self.totals(stmt, count, sum, net, &currency)?;
         if let (Some(open), Some(close)) = (opening, closing)
             && open.checked_add(booked) != Some(close)
         {
+            let gap = i128::from(close) - i128::from(open) - i128::from(booked);
             return Err(self.at(
                 stmt,
-                "the opening balance plus the booked entries does not give the closing balance",
+                &format!(
+                    "the opening balance plus the booked entries does not equal the closing balance (difference {}): {SAMPLE}",
+                    spoken(gap, &currency)
+                ),
             ));
         }
-        let currency = currency.unwrap_or_else(|| "USD".into());
         self.out.statement(number, &currency, closing);
         Ok(())
     }
