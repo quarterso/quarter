@@ -1,0 +1,12 @@
+{
+ "note": "Written by hand from the F3 spec before any code (2026-12-03). Amounts in minor units. difference_minor is the payout less what its rows add up to.",
+ "answers": [
+  {"payout_id": "po_GTN1Ties", "currency": "USD", "payout_minor": 36153, "charges_minor": 39900, "refunds_minor": -2500, "disputes_minor": 0, "fees_minor": -1247, "other_minor": 0, "rows_net_minor": 36153, "difference_minor": 0, "rows": 4, "status": "ties"},
+  {"payout_id": "po_GTN2Dispute", "currency": "USD", "payout_minor": 4758, "charges_minor": 58000, "refunds_minor": 0, "disputes_minor": -50000, "fees_minor": -3242, "other_minor": 0, "rows_net_minor": 4758, "difference_minor": 0, "rows": 3, "status": "ties"},
+  {"payout_id": "po_GTN3Off", "currency": "USD", "payout_minor": 30012, "charges_minor": 32000, "refunds_minor": 0, "disputes_minor": 0, "fees_minor": -988, "other_minor": 0, "rows_net_minor": 31012, "difference_minor": -1000, "rows": 2, "status": "off"},
+  {"payout_id": "po_GTN4NoRows", "currency": "USD", "payout_minor": 3000, "charges_minor": null, "refunds_minor": null, "disputes_minor": null, "fees_minor": null, "other_minor": null, "rows_net_minor": null, "difference_minor": null, "rows": 0, "status": "not_proved"},
+  {"payout_id": "po_GTN6Yen", "currency": "JPY", "payout_minor": 11568, "charges_minor": 12000, "refunds_minor": 0, "disputes_minor": 0, "fees_minor": -432, "other_minor": 0, "rows_net_minor": 11568, "difference_minor": 0, "rows": 1, "status": "ties"}
+ ],
+ "rows_without_payout": ["po_GTN5NoPayout"],
+ "counts": {"ties": 3, "off": 1, "not_proved": 1}
+}

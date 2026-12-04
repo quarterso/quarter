@@ -1,0 +1,6 @@
+payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status
+po_GTN1Ties,2026-11-06 00:00:00,usd,-361.53,0.00,-361.53,payout,2026-11-06,paid
+po_GTN2Dispute,2026-11-09 00:00:00,usd,-47.58,0.00,-47.58,payout,2026-11-09,paid
+po_GTN3Off,2026-11-10 00:00:00,usd,-300.12,0.00,-300.12,payout,2026-11-10,paid
+po_GTN4NoRows,2026-11-11 00:00:00,usd,-30.00,0.00,-30.00,payout,2026-11-11,paid
+po_GTN6Yen,2026-11-12 00:00:00,jpy,-11568,0,-11568,payout,2026-11-12,paid
