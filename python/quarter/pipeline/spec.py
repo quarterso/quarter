@@ -42,7 +42,7 @@ CHECKS = {
     "payout_off": {},
 }
 FORMATS = {".csv": "csv", ".jsonl": "jsonl", ".sqlite": "sqlite"}
-SECTIONS = {"pipeline", "source", "step", "check", "output"}
+SECTIONS = {"pipeline", "source", "step", "check", "output", "monitor", "alert"}
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 
