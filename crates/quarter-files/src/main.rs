@@ -45,6 +45,12 @@ enum Command {
         /// Mask long digit runs in text, as the MCP server always does
         #[arg(long)]
         mask: bool,
+        /// The output format; JSON lines is the only one
+        #[arg(long, value_parser = ["jsonl"], default_value = "jsonl")]
+        format: String,
+        /// Print a first line naming the record contract, so a caller can refuse one it does not know
+        #[arg(long)]
+        schema_version: bool,
     },
     /// Write the file's records as a typed CSV and JSON lines, with a report of its kind, columns and problems
     Clean {
@@ -92,9 +98,14 @@ fn run(cli: Cli) -> Result<(), String> {
             file,
             kind: k,
             mask,
+            format: _,
+            schema_version,
         } => {
             let bytes = bytes_of(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             let found = read::kind_of(&bytes, kind(&k), today)?;
+            if schema_version {
+                println!("{}", read::contract());
+            }
             let key = read::run_key().map_err(|e| e.to_string())?;
             let name = file.file_name().map(|n| n.to_string_lossy().into_owned());
             for mut r in read::records(found, &bytes, today, &key).map_err(|e| e.to_string())? {

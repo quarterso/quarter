@@ -5,6 +5,7 @@ use readers::csv::{self, Columns};
 use readers::files::{self, processor, seller};
 use readers::{Error, Fingerprints, books};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use time::Date;
 
 // The bank CSV read with every column found from its header, as `check` reads it.
@@ -116,10 +117,37 @@ pub fn checked(bytes: &[u8], given: Option<Kind>, today: Date) -> Value {
     out
 }
 
+// The record contract `read --schema-version` prints first: the line shape's name, this tool's version, the
+// schema's version and a SHA-256 of its JSON Schema. A caller refuses a contract it does not know, so a changed
+// record shape fails loudly instead of being read wrong.
+pub const CONTRACT: &str = "quarter-files-read/1";
+
+pub fn contract() -> Value {
+    let schema = serde_json::to_string(&schema::json_schema()).unwrap_or_default();
+    json!({"contract": CONTRACT, "tool_version": env!("CARGO_PKG_VERSION"), "schema_version": schema::VERSION,
+        "schema_sha256": hex::encode(Sha256::digest(schema.as_bytes()))})
+}
+
 // A key for this run's account fingerprints: they match within one run and cannot be looked up across runs.
 pub fn run_key() -> std::io::Result<[u8; 32]> {
     use std::io::Read;
     let mut key = [0u8; 32];
     std::fs::File::open("/dev/urandom")?.read_exact(&mut key)?;
     Ok(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_contract_names_itself_and_is_stable() {
+        let a = contract();
+        assert_eq!(a, contract());
+        assert_eq!(a["contract"], CONTRACT);
+        assert_eq!(a["schema_version"], schema::VERSION);
+        let hash = a["schema_sha256"].as_str().unwrap();
+        assert_eq!(hash.len(), 64);
+        assert!(hash.bytes().all(|b| b.is_ascii_hexdigit()));
+    }
 }
