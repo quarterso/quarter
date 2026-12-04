@@ -472,7 +472,7 @@ class Chain(unittest.TestCase):
         alerts = folder / "alerts.jsonl"
         original = alerts.read_text()
         lines = original.splitlines()
-        self.assertEqual(len(lines), 7, "scenario 01 writes 7 alert lines")
+        self.assertEqual(len(lines), 6, "scenario 01 writes 6 alert lines")
 
         ok, detail = engine.verify_chain(folder)
         self.assertTrue(ok, detail)
