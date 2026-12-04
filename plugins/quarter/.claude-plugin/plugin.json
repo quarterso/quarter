@@ -1,7 +1,7 @@
 {
   "name": "quarter",
   "displayName": "Quarter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Finance tools for AI coders. Quarter Ingest: read, check and clean bank and payment export files, each record citing its source line. Quarter Guard: skills for handling money correctly (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only. Quarter Data, the public data MCP, is coming.",
   "author": {
     "name": "Quarter"
