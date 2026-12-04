@@ -43,7 +43,7 @@ enum Command {
         /// Read it as this kind; without it, the first kind that reads the whole file
         #[arg(long = "as", value_parser = NAMES)]
         kind: Option<String>,
-        /// Mask long digit runs in text, as the MCP server always does
+        /// What the MCP server always does: long digit runs, card numbers and email addresses are masked; names are not
         #[arg(long)]
         mask: bool,
         /// The output format; JSON lines is the only one
@@ -68,7 +68,7 @@ enum Command {
         /// Read it as this kind; without it, the first kind that reads the whole file
         #[arg(long = "as", value_parser = NAMES)]
         kind: Option<String>,
-        /// Mask long digit runs in text, as the MCP server always does
+        /// What the MCP server always does: long digit runs, card numbers and email addresses are masked; names are not
         #[arg(long)]
         mask: bool,
         #[command(flatten)]

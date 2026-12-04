@@ -5,7 +5,9 @@ Standard library only. MCP over stdio, one JSON-RPC message a line, the protocol
 It holds no engine of its own:
 
   - the file tools (list_files, check_file, read_file) are served by the Rust quarter-ingest MCP server, run as a
-    child over stdio, so their masking, record contracts and root rules are exactly the Rust server's;
+    child over stdio, so their masking, record contracts and root rules are exactly the Rust server's; in what a
+    tool shows, long digit runs, card numbers and email addresses are masked; names are not. An MCP client may send
+    a tool's output to its model provider, so the names in the file pass through to the provider (emails are masked);
   - the money tool (proofs_payouts) calls the same functions the CLI does: quarter.files to read, and
     quarter.nickel.payouts to tie payouts to the bank.
 
