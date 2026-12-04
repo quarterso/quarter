@@ -12,9 +12,10 @@ Everything here runs on your machine and reads files only. It opens no network c
 | **Cent** | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
 | **The Quarter plugin** | Quarter Files and Cent in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Works locally. Not in a marketplace yet. |
 | **Quarter Receipts** | Ed25519 receipts over a result and the records it cites, an append-only log, and offline verifiers in Rust and Python. | Works. No independent security review yet. |
+| **Quarter Pipelines** (v0) | One small `pipeline.toml` names the sources, steps, checks and outputs; `quarter run` reads each source once through Quarter Files, matches processor payouts to the bank (Nickel's basic matching), runs the checks and writes CSV, JSON lines or SQLite, every row naming the file lines it came from, with a hash-chained receipt per run. Python 3.11 or newer, standard library only. | Works on synthetic files. Receipts are hash-chained, not signed yet. |
 | **Pulley exit check** | Checks that every export from a closing equity platform is saved and opens, with a receipt per file. | Works on synthetic exports. |
 
-Coming, not in this repository yet: **Nickel** (reconciliation), **Dime** (monitoring) and the **Quarter Data MCP**. See [EXCLUDED.md](EXCLUDED.md).
+Coming, not in this repository yet: the rest of **Nickel** (Stripe against your app, gross to net, webhook gaps), **Dime** (monitoring) and the **Quarter Data MCP**. See [ROADMAP.md](ROADMAP.md) and [EXCLUDED.md](EXCLUDED.md).
 
 ## Try it
 
@@ -56,6 +57,7 @@ cargo doc --locked --no-deps
 cargo deny check
 python3 -I verify/run_tests.py
 python3 -m unittest discover -s verifiers/python
+python3 -I -W error::ResourceWarning -m unittest discover -s python/tests
 python3 -I scripts/validate-plugin.py plugins/quarter
 sh examples/run-all.sh
 ```

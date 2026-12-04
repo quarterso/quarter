@@ -22,13 +22,15 @@ cargo doc --locked --no-deps
 cargo deny check
 python3 -I verify/run_tests.py
 python3 -m unittest discover -s verifiers/python
+python3 -I -W error::ResourceWarning -m unittest discover -s python/tests
 python3 -I scripts/validate-plugin.py plugins/quarter
 python3 -I scripts/release-check.py
 sh examples/run-all.sh
 ```
 
 The Python parts (the Pulley exit check, the verifier, the plugin and its scripts) need Python 3.9 or later and the
-standard library only. Python changes keep to that.
+standard library only. Quarter Pipelines (`python/`) needs Python 3.11 or later, for `tomllib`; set QUARTER_FILES_BIN to
+the built `quarter-files` to run its tests against the real reader. Python changes keep to the standard library.
 
 To run the Python verifier's own tests alone:
 

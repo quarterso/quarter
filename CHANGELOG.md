@@ -2,6 +2,11 @@
 
 Changes to the crates in this repository are listed here. Versions follow semantic versioning. While the version is below 1.0.0, a minor version may change the public API. The receipt format carries its own version in its signing prefix, `open-finance-receipt/1`. A change to the signed bytes will change that number.
 
+## Unreleased
+
+- **Quarter Pipelines v0**: `quarter run pipeline.toml` reads each source once through Quarter Files, matches processor payouts to the bank (Nickel's basic matching, open under D664), runs checks that fail with their rows, and writes CSV, JSON lines or SQLite, every row naming the file lines it came from. Reruns write the same bytes. Each run keeps a record whose receipt names the run before it (hash-chained, not signed yet). Python 3.11 or newer, standard library only.
+- **quarter-files**: `read --format jsonl --schema-version` prints the record contract first (`quarter-files-read/1`, the schema version and its SHA-256), so programs that read through the tool refuse a record shape they do not know.
+
 ## 0.1.0 (2026-12)
 
 The first public release. In short, for sharing:
