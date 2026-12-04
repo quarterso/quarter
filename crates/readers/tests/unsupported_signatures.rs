@@ -111,7 +111,9 @@ fn a_file_with_no_signature_keeps_the_old_closest_reader_message_and_no_detected
         "a file with no signature must still fall back to the closest reader: {checked}"
     );
     assert!(
-        checked["problems"].as_array().is_some_and(|p| !p.is_empty()),
+        checked["problems"]
+            .as_array()
+            .is_some_and(|p| !p.is_empty()),
         "the closest reader's problems must still be listed: {checked}"
     );
 
