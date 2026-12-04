@@ -31,7 +31,7 @@ jobs:
       - run: rustup toolchain install
       - run: cargo build --locked
       - run: cargo test --workspace --locked
-      # Quarter Pipelines needs Python 3.11 or newer (tomllib).
+      # The quarter command (Quarter Flows, Quarter Proofs) needs Python 3.11 or newer (tomllib).
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"

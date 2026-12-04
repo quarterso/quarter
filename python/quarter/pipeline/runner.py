@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The one runner loop, used by `quarter run` and by the Quarter platform (D662: no second runner).
+"""The one runner loop, used by `quarter flows run` and by the Quarter platform (D662: no second runner).
 
 Each step gets the context (with what earlier steps returned in ctx["results"]) and returns a detail that is kept. A
 step that fails stops the run, and its record says which step and why. A step marked retryable is tried again, with a

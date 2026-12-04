@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Running a pipeline file: sources read once through the readers, Nickel's match, checks, outputs with lineage, a
+"""Running a pipeline file: sources read once through the readers, the Quarter Proofs match, checks, outputs with lineage, a
 run record and a hash-chained receipt per run. The reader is a stand-in printing recorded JSON lines."""
 
 import contextlib

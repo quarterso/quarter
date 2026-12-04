@@ -7,7 +7,9 @@
 Fails (exit 1) when a tracked file:
   - matches, by SHA-256, any file in the sample-file collection's manifest (none of those may ship);
   - holds code of the closed parts (network clients, the tie-out engine) under crates/;
-  - holds an email address outside reserved test names (.invalid, .example, .test, example.com) and quarterfi.com.
+  - holds an email address outside reserved test names (.invalid, .example, .test, example.com) and quarterfi.com;
+  - names a retired product or command (Cent, Nickel, Dime, Quarter Files, Quarter Pipelines, QUARTER_FILES_BIN,
+    or a bare `quarter run`) anywhere but CHANGELOG.md, which keeps the history.
 Then lists, for a person to read, every run of 9 or more digits in fixtures/ (test files must hold invented numbers).
 Secrets are checked separately with gitleaks, as CI does: gitleaks dir . --no-banner --redact
 """
@@ -19,6 +21,9 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 # Reserved test names (RFC 2606) and Quarter's own address.
 OK_EMAIL = re.compile(r"(@example\.(com|org|net)|\.(invalid|example|test)|@quarterfi\.com|@users\.noreply\.github\.com)$", re.I)
 LONG = re.compile(r"\d{9,}")
+# The names retired before any announcement (renamed 2026-12-03). Case-sensitive, so ordinary words stay usable.
+RETIRED = re.compile(r"\b(Cent|Nickel|Dime)\b|Quarter Files|Quarter Pipelines|QUARTER_FILES_BIN|\bquarter (run|check|runs)\b")
+HISTORY = ("CHANGELOG.md", "scripts/release-check.py")
 
 
 def main():
@@ -46,6 +51,9 @@ def main():
         if name.startswith("crates/") and name.endswith(".rs"):
             for m in CLOSED.finditer(text):
                 bad.append(f"{name}: closed code marker {m.group(0)!r}")
+        if name not in HISTORY and not name.endswith((".png", ".gz", ".jpg")):
+            for m in RETIRED.finditer(text):
+                bad.append(f"{name}: retired name {m.group(0)!r}")
         for m in EMAIL.finditer(text):
             if not OK_EMAIL.search(m.group(0)) and name not in ("LICENSE",) and not name.endswith("/LICENSE"):
                 bad.append(f"{name}: email address {m.group(0)}")
