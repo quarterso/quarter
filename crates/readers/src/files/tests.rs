@@ -1343,6 +1343,9 @@ fn bai2_with_no_currency_in_its_group_or_account_reads_as_usd_and_says_which_lin
     assert_eq!(f.lines[0].record["currency"], "USD");
     assert_eq!(f.defaulted_currency, [4]);
     // A group or an account that names its currency is not the default.
-    assert!(ok(BAI2).defaulted_currency.is_empty());
-    assert!(ok(BAI2_EMPTY_SUMMARY).defaulted_currency.is_empty());
+    assert_eq!(ok(BAI2).defaulted_currency, Vec::<usize>::new());
+    assert_eq!(
+        ok(BAI2_EMPTY_SUMMARY).defaulted_currency,
+        Vec::<usize>::new()
+    );
 }
