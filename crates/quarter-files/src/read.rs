@@ -44,26 +44,95 @@ pub fn kind_of(bytes: &[u8], given: Option<Kind>, today: Date) -> Result<Kind, S
         })
 }
 
-// Each record with its line; a books posting carries no line, as the books reader keeps none.
-pub fn records(kind: Kind, bytes: &[u8], today: Date, key: &[u8; 32]) -> Result<Vec<Value>, Error> {
-    records_dated(kind, bytes, today, key, None)
+// What a person says about a bank CSV: the format of its dates and the columns to read, each left out to let the
+// reader find it. Any of them reads the file as a bank CSV.
+#[derive(clap::Args, Default)]
+pub struct CsvArgs {
+    /// Read a bank CSV's dates in this format, such as %m/%d/%Y. Without it, a date column that is not
+    /// year-month-day may decide its own format when every way of reading it gives the same days, and each
+    /// line then names the format beside its record
+    #[arg(long)]
+    pub date_format: Option<String>,
+    /// A bank CSV's date column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub date: Option<String>,
+    /// A bank CSV's description column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub description: Option<String>,
+    /// A bank CSV's signed amount column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub amount: Option<String>,
+    /// A bank CSV's money-in column, by its header (with --debit)
+    #[arg(long, value_name = "COLUMN")]
+    pub credit: Option<String>,
+    /// A bank CSV's money-out column, by its header (with --credit)
+    #[arg(long, value_name = "COLUMN")]
+    pub debit: Option<String>,
+    /// A bank CSV's running balance column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub balance: Option<String>,
+    /// A bank CSV's line id column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub id: Option<String>,
+    /// A bank CSV's currency column, by its header
+    #[arg(long, value_name = "COLUMN")]
+    pub currency_column: Option<String>,
+    /// A bank CSV's currency where no column names one, a 3-letter ISO 4217 code [default: USD]
+    #[arg(long, value_name = "CODE")]
+    pub currency: Option<String>,
 }
 
-// As `records`, with a bank CSV's dates read in the format given. Where none is given and the date column decided
-// its own, each line says so beside its record ("date_format"), outside the record shape.
-pub fn records_dated(
+impl CsvArgs {
+    pub fn given(&self) -> bool {
+        [
+            &self.date_format,
+            &self.date,
+            &self.description,
+            &self.amount,
+            &self.credit,
+            &self.debit,
+            &self.balance,
+            &self.id,
+            &self.currency_column,
+            &self.currency,
+        ]
+        .iter()
+        .any(|v| v.is_some())
+    }
+}
+
+// A file's records, each with its line, and the statements a bank file holds: each account with its currency and
+// closing balance (null when the file gives none), an account with no activity included.
+pub struct Read {
+    pub lines: Vec<Value>,
+    pub statements: Vec<Value>,
+}
+
+// Each record with its line; a books posting carries no line, as the books reader keeps none.
+pub fn records(kind: Kind, bytes: &[u8], today: Date, key: &[u8; 32]) -> Result<Vec<Value>, Error> {
+    read_file(kind, bytes, today, key, &CsvArgs::default()).map(|r| r.lines)
+}
+
+// As `records`, with the statements and a bank CSV read as the person said. What the record shape has no place for
+// rides beside it in the line: a deduced date format ("date_format"), a CSV line's running balance ("balance_minor"),
+// and a currency only BAI2's default gives ("currency").
+pub fn read_file(
     kind: Kind,
     bytes: &[u8],
     today: Date,
     key: &[u8; 32],
-    date_format: Option<&str>,
-) -> Result<Vec<Value>, Error> {
+    given: &CsvArgs,
+) -> Result<Read, Error> {
     let lines = match kind {
         Kind::BankFile => {
             let f = files::read(bytes, &Fingerprints::new(key))?;
             let defaulted = f.defaulted_currency;
-            // A currency the file never names rides beside the record, outside the record shape.
-            return Ok(f
+            let statements = f
+                .accounts
+                .iter()
+                .map(|a| json!({"account": a.account, "currency": a.currency, "closing_minor": a.closing_minor}))
+                .collect();
+            let lines = f
                 .lines
                 .into_iter()
                 .map(|l| {
@@ -73,17 +142,30 @@ pub fn records_dated(
                     }
                     v
                 })
-                .collect());
+                .collect();
+            return Ok(Read { lines, statements });
         }
         Kind::BankCsv => {
+            let currency = given.currency.as_deref().map(str::to_ascii_uppercase);
             let columns = Columns {
-                date_format: date_format.unwrap_or(csv::DATE_FORMAT),
-                date_format_given: date_format.is_some(),
+                date: given.date.as_deref(),
+                description: given.description.as_deref(),
+                amount: given.amount.as_deref(),
+                credit: given.credit.as_deref(),
+                debit: given.debit.as_deref(),
+                id: given.id.as_deref(),
+                balance: given.balance.as_deref(),
+                currency_column: given.currency_column.as_deref(),
+                date_format: given.date_format.as_deref().unwrap_or(csv::DATE_FORMAT),
+                date_format_given: given.date_format.is_some(),
+                currency: currency.as_deref().unwrap_or(csv::CURRENCY),
                 ..COLUMNS
             };
             let s = csv::read(bytes, &columns)?;
+            let balances: std::collections::HashMap<usize, i64> =
+                s.balances.iter().copied().collect();
             let read_as = s.date_format;
-            return Ok(s
+            let lines = s
                 .lines
                 .into_iter()
                 .map(|l| {
@@ -91,9 +173,16 @@ pub fn records_dated(
                     if let Some(f) = &read_as {
                         v["date_format"] = f.clone().into();
                     }
+                    if let Some(b) = balances.get(&l.at) {
+                        v["balance_minor"] = (*b).into();
+                    }
                     v
                 })
-                .collect());
+                .collect();
+            return Ok(Read {
+                lines,
+                statements: Vec::new(),
+            });
         }
         Kind::Stripe => processor::read(bytes, today, &processor::Zone::named(None)?)?.lines,
         Kind::Export(export) => {
@@ -101,14 +190,18 @@ pub fn records_dated(
         }
         Kind::Books => {
             let book = books::read(bytes, csv::CURRENCY)?;
-            return Ok(book
+            let lines = book
                 .postings
                 .into_iter()
                 .map(|p| {
                     json!({"line": null, "record": {"type": "ledger_line", "entry": p.entry, "day": p.day.to_string(),
                         "account": p.account, "amount_minor": p.amount_minor, "currency": book.currency}})
                 })
-                .collect());
+                .collect();
+            return Ok(Read {
+                lines,
+                statements: Vec::new(),
+            });
         }
         Kind::Vendors => {
             return Err(Error::File {
@@ -117,10 +210,13 @@ pub fn records_dated(
             });
         }
     };
-    Ok(lines
-        .into_iter()
-        .map(|l| json!({"line": l.at, "record": l.record}))
-        .collect())
+    Ok(Read {
+        lines: lines
+            .into_iter()
+            .map(|l| json!({"line": l.at, "record": l.record}))
+            .collect(),
+        statements: Vec::new(),
+    })
 }
 
 // Every string masked as Quarter masks text a model sees: long digit runs keep their last four.
@@ -174,14 +270,6 @@ pub fn contract() -> Value {
     let schema = serde_json::to_string(&schema::json_schema()).unwrap_or_default();
     json!({"contract": CONTRACT, "tool_version": env!("CARGO_PKG_VERSION"), "schema_version": schema::VERSION,
         "schema_sha256": hex::encode(Sha256::digest(schema.as_bytes()))})
-}
-
-// A key for this run's account fingerprints: they match within one run and cannot be looked up across runs.
-pub fn run_key() -> std::io::Result<[u8; 32]> {
-    use std::io::Read;
-    let mut key = [0u8; 32];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut key)?;
-    Ok(key)
 }
 
 #[cfg(test)]

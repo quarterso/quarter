@@ -23,7 +23,7 @@ struct Server {
     key: [u8; 32],
 }
 
-pub fn serve(root: &Path, today: Date) -> std::io::Result<()> {
+pub fn serve(root: &Path, today: Date, key: [u8; 32]) -> std::io::Result<()> {
     let root = root.canonicalize()?;
     if !root.is_dir() {
         return Err(std::io::Error::other(format!(
@@ -31,11 +31,7 @@ pub fn serve(root: &Path, today: Date) -> std::io::Result<()> {
             root.display()
         )));
     }
-    let server = Server {
-        root,
-        today,
-        key: read::run_key()?,
-    };
+    let server = Server { root, today, key };
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout().lock();
     for line in stdin.lock().lines() {

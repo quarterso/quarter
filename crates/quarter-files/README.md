@@ -19,4 +19,15 @@ Check and read finance export files on your own machine, and serve a folder of t
 
 ## Limits
 
-Bank account numbers in bank files become fingerprints keyed for one run, so the same account matches within a run and cannot be looked up across runs. See the repository README and FORMATS.md for what each reader was tested on.
+See the repository README and FORMATS.md for what each reader was tested on.
+
+## The fingerprint key
+
+Bank account numbers in a bank file (BAI2, camt.053, OFX, NACHA) become fingerprints, and a bank file's record ids carry them. The fingerprints are made with a key, so nobody without it can link them to an account or work a number back out.
+
+- The key lives in `$XDG_CONFIG_HOME/quarter/ingest.key`, or `~/.config/quarter/ingest.key`. `quarter-ingest` makes it the first time it reads a bank file: 32 random bytes, in a folder and a file only you can read. `--key-file FILE` uses another file.
+- While the key stays the same, a bank file's ids stay the same from run to run, so a store keyed by id does not duplicate a file read twice.
+- **Losing or replacing the key changes every bank-file id from then on.** Outputs made before stay valid; they just no longer match ids made after. Back the key up with your other private keys.
+- A key file that your group or others can read is refused, and so is one inside a git work tree unless an ignore rule covers it.
+- `--ephemeral-key` makes a fresh key for one run and keeps nothing on disk, as every run did before. Ids then match within that run only.
+- Reading a CSV, a processor export or a books report needs no key, and makes no file.
