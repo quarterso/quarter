@@ -175,6 +175,7 @@ jobs:
           stage=mcpb-build
           mkdir -p "$stage/server"
           cp mcpb/manifest.json "$stage/manifest.json"
+          cp mcpb/icon.png "$stage/icon.png"
           cp tools.lock "$stage/tools.lock"
           cp -r python/quarter "$stage/server/quarter"
           find "$stage/server/quarter" -name __pycache__ -type d -prune -exec rm -rf {} +

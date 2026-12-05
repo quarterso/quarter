@@ -4,6 +4,13 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **The Quarter logo on every Claude-facing package.** Both `.mcpb` manifests gain `icon` (`icon.png`, the 512 px
+  Quarter mark, shipped in the bundle; Claude Desktop shows a local icon), and the release copies it into the bundle.
+  The Claude Code plugin gains `icon` (`./logo.png`), which Anthropic's plugin directory shows and Claude Code itself
+  does not read. The marketplace entry's description, which still said "Quarter Ingest over MCP ... and the Quarter
+  Guard money skills", now matches the plugin's. `python/tests/test_packaging.py` checks one version across the
+  manifests and server.json, one description for the plugin and its entry, and a 512 x 512 PNG behind every icon.
+
 ## 0.3.3 (2026-12-05)
 
 - **`quarter mcp` serves fourteen tools: four new Quarter Proofs tools on Proofs 0.3.7.** `proofs_spend` (money out by the categories in your own rules file, against the month before), `proofs_books_bank` (the bank account's lines in a general ledger export against its statements; without `account`, the refusal lists the ledger's accounts), `proofs_ap` (a vendor paid twice, or paid into a new bank account, from the bank's NACHA files) and `proofs_journal` (balanced journal entries for each payout that ties gross to net, in `journal` and `journal_csv`). `tools.lock` pins Proofs 0.3.7 (asset and engine SHA-256 from the verified release). Each tool answers byte for byte as its command does. Journal `debit` and `credit` amounts are kept whole like the `*_minor` fields, and journal's `Entries:` line, which names a throwaway folder, is dropped like `Answers:`. The bundle manifests, the plugin description and docs/MCP.md list the new tools.
