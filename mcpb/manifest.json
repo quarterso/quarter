@@ -4,7 +4,7 @@
   "display_name": "Quarter",
   "version": "0.3.2",
   "description": "Every Quarter tool in one read-only server: read bank and payment exports, check that payouts reached the bank, find recurring charges, check money code, verify receipts and read alerts. No network, confined to one folder you choose.",
-  "long_description": "Quarter over MCP serves ten tools for one folder you name. list_files, check_file and read_file read bank and payment exports (OFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Adyen and more) as records, each citing its line. proofs_payouts, proofs_gross_to_net, proofs_webhooks and proofs_recurring answer whether payouts landed, what makes up each payout, which webhook events were missed, and what charges recur, each answer citing the lines it rests on. guard_check checks money code, receipts_verify checks a signed receipt, and watch_alerts lists alerts. Every engine is a published, attested Quarter release, verified when this bundle was built and checked again before it runs. In what a tool shows, long digit runs, card numbers and e-mail addresses are masked; names and amounts are not. It reads only and reaches no network.",
+  "long_description": "Quarter over MCP serves fourteen tools for one folder you name. list_files, check_file and read_file read bank and payment exports (OFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Adyen and more) as records, each citing its line. proofs_payouts, proofs_gross_to_net, proofs_webhooks, proofs_recurring, proofs_spend, proofs_books_bank, proofs_ap and proofs_journal answer whether payouts landed, what makes up each payout, which webhook events were missed, what charges recur, where the money went, whether the books agree with the bank, whether a vendor was paid twice or into a new account, and give journal entries for each payout, each answer citing the lines it rests on. guard_check checks money code, receipts_verify checks a signed receipt, and watch_alerts lists alerts. Every engine is a published, attested Quarter release, verified when this bundle was built and checked again before it runs. In what a tool shows, long digit runs, card numbers and e-mail addresses are masked; names and amounts are not. It reads only and reaches no network.",
   "author": {
     "name": "Quarter",
     "email": "hello@quarterfi.com",
@@ -101,6 +101,22 @@
     {
       "name": "proofs_recurring",
       "description": "Find subscriptions, price rises, charges taken twice and fees in statements."
+    },
+    {
+      "name": "proofs_spend",
+      "description": "Money out by the categories your own rules name, never guessed."
+    },
+    {
+      "name": "proofs_books_bank",
+      "description": "Do the books agree with the bank? Ledger lines against statements."
+    },
+    {
+      "name": "proofs_ap",
+      "description": "A vendor paid twice, or paid into a new bank account."
+    },
+    {
+      "name": "proofs_journal",
+      "description": "Balanced journal entries for each payout that ties gross to net."
     },
     {
       "name": "guard_check",
