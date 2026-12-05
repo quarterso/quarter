@@ -58,6 +58,16 @@ def _sandbox() -> Path:
     (f / "rec").mkdir()
     shutil.copy(PROOFS_EX / "recurring/exports/statements-q1.csv", f / "rec/q1.csv")
     shutil.copy(PROOFS_EX / "recurring/exports/statements-q1-redownload.csv", f / "rec/q1b.csv")
+    (f / "spend").mkdir()
+    shutil.copy(PROOFS_FX / "personal/avery/card-signed.csv", f / "spend/card.csv")
+    shutil.copy(PROOFS_FX / "personal/avery/checking-signed.csv", f / "spend/checking.csv")
+    shutil.copy(PROOFS_EX / "spend/rules.toml", f / "spend/rules.toml")
+    (f / "bb").mkdir()
+    shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
+    shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
+    (f / "ap").mkdir()
+    shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
+    shutil.copy(PROOFS_EX / "ap/exports/week-2.ach", f / "ap/week-2.ach")
     (f / "code").mkdir()
     shutil.copy(GUARD_EX / "payout.py", f / "code/payout.py")
     shutil.copy(GUARD_EX / "payout_fixed.py", f / "code/payout_fixed.py")
@@ -94,7 +104,9 @@ def _ref_proofs(sub, positional, flags):
             text=True,
             check=False,
         )
-        summary = "".join(ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith("Answers:"))
+        summary = "".join(
+            ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith(("Answers:", "Entries:"))
+        )
         answers = (out / "answers.csv").read_text(encoding="utf-8") if (out / "answers.csv").exists() else ""
     return done.returncode, summary, answers
 
@@ -133,7 +145,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_ten_read_only_tools(self):
+    def test_tools_list_names_all_fourteen_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -145,6 +157,10 @@ class Protocol(_Base):
                 "proofs_gross_to_net",
                 "proofs_webhooks",
                 "proofs_recurring",
+                "proofs_spend",
+                "proofs_books_bank",
+                "proofs_ap",
+                "proofs_journal",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -202,6 +218,68 @@ class ByteEqual(_Base):
             [],
         )
         self.assertEqual(sc["exit"], 1)
+
+    def test_proofs_spend(self):
+        sc = self._assert_proofs(
+            "proofs_spend",
+            {"files": ["spend/card.csv", "spend/checking.csv"], "rules": "spend/rules.toml", "month": "2026-11"},
+            "spend",
+            [str(self.folder / "spend/card.csv"), str(self.folder / "spend/checking.csv")],
+            ["--rules", str(self.folder / "spend/rules.toml"), "--month", "2026-11"],
+        )
+        self.assertEqual(sc["exit"], 0)
+        self.assertTrue(any(a["kind"] == "category" for a in sc["answers"]))
+
+    def test_proofs_books_bank(self):
+        sc = self._assert_proofs(
+            "proofs_books_bank",
+            {"books": "bb/books.csv", "bank": ["bb/bank.csv"], "account": "Operating Checking"},
+            "books-bank",
+            [str(self.folder / "bb/books.csv"), str(self.folder / "bb/bank.csv")],
+            ["--account", "Operating Checking"],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertEqual(sorted({a["kind"] for a in sc["answers"]}), ["bank_only", "books_only", "matched"])
+
+    def test_proofs_books_bank_without_an_account_lists_the_ledger_accounts(self):
+        reply = self.call("proofs_books_bank", {"books": "bb/books.csv", "bank": ["bb/bank.csv"]})
+        self.assertTrue(reply["isError"])
+        self.assertIn("Operating Checking", reply["content"][0]["text"])
+
+    def test_proofs_ap(self):
+        sc = self._assert_proofs(
+            "proofs_ap",
+            {"files": ["ap/week-1.ach", "ap/week-2.ach"]},
+            "ap",
+            [str(self.folder / "ap/week-1.ach"), str(self.folder / "ap/week-2.ach")],
+            [],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertEqual(sorted(a["kind"] for a in sc["answers"] if a["kind"] != "paid"), ["bank_changed", "duplicate"])
+
+    def test_proofs_journal(self):
+        sc = self._assert_proofs(
+            "proofs_journal",
+            {
+                "reconciliation": "g2n/recon.csv",
+                "payouts": "g2n/payouts.csv",
+                "accounts": {"bank": "Operating Checking"},
+            },
+            "journal",
+            [str(self.folder / "g2n/recon.csv"), str(self.folder / "g2n/payouts.csv")],
+            ["--account", "bank=Operating Checking"],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertNotIn("Entries:", sc["summary"])
+        first = sc["journal"][0]
+        self.assertEqual((first["account"], first["debit"]), ("Operating Checking", "361.53"))
+        self.assertEqual({a["status"] for a in sc["answers"]}, {"journaled", "not_journaled"})
+
+    def test_journal_amounts_are_never_masked(self):
+        self.assertEqual(
+            mcp._mask_value({"debit": "1250000.00", "credit": "120000"}), {"debit": "1250000.00", "credit": "120000"}
+        )
+        self.assertEqual(mcp.mask("payout 1234567890"), "payout ****7890")
 
     def test_guard_check(self):
         sc = self.sc("guard_check", {"paths": ["code/payout.py"]})
@@ -408,7 +486,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.4")  # recurring and its same-day duplicate fix
+        self.assertEqual(tools["proofs"]["version"], "0.3.7")  # books-bank, ap and journal
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -428,7 +506,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.4.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.7.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()

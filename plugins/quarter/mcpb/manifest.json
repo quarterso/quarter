@@ -34,6 +34,10 @@
     {"name": "proofs_gross_to_net", "description": "What makes up each payout: gross, fees and net."},
     {"name": "proofs_webhooks", "description": "Did my app miss or double-process events?"},
     {"name": "proofs_recurring", "description": "Which charges recur, rose in price, duplicate or are fees, across bank downloads."},
+    {"name": "proofs_spend", "description": "Where did the money go? Money out by the categories your own rules name."},
+    {"name": "proofs_books_bank", "description": "Do the books agree with the bank? Ledger lines against statements."},
+    {"name": "proofs_ap", "description": "A vendor paid twice, or paid into a new bank account."},
+    {"name": "proofs_journal", "description": "Balanced journal entries for each payout that ties gross to net."},
     {"name": "guard_check", "description": "Money mistakes in this code (float money, unsigned webhooks, and more)."},
     {"name": "receipts_verify", "description": "Verify a receipt chain offline against its result and log."},
     {"name": "watch_alerts", "description": "What is firing now? List the alerts beside a pipeline's runs."}

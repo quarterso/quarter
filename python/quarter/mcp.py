@@ -12,6 +12,10 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_gross_to_net                  Quarter Proofs    quarter-proofs gross-to-net
     proofs_webhooks                      Quarter Proofs    quarter-proofs webhooks
     proofs_recurring                     Quarter Proofs    quarter-proofs recurring
+    proofs_spend                         Quarter Proofs    quarter-proofs spend
+    proofs_books_bank                    Quarter Proofs    quarter-proofs books-bank
+    proofs_ap                            Quarter Proofs    quarter-proofs ap
+    proofs_journal                       Quarter Proofs    quarter-proofs journal
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -81,6 +85,9 @@ def mask(text: str) -> str:
 # and masking `174860` to `****4860` would hide every payout over 9,999.99 and break the JSON it sits in.
 _KEEP = frozenset({"business_days_late", "count", "payout_line", "line", "exit"})
 _WHOLE_NUMBER = re.compile(r"-?\d+")
+# Journal lines carry amounts in major units (debit and credit columns): kept whole too, decimals included.
+_DECIMAL_KEYS = frozenset({"debit", "credit"})
+_DECIMAL = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def _keep(key) -> bool:
@@ -90,7 +97,11 @@ def _keep(key) -> bool:
 def _mask_value(value, key=None):
     """Mask the text in a value: strings only, field by field. Numbers stay numbers, and amount fields stay whole."""
     if isinstance(value, str):
-        return value if _keep(key) and _WHOLE_NUMBER.fullmatch(value) else mask(value)
+        if _keep(key) and _WHOLE_NUMBER.fullmatch(value):
+            return value
+        if key in _DECIMAL_KEYS and _DECIMAL.fullmatch(value):
+            return value
+        return mask(value)
     if isinstance(value, list):
         return [_mask_value(v, key) for v in value]
     if isinstance(value, dict):
@@ -331,6 +342,76 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_spend",
+        "Where did the money go in a month? Money out by the categories your own rules file names, never guessed.",
+        {
+            "type": "object",
+            "required": ["files"],
+            "properties": {
+                "files": {"type": "array", "items": {"type": "string"}, "description": "Bank and card statements."},
+                "rules": {"type": "string", "description": "Your category rules file (TOML: [[rule]] name, contains)."},
+                "month": {"type": "string", "description": "The month to total, YYYY-MM; default the latest."},
+            },
+        },
+    ),
+    _ro(
+        "proofs_books_bank",
+        "Do the books agree with the bank? The bank account's ledger lines against its statements, line by line.",
+        {
+            "type": "object",
+            "required": ["books", "bank"],
+            "properties": {
+                "books": {"type": "string", "description": "A general ledger export."},
+                "bank": {"type": "array", "items": {"type": "string"}, "description": "That account's statements."},
+                "account": {
+                    "type": "string",
+                    "description": "The bank account's name in the ledger; left out, the refusal lists them.",
+                },
+                "days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Business days a line may take to clear (default 3).",
+                },
+            },
+        },
+    ),
+    _ro(
+        "proofs_ap",
+        "Did we pay a vendor twice, or into a new bank account? From the payment files the bank sent (NACHA).",
+        {
+            "type": "object",
+            "required": ["files"],
+            "properties": {
+                "files": {"type": "array", "items": {"type": "string"}, "description": "Payment files (NACHA)."},
+                "days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Days within which a repeat is a duplicate (default 14).",
+                },
+            },
+        },
+    ),
+    _ro(
+        "proofs_journal",
+        "Journal entries for the books, one balanced entry per payout that ties gross to net. The rest are listed.",
+        {
+            "type": "object",
+            "required": ["reconciliation"],
+            "properties": {
+                "reconciliation": {"type": "string", "description": "The itemized reconciliation report."},
+                "payouts": {"type": "string"},
+                "accounts": {
+                    "type": "object",
+                    "description": "Rename accounts: bank, charges, refunds, disputes, fees, other.",
+                    "properties": {
+                        k: {"type": "string"} for k in ("bank", "charges", "refunds", "disputes", "fees", "other")
+                    },
+                    "additionalProperties": False,
+                },
+            },
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -372,7 +453,7 @@ _OTHER_TOOLS = [
 
 
 class Server:
-    """Serve the ten tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the fourteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -433,13 +514,19 @@ class Server:
             )
             if done.returncode == 2:
                 raise Refused(done.stderr.strip() or "the input was refused")
-            # Drop the trailing "Answers: <folder>" line: it names our throwaway temp folder.
-            summary = "".join(ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith("Answers:"))
+            # Drop the trailing "Answers: <folder>" (journal: "Entries: <folder>") line: it names our throwaway temp folder.
+            summary = "".join(
+                ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith(("Answers:", "Entries:"))
+            )
             answers = out / "answers.csv"
             jsonl = out / "answers.jsonl"
             receipts = out / "receipts.jsonl"
             rows = mask_jsonl(jsonl.read_text(encoding="utf-8")) if jsonl.exists() else []
             signed = mask_jsonl(receipts.read_text(encoding="utf-8")) if receipts.exists() else []
+            if not rows and not signed and answers.exists():
+                # A job that writes only answers.csv (journal): its rows, masked field by field.
+                rows = _mask_value(list(csv.DictReader(io.StringIO(answers.read_text(encoding="utf-8")))))
+            journal = out / "journal.csv"
             value = {
                 "exit": done.returncode,
                 "summary": mask(summary),
@@ -449,6 +536,9 @@ class Server:
                 "answers_csv": mask_csv(answers.read_text(encoding="utf-8")) if answers.exists() else "",
                 "receipts": signed,
             }
+            if journal.exists():
+                value["journal"] = _mask_value(list(csv.DictReader(io.StringIO(journal.read_text(encoding="utf-8")))))
+                value["journal_csv"] = mask_csv(journal.read_text(encoding="utf-8"))
         return value
 
     def proofs_payouts(self, a: dict) -> dict:
@@ -473,6 +563,40 @@ class Server:
         pos = [self.inside(f) for f in files]
         flags = ["--fees", str(self.inside(a["fees"]))] if a.get("fees") else []
         return self._proofs_job("recurring", pos, flags)
+
+    def proofs_spend(self, a: dict) -> dict:
+        files = a.get("files") or []
+        if not files:
+            raise Refused("spend needs at least one file")
+        flags = ["--rules", str(self.inside(a["rules"]))] if a.get("rules") else []
+        if a.get("month"):
+            flags += ["--month", str(a["month"])]
+        return self._proofs_job("spend", [self.inside(f) for f in files], flags)
+
+    def proofs_books_bank(self, a: dict) -> dict:
+        bank = a.get("bank") or []
+        if not bank:
+            raise Refused("books_bank needs at least one bank statement")
+        flags = ["--account", str(a["account"])] if a.get("account") else []
+        if a.get("days") is not None:
+            flags += ["--days", str(int(a["days"]))]
+        return self._proofs_job("books-bank", [self.inside(a.get("books")), *[self.inside(b) for b in bank]], flags)
+
+    def proofs_ap(self, a: dict) -> dict:
+        files = a.get("files") or []
+        if not files:
+            raise Refused("ap needs at least one payment file")
+        flags = ["--days", str(int(a["days"]))] if a.get("days") is not None else []
+        return self._proofs_job("ap", [self.inside(f) for f in files], flags)
+
+    def proofs_journal(self, a: dict) -> dict:
+        pos = [self.inside(a.get("reconciliation"))]
+        if a.get("payouts"):
+            pos.append(self.inside(a["payouts"]))
+        flags = []
+        for key, name in sorted((a.get("accounts") or {}).items()):
+            flags += ["--account", f"{key}={name}"]
+        return self._proofs_job("journal", pos, flags)
 
     # --- guard -------------------------------------------------------------
     def guard_check(self, a: dict) -> dict:
@@ -512,6 +636,10 @@ class Server:
         "proofs_gross_to_net": proofs_gross_to_net,
         "proofs_webhooks": proofs_webhooks,
         "proofs_recurring": proofs_recurring,
+        "proofs_spend": proofs_spend,
+        "proofs_books_bank": proofs_books_bank,
+        "proofs_ap": proofs_ap,
+        "proofs_journal": proofs_journal,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,

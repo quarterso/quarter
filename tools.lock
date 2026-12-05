@@ -40,16 +40,16 @@
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.4",
-      "tag": "v0.3.4",
-      "note": "0.3.4 adds `recurring` (0.3.3) and its same-day duplicate fix (0.3.4), and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.4.tar.gz",
+      "version": "0.3.7",
+      "tag": "v0.3.7",
+      "note": "0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.7.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.4.tar.gz": "fa743cac63e690cd74aa5ae7e6264b7c270e089aba134310784493cb1c16b3e0"
+        "quarter-proofs-v0.3.7.tar.gz": "fd6f42bc01fc96a0c8a4d0d71efdcf361715af060004e1d1c8a609b8b005f011"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "f1c89f0ec8cee22ad276901bac01c4abc8cbe9c7d243616bb0b00ff41b7001a6",
+      "engine_sha256": "2b06a9fa8a7a8c13809639383162fc7c7a722798cf27accd6cea90ac6474dd2d",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"

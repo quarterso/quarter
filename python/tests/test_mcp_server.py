@@ -198,7 +198,7 @@ class Protocol(unittest.TestCase):
         self.assertIn("tools", result.get("capabilities", {}))
         self.assertEqual(result.get("serverInfo", {}).get("name"), "quarter")
 
-    def test_tools_list_shows_the_four_read_only_tools(self):
+    def test_tools_list_shows_every_read_only_tool(self):
         tmp, root = make_root()
         self.addCleanup(tmp.cleanup)
         with MCPServer(root) as s:
@@ -215,6 +215,10 @@ class Protocol(unittest.TestCase):
                 "proofs_gross_to_net",
                 "proofs_webhooks",
                 "proofs_recurring",
+                "proofs_spend",
+                "proofs_books_bank",
+                "proofs_ap",
+                "proofs_journal",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
