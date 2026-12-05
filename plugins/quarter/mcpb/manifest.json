@@ -1,0 +1,67 @@
+{
+  "manifest_version": "0.2",
+  "name": "quarter",
+  "display_name": "Quarter",
+  "version": "0.3.2",
+  "description": "One read-only front door to every Quarter engine: read, check and list finance exports, prove payouts against the bank, and verify receipts, all confined to one folder, offline, with cards and e-mails masked.",
+  "long_description": "Quarter gives an assistant one MCP server with one tool per job, each running the published, pinned engine (tools.lock, verified by SHA-256 and attestation). list_files, check_file and read_file read bank and payment exports through Quarter Ingest. proofs_payouts, proofs_gross_to_net, proofs_webhooks and proofs_recurring run Quarter Proofs. guard_check runs Quarter Guard on money code. receipts_verify checks a receipt chain offline. watch_alerts lists a pipeline's alerts. Every tool is read-only, confined to one folder (no path escape, no symlink out), opens no network at runtime, and masks long digit runs, card numbers and e-mails. The engines are fetched and verified at install by scripts/fetch-engines.py; the server re-checks each engine's SHA-256 against tools.lock before it runs it and refuses a wrong version.",
+  "author": {
+    "name": "Quarter",
+    "url": "https://quarterfi.com"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://quarterfi.com/tools/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quarterso/quarter"
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "quarter",
+    "mcp_config": {
+      "command": "${user_config.quarter_bin}",
+      "args": ["mcp", "--root", "${user_config.root}"],
+      "env": {
+        "QUARTER_ENGINES": "${user_config.engines_dir}"
+      }
+    }
+  },
+  "tools": [
+    {"name": "list_files", "description": "List the files under the shared folder, with their sizes."},
+    {"name": "check_file", "description": "Say what a finance export is, which reader reads it, and every problem at once."},
+    {"name": "read_file", "description": "Read a finance export into records of one shape, each citing its line. Text is masked."},
+    {"name": "proofs_payouts", "description": "Did every payout reach the bank? One answer per payout."},
+    {"name": "proofs_gross_to_net", "description": "What makes up each payout: gross, fees and net."},
+    {"name": "proofs_webhooks", "description": "Did my app miss or double-process events?"},
+    {"name": "proofs_recurring", "description": "Which charges recur, rose in price, duplicate or are fees, across bank downloads."},
+    {"name": "guard_check", "description": "Money mistakes in this code (float money, unsigned webhooks, and more)."},
+    {"name": "receipts_verify", "description": "Verify a receipt chain offline against its result and log."},
+    {"name": "watch_alerts", "description": "What is firing now? List the alerts beside a pipeline's runs."}
+  ],
+  "tools_generated": false,
+  "user_config": {
+    "root": {
+      "type": "directory",
+      "title": "Files folder",
+      "description": "The one folder whose files Quarter may read. Nothing outside it is read, and nothing in it is written.",
+      "required": true
+    },
+    "quarter_bin": {
+      "type": "string",
+      "title": "Quarter command",
+      "description": "The quarter command, a name on PATH or a full path (the release bundle ships quarter.pyz).",
+      "default": "quarter",
+      "required": false
+    },
+    "engines_dir": {
+      "type": "directory",
+      "title": "Engines folder",
+      "description": "The folder fetch-engines filled with the pinned, verified engines. Run fetch-engines once on install.",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "win32", "linux"]
+  }
+}

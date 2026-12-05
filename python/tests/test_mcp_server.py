@@ -24,7 +24,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 QUARTER = Path(__file__).resolve().parent.parent / "bin" / "quarter"
-INGEST = os.environ.get("QUARTER_INGEST_BIN")
+# The server runs only the pinned, attested ingest release (it refuses any other binary), so these tests use that one,
+# fetched by scripts/fetch-engines.py, for the server and for the CLI it is compared with.
+_PINNED_INGEST = (
+    Path(os.environ.get("QUARTER_ENGINES", Path(__file__).resolve().parents[2] / "engines")) / "ingest/quarter-ingest"
+)
+INGEST = str(_PINNED_INGEST) if _PINNED_INGEST.exists() else None
 
 # Synthetic exports (the Flows example's shape). One payout landed, one late, one not yet proved.
 PAYOUTS_CSV = (
@@ -54,6 +59,11 @@ ONE_PAYOUT_CSV = (
     "payout_id,effective_at_utc,currency,gross,fee,net,reporting_category,payout_expected_arrival_date,payout_status\n"
     "po_1ExampleLanded,2026-11-02 00:00:00,usd,-1748.60,0.00,-1748.60,payout,2026-11-02,paid\n"
 )
+
+
+def answers_of(reply) -> list:
+    """The proofs tool's answers: one JSON record per payout, amounts as numbers."""
+    return json.loads(tool_text(reply))["answers"]
 
 
 class MCPServer:
@@ -170,7 +180,9 @@ def run_cli_proofs(root, out):
     )
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class Protocol(unittest.TestCase):
     def test_initialize_returns_a_protocol_version_and_names_the_server(self):
         tmp, root = make_root()
@@ -193,7 +205,21 @@ class Protocol(unittest.TestCase):
             reply = s.request("tools/list")
         tools = reply["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(names, {"list_files", "check_file", "read_file", "proofs_payouts"})
+        self.assertEqual(
+            names,
+            {
+                "list_files",
+                "check_file",
+                "read_file",
+                "proofs_payouts",
+                "proofs_gross_to_net",
+                "proofs_webhooks",
+                "proofs_recurring",
+                "guard_check",
+                "receipts_verify",
+                "watch_alerts",
+            },
+        )
         for t in tools:
             self.assertTrue(
                 t.get("annotations", {}).get("readOnlyHint") is True,
@@ -212,7 +238,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(ids, ["po_1ExampleLanded", "po_1ExampleLate", "po_1ExampleMissing"])
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class RootEscapes(unittest.TestCase):
     """A .. path, an absolute path and a symlink out of the root must each be refused, never served."""
 
@@ -235,14 +263,16 @@ class RootEscapes(unittest.TestCase):
             self._refuses(s, "escape.csv")
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class AgreesWithCLI(unittest.TestCase):
     def test_proofs_payouts_answers_match_quarter_proofs_payouts(self):
         tmp, root = make_root()
         self.addCleanup(tmp.cleanup)
         with MCPServer(root) as s:
             reply = s.call_tool("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
-        mcp_answers = {a["payout_id"]: a for a in json.loads(tool_text(reply))["answers"]}
+        mcp_answers = {a["payout_id"]: a for a in answers_of(reply)}
 
         out = root / "cli_out"
         cli = run_cli_proofs(root, out)
@@ -270,7 +300,9 @@ class AgreesWithCLI(unittest.TestCase):
                 self.assertEqual(str(bank["amount_minor"]), row["bank_amount_minor"], pid)
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class NoNames(unittest.TestCase):
     def test_no_customer_name_or_email_in_the_answer_or_listing_output(self):
         """The money answer and the folder listing never carry a customer name or email (spec gate: beyond the CLI)."""
@@ -318,7 +350,9 @@ class NoNames(unittest.TestCase):
         self.assertIn("****", text)
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class Masking(unittest.TestCase):
     def test_proofs_payouts_masks_references_exactly_as_the_cli_does(self):
         tmp, root = make_root(payouts=ONE_PAYOUT_CSV, bank=BANK_WITH_DIGITS)
@@ -326,7 +360,7 @@ class Masking(unittest.TestCase):
         with MCPServer(root) as s:
             reply = s.call_tool("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
         mcp_text = tool_text(reply)
-        answers = json.loads(mcp_text)["answers"]
+        answers = answers_of(reply)
         self.assertEqual(len(answers), 1)
         mcp_ref = answers[0]["bank"]["reference"]
 
