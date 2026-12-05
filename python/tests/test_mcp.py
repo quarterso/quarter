@@ -377,6 +377,11 @@ class Masking(unittest.TestCase):
         self.assertEqual(mcp.mask("on 2026-11-02 paid 310.40"), "on 2026-11-02 paid 310.40")
         self.assertEqual(mcp.mask("amount_minor 174860"), "amount_minor ****4860")
 
+    def test_iso_timestamps_are_left_whole(self):
+        self.assertEqual(mcp.mask("issued_at 2026-11-25T12:01:00.000000Z"), "issued_at 2026-11-25T12:01:00.000000Z")
+        self.assertEqual(mcp.mask("at 2026-11-25 12:01:00+00:00 ok"), "at 2026-11-25 12:01:00+00:00 ok")
+        self.assertEqual(mcp.mask("2026-11-25T12:01:00Z acct 1234567890"), "2026-11-25T12:01:00Z acct ****7890")
+
 
 class AmountsAreNeverMasked(unittest.TestCase):
     """An amount is the answer, not a secret: masking 174860 to ****4860 hid every payout over 9,999.99."""
