@@ -2,7 +2,7 @@
   "name": "quarter",
   "displayName": "Quarter",
   "version": "0.3.2",
-  "description": "One read-only front door to every Quarter engine for AI coders. The quarter MCP server exposes one tool per job: list_files, check_file, read_file (Quarter Ingest), proofs_payouts, proofs_gross_to_net, proofs_webhooks, proofs_recurring (Quarter Proofs), guard_check (Quarter Guard), receipts_verify (Quarter Receipts) and watch_alerts (Quarter Watch). Every tool runs the published, pinned engine (tools.lock, verified by SHA-256 and attestation), is confined to one folder, opens no network, and masks cards, long digit runs and e-mails. Includes the Quarter Guard money skills (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only.",
+  "description": "Quarter for everyone in finance, in Claude. One read-only MCP server over every Quarter tool: read bank and payment files (list_files, check_file, read_file), check that payouts reached the bank, what makes up a payout, missed Stripe webhooks and recurring charges (proofs_payouts, proofs_gross_to_net, proofs_webhooks, proofs_recurring), money mistakes in code (guard_check), receipts (receipts_verify) and alerts (watch_alerts). Every engine is a published, attested release checked before it runs. Confined to one folder, no network, and cards, long digit runs and e-mails in text are masked; amounts are not. Plus the money skills for writing payment code. Read-only. Local only.",
   "author": {
     "name": "Quarter"
   },

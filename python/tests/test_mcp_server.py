@@ -56,6 +56,11 @@ ONE_PAYOUT_CSV = (
 )
 
 
+def answers_of(reply) -> list:
+    """The proofs tool's answers: one JSON record per payout, amounts as numbers."""
+    return json.loads(tool_text(reply))["answers"]
+
+
 class MCPServer:
     """Spawns `quarter mcp --root ROOT`, does the initialize handshake, and speaks JSON-RPC over stdio."""
 
@@ -193,7 +198,21 @@ class Protocol(unittest.TestCase):
             reply = s.request("tools/list")
         tools = reply["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(names, {"list_files", "check_file", "read_file", "proofs_payouts"})
+        self.assertEqual(
+            names,
+            {
+                "list_files",
+                "check_file",
+                "read_file",
+                "proofs_payouts",
+                "proofs_gross_to_net",
+                "proofs_webhooks",
+                "proofs_recurring",
+                "guard_check",
+                "receipts_verify",
+                "watch_alerts",
+            },
+        )
         for t in tools:
             self.assertTrue(
                 t.get("annotations", {}).get("readOnlyHint") is True,
@@ -242,7 +261,7 @@ class AgreesWithCLI(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         with MCPServer(root) as s:
             reply = s.call_tool("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
-        mcp_answers = {a["payout_id"]: a for a in json.loads(tool_text(reply))["answers"]}
+        mcp_answers = {a["payout_id"]: a for a in answers_of(reply)}
 
         out = root / "cli_out"
         cli = run_cli_proofs(root, out)
@@ -326,7 +345,7 @@ class Masking(unittest.TestCase):
         with MCPServer(root) as s:
             reply = s.call_tool("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
         mcp_text = tool_text(reply)
-        answers = json.loads(mcp_text)["answers"]
+        answers = answers_of(reply)
         self.assertEqual(len(answers), 1)
         mcp_ref = answers[0]["bank"]["reference"]
 

@@ -25,9 +25,12 @@ Standard library only.
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -59,14 +62,43 @@ def mask(text: str) -> str:
     return _RUN.sub(_keep_last, text)
 
 
-def _mask_value(value):
+# Fields that hold amounts, counts and line numbers. They are never masked: an amount is the answer, not a secret,
+# and masking `174860` to `****4860` would hide every payout over 9,999.99 and break the JSON it sits in.
+_KEEP = frozenset({"business_days_late", "count", "payout_line", "line", "exit"})
+_WHOLE_NUMBER = re.compile(r"-?\d+")
+
+
+def _keep(key) -> bool:
+    return isinstance(key, str) and (key.endswith("_minor") or key in _KEEP)
+
+
+def _mask_value(value, key=None):
+    """Mask the text in a value: strings only, field by field. Numbers stay numbers, and amount fields stay whole."""
     if isinstance(value, str):
-        return mask(value)
+        return value if _keep(key) and _WHOLE_NUMBER.fullmatch(value) else mask(value)
     if isinstance(value, list):
-        return [_mask_value(v) for v in value]
+        return [_mask_value(v, key) for v in value]
     if isinstance(value, dict):
-        return {k: _mask_value(v) for k, v in value.items()}
+        return {k: _mask_value(v, k) for k, v in value.items()}
     return value
+
+
+def mask_csv(text: str) -> str:
+    """Mask a CSV answer table cell by cell, never its amount, count or line columns."""
+    if not text:
+        return text
+    rows = list(csv.reader(io.StringIO(text, newline="")))
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n" if "\r\n" in text else "\n")
+    writer.writerow(rows[0])
+    for row in rows[1:]:
+        writer.writerow([_mask_value(cell, rows[0][i] if i < len(rows[0]) else None) for i, cell in enumerate(row)])
+    return out.getvalue()
+
+
+def mask_jsonl(text: str) -> list:
+    """Parse JSON lines and mask each record's text fields; the result is real JSON, amounts intact."""
+    return [_mask_value(json.loads(line)) for line in text.splitlines() if line.strip()]
 
 
 def _proofs_tree_sha(package_dir: Path) -> str:
@@ -74,6 +106,40 @@ def _proofs_tree_sha(package_dir: Path) -> str:
     rels = sorted("./" + p.relative_to(package_dir).as_posix() for p in package_dir.rglob("*.py") if p.is_file())
     blob = "".join(f"{hashlib.sha256((package_dir / rel[2:]).read_bytes()).hexdigest()}  {rel}\n" for rel in rels)
     return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def _proofs_engine_sha(launcher: Path, package_dir: Path) -> str:
+    """The proofs engine digest: the package tree AND the launcher script that is actually run, so a changed
+    launcher is refused at runtime as well as at fetch time."""
+    launcher_sha = hashlib.sha256(launcher.read_bytes()).hexdigest()
+    return hashlib.sha256(f"tree {_proofs_tree_sha(package_dir)}\nlauncher {launcher_sha}\n".encode()).hexdigest()
+
+
+TARGETS = {
+    ("Darwin", "arm64"): "aarch64-apple-darwin",
+    ("Darwin", "aarch64"): "aarch64-apple-darwin",
+    ("Darwin", "x86_64"): "x86_64-apple-darwin",
+    ("Linux", "x86_64"): "x86_64-unknown-linux-gnu",
+    ("Linux", "amd64"): "x86_64-unknown-linux-gnu",
+}
+
+
+def host_target() -> str | None:
+    """This machine's release target triple, or None when no Quarter release is built for it."""
+    return TARGETS.get(
+        (platform.system(), platform.machine().lower() if platform.system() == "Linux" else platform.machine())
+    )
+
+
+def pinned(spec: dict, target: str | None) -> tuple[str, str]:
+    """(asset, engine_sha256) pinned for this target. Platform-independent engines (proofs, watch) have one pin;
+    per-target engines (ingest, receipts, guard) are refused on a target with no release."""
+    if "targets" not in spec:
+        return spec["asset"], spec["engine_sha256"]
+    if target not in spec["targets"]:
+        raise Refused(f"no {spec.get('repo', 'engine')} release is pinned for this machine ({target or 'unknown'})")
+    pin = spec["targets"][target]
+    return pin["asset"], pin["engine_sha256"]
 
 
 class Refused(Exception):
@@ -128,11 +194,13 @@ class Engines:
         path = self._path(name)
         if not path.exists():
             raise Refused(f"engine {name} not found at {path}; run scripts/fetch-engines.py")
-        want = self.lock.get(name, {}).get("engine_sha256")
+        if name not in self.lock:
+            raise Refused(f"engine {name} has no pin in tools.lock")
+        _, want = pinned(self.lock[name], host_target())
         if not want:
             raise Refused(f"engine {name} has no pinned SHA-256 in tools.lock")
         if _ENGINES[name]["kind"] == "proofs":
-            got = _proofs_tree_sha(path.parent.parent / "quarter")
+            got = _proofs_engine_sha(path, path.parent.parent / "quarter")
         else:
             got = hashlib.sha256(path.read_bytes()).hexdigest()
         if got != want:
@@ -167,7 +235,10 @@ _FILE_TOOLS = [
     _ro(
         "list_files",
         "List the files under the shared folder, with their sizes.",
-        {"type": "object", "properties": {"path": {"type": "string", "description": "A folder inside the shared folder."}}},
+        {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "A folder inside the shared folder."}},
+        },
     ),
     _ro(
         "check_file",
@@ -176,7 +247,9 @@ _FILE_TOOLS = [
     ),
     _ro(
         "read_file",
-        "Read a finance export into records of one shape, each citing the line it came from. Text is masked.",
+        "Read a finance export into records of one shape, each citing the line it came from. In what it shows, "
+        "long digit runs, card numbers and email addresses are masked; names are not, and an MCP client may send them "
+        "to its model provider.",
         {
             "type": "object",
             "required": ["path"],
@@ -233,7 +306,11 @@ _OTHER_TOOLS = [
             "type": "object",
             "required": ["files"],
             "properties": {
-                "files": {"type": "array", "items": {"type": "string"}, "description": "One or more bank export files."},
+                "files": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "One or more bank export files.",
+                },
                 "fees": {"type": "string", "description": "An optional fees file."},
             },
         },
@@ -244,7 +321,9 @@ _OTHER_TOOLS = [
         {
             "type": "object",
             "required": ["paths"],
-            "properties": {"paths": {"type": "array", "items": {"type": "string"}, "description": "Files or folders to check."}},
+            "properties": {
+                "paths": {"type": "array", "items": {"type": "string"}, "description": "Files or folders to check."}
+            },
         },
     ),
     _ro(
@@ -344,14 +423,18 @@ class Server:
             answers = out / "answers.csv"
             jsonl = out / "answers.jsonl"
             receipts = out / "receipts.jsonl"
+            rows = mask_jsonl(jsonl.read_text(encoding="utf-8")) if jsonl.exists() else []
+            signed = mask_jsonl(receipts.read_text(encoding="utf-8")) if receipts.exists() else []
             value = {
                 "exit": done.returncode,
-                "summary": summary,
-                "answers_csv": answers.read_text(encoding="utf-8") if answers.exists() else "",
-                "answers_jsonl": jsonl.read_text(encoding="utf-8") if jsonl.exists() else "",
-                "receipts_jsonl": receipts.read_text(encoding="utf-8") if receipts.exists() else "",
+                "summary": mask(summary),
+                # One record per answer, real JSON with amounts as numbers. Payouts writes its answers inside each
+                # receipt, so they come from there when there is no answers.jsonl.
+                "answers": rows or [r["answer"] for r in signed if isinstance(r, dict) and "answer" in r],
+                "answers_csv": mask_csv(answers.read_text(encoding="utf-8")) if answers.exists() else "",
+                "receipts": signed,
             }
-        return _mask_value(value)
+        return value
 
     def proofs_payouts(self, a: dict) -> dict:
         return self._proofs_job("payouts", [self.inside(a.get("payouts")), self.inside(a.get("bank"))], [])
