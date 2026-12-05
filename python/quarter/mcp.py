@@ -4,32 +4,36 @@
     quarter mcp --root FOLDER
 
 One JSON-RPC 2.0 message a line. Every tool is read-only, confined to the folder (no ``..``, no absolute path, no
-symlink that leads out), opens no network, and has its text masked (long digit runs, cards and e-mails keep at most
-their last four). Each tool answers the same as the matching command line, byte for byte in its answer fields.
+symlink that leads out), opens no network at runtime, and has its text masked (long digit runs, cards and e-mails keep
+at most their last four). Each tool answers the same as the matching command line, byte for byte in its answer fields.
 
-    list_files, check_file, read_file   Quarter Ingest   the quarter-ingest binary's own MCP, proxied here
-    proofs_payouts                       Quarter Proofs    quarter proofs payouts
+    list_files, check_file, read_file   Quarter Ingest    the quarter-ingest binary's own MCP, proxied here
+    proofs_payouts                       Quarter Proofs    quarter-proofs payouts
+    proofs_gross_to_net                  Quarter Proofs    quarter-proofs gross-to-net
+    proofs_webhooks                      Quarter Proofs    quarter-proofs webhooks
+    proofs_recurring                     Quarter Proofs    quarter-proofs recurring
+    guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
-    proofs_gross_to_net                  Quarter Proofs    gross-to-net breakdown      (engine not bundled yet)
-    proofs_webhooks                      Quarter Proofs    missed/double webhooks       (engine not bundled yet)
-    guard_check                          Quarter Guard     money mistakes in code       (engine not bundled yet)
-    watch_alerts                         Quarter Watch     what is firing now           (engine not bundled yet)
+    watch_alerts                         Quarter Watch     quarter-watch alerts
 
-Standard library only. The engines are pinned by tools.lock at the repository root.
+The engines are the published releases pinned by tools.lock at the repository root; scripts/fetch-engines.py fetches
+and verifies them (SHA-256 + attestation) before a build. Before it runs an engine the server re-checks that engine's
+SHA-256 against tools.lock and refuses on a mismatch, so a wrong or swapped engine version never answers.
+
+Standard library only.
 """
 
 from __future__ import annotations
 
-import io
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
-from contextlib import redirect_stdout
+import typing
 from pathlib import Path
-
-from quarter import files
 
 PROTOCOL = "2025-06-18"
 
@@ -37,11 +41,10 @@ PROTOCOL = "2025-06-18"
 MASK_FROM = 6
 SHOWN = 4
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
-# A card or account: 13 to 19 digits, grouped by single spaces or hyphens. Too long to be a date or a minor-unit
-# amount, so this catches spaced card numbers without touching a 2026-11-02 date.
 _CARD = re.compile(r"\d(?:[ -]?\d){12,18}")
-# A plain run of six or more digits (a long account number, a minor-unit amount): kept to its last four.
 _RUN = re.compile(r"\d{" + str(MASK_FROM) + r",}")
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _keep_last(match: re.Match[str]) -> str:
@@ -57,7 +60,6 @@ def mask(text: str) -> str:
 
 
 def _mask_value(value):
-    """Mask every string inside a JSON-shaped value, in place by rebuild."""
     if isinstance(value, str):
         return mask(value)
     if isinstance(value, list):
@@ -65,6 +67,13 @@ def _mask_value(value):
     if isinstance(value, dict):
         return {k: _mask_value(v) for k, v in value.items()}
     return value
+
+
+def _proofs_tree_sha(package_dir: Path) -> str:
+    """A digest over every .py in the proofs package: sha and relative path of each file, sorted, then hashed."""
+    rels = sorted("./" + p.relative_to(package_dir).as_posix() for p in package_dir.rglob("*.py") if p.is_file())
+    blob = "".join(f"{hashlib.sha256((package_dir / rel[2:]).read_bytes()).hexdigest()}  {rel}\n" for rel in rels)
+    return hashlib.sha256(blob.encode()).hexdigest()
 
 
 class Refused(Exception):
@@ -75,158 +84,216 @@ def _error(msg_id, code: int, message: str) -> dict:
     return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
 
 
-def _not_bundled(engine: str, version: str):
-    def handler(_server, _args):
-        raise Refused(
-            f"Quarter {engine} is not in this bundle yet (engine {version} joins when it is released); see README."
-        )
-
-    return handler
+def _text_error(message: str) -> dict:
+    return {"content": [{"type": "text", "text": message}], "isError": True}
 
 
-# The tools the ingest engine serves itself; we advertise the same schemas and proxy the calls to it.
+# --- engines ---------------------------------------------------------------
+_ENGINES = {
+    "ingest": {"env": "QUARTER_INGEST_BIN", "rel": "ingest/quarter-ingest", "kind": "bin"},
+    "receipts": {"env": "QUARTER_RECEIPT_BIN", "rel": "receipts/quarter-receipt", "kind": "bin"},
+    "guard": {"env": "QUARTER_GUARD_BIN", "rel": "guard/quarter-guard", "kind": "bin"},
+    "watch": {"env": "QUARTER_WATCH_BIN", "rel": "watch/quarter-watch.pyz", "kind": "pyz"},
+    "proofs": {"env": "QUARTER_PROOFS_BIN", "rel": "proofs/python/bin/quarter-proofs", "kind": "proofs"},
+}
+
+
+def _load_lock() -> dict:
+    path = Path(os.environ.get("QUARTER_TOOLS_LOCK", _REPO_ROOT / "tools.lock"))
+    return json.loads(path.read_text(encoding="utf-8"))["tools"]
+
+
+def _engines_dir() -> Path:
+    return Path(os.environ.get("QUARTER_ENGINES", _REPO_ROOT / "engines"))
+
+
+class Engines:
+    """Find each pinned engine and refuse to run one whose SHA-256 is not the one tools.lock pins (fail closed)."""
+
+    def __init__(self, lock: dict, engines_dir: Path, use_env: bool = True):
+        self.lock = lock
+        self.dir = engines_dir
+        self.use_env = use_env
+        self._ok: dict[str, Path] = {}
+
+    def _path(self, name: str) -> Path:
+        spec = _ENGINES[name]
+        override = os.environ.get(spec["env"]) if self.use_env else None
+        return Path(override) if override else self.dir / spec["rel"]
+
+    def path(self, name: str) -> Path:
+        """The engine's entry path, checked once against tools.lock; Refused if missing or the wrong version."""
+        if name in self._ok:
+            return self._ok[name]
+        path = self._path(name)
+        if not path.exists():
+            raise Refused(f"engine {name} not found at {path}; run scripts/fetch-engines.py")
+        want = self.lock.get(name, {}).get("engine_sha256")
+        if not want:
+            raise Refused(f"engine {name} has no pinned SHA-256 in tools.lock")
+        if _ENGINES[name]["kind"] == "proofs":
+            got = _proofs_tree_sha(path.parent.parent / "quarter")
+        else:
+            got = hashlib.sha256(path.read_bytes()).hexdigest()
+        if got != want:
+            raise Refused(
+                f"engine {name} does not match tools.lock (pinned {want[:12]}, found {got[:12]}): refusing to run it"
+            )
+        self._ok[name] = path
+        return path
+
+    def run(self, name: str, args: list[str], *, extra_env: dict | None = None) -> subprocess.CompletedProcess:
+        path = self.path(name)
+        kind = _ENGINES[name]["kind"]
+        cmd = [str(path), *args] if kind == "bin" else [sys.executable, "-I", str(path), *args]
+        env = {**os.environ, **(extra_env or {})}
+        return subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
+
+
+# --- tool schemas ----------------------------------------------------------
 _KIND = {"type": "string", "description": "Read the file as this kind only."}
+
+
+def _ro(name: str, description: str, schema: dict) -> dict:
+    return {
+        "name": name,
+        "description": description,
+        "inputSchema": schema,
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    }
+
+
 _FILE_TOOLS = [
-    {
-        "name": "list_files",
-        "description": "List the files under the shared folder, with their sizes.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "path": {
-                    "type": "string",
-                    "description": "A folder inside the shared folder; the shared folder when not given.",
-                }
-            },
-        },
-        "annotations": {"readOnlyHint": True, "openWorldHint": False},
-    },
-    {
-        "name": "check_file",
-        "description": "Say what a finance export is, which reader reads it, and every problem in it at once.",
-        "inputSchema": {
+    _ro(
+        "list_files",
+        "List the files under the shared folder, with their sizes.",
+        {"type": "object", "properties": {"path": {"type": "string", "description": "A folder inside the shared folder."}}},
+    ),
+    _ro(
+        "check_file",
+        "Say what a finance export is, which reader reads it, and every problem in it at once.",
+        {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}, "as": _KIND}},
+    ),
+    _ro(
+        "read_file",
+        "Read a finance export into records of one shape, each citing the line it came from. Text is masked.",
+        {
             "type": "object",
             "required": ["path"],
             "properties": {
-                "path": {"type": "string", "description": "The file, relative to the shared folder."},
+                "path": {"type": "string"},
                 "as": _KIND,
+                "offset": {"type": "integer", "minimum": 0},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 1000},
             },
         },
-        "annotations": {"readOnlyHint": True, "openWorldHint": False},
-    },
-    {
-        "name": "read_file",
-        "description": "Read a finance export into records of one shape, each citing the line it came from. Text is masked.",
-        "inputSchema": {
-            "type": "object",
-            "required": ["path"],
-            "properties": {
-                "path": {"type": "string", "description": "The file, relative to the shared folder."},
-                "as": _KIND,
-                "offset": {"type": "integer", "minimum": 0, "description": "Records to skip."},
-                "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "description": "Records to return, 200 when not given.",
-                },
-            },
-        },
-        "annotations": {"readOnlyHint": True, "openWorldHint": False},
-    },
+    ),
 ]
 
-_PROOFS_PAYOUTS = {
-    "name": "proofs_payouts",
-    "description": "Did every payout reach the bank? One answer per payout (landed, late, short, over, missing, "
-    "not proved, failed).",
-    "inputSchema": {
-        "type": "object",
-        "required": ["payouts", "bank"],
-        "properties": {
-            "payouts": {"type": "string", "description": "The processor's Payouts report, relative to the folder."},
-            "bank": {"type": "string", "description": "The bank statement, relative to the folder."},
-        },
-    },
-    "annotations": {"readOnlyHint": True, "openWorldHint": False},
-}
-
-_RECEIPTS_VERIFY = {
-    "name": "receipts_verify",
-    "description": "Is this answer's receipt chain intact? Verify a receipt offline against its result and log.",
-    "inputSchema": {
-        "type": "object",
-        "required": ["receipt"],
-        "properties": {
-            "receipt": {"type": "string", "description": "The receipt JSON file, relative to the folder."},
-            "result": {"type": "string", "description": "The result file the receipt was issued for."},
-            "log": {"type": "string", "description": "The receipts log folder."},
-            "key": {"type": "string", "description": "The public key (hex) the receipt must be signed by."},
-        },
-    },
-    "annotations": {"readOnlyHint": True, "openWorldHint": False},
-}
-
-# Tools whose engines are not reachable in this bundle yet. They are advertised so tools/list is complete and
-# readOnlyHint is honest; a call says plainly that the engine has not landed.
-_PENDING = [
-    (
+_OTHER_TOOLS = [
+    _ro(
+        "proofs_payouts",
+        "Did every payout reach the bank? One answer per payout (landed, late, short, over, missing, not proved, failed).",
         {
-            "name": "proofs_gross_to_net",
-            "description": "What makes up each payout: gross, fees and net. (Engine not in this bundle yet.)",
-            "inputSchema": {"type": "object", "required": ["payouts"], "properties": {"payouts": {"type": "string"}}},
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "type": "object",
+            "required": ["payouts", "bank"],
+            "properties": {"payouts": {"type": "string"}, "bank": {"type": "string"}},
         },
-        _not_bundled("Proofs gross-to-net", "proofs 0.3.2"),
     ),
-    (
+    _ro(
+        "proofs_gross_to_net",
+        "What makes up each payout: gross, fees and net. Proves each payout equals its itemized rows.",
         {
-            "name": "proofs_webhooks",
-            "description": "Did my app miss or double-process events? (Engine not in this bundle yet.)",
-            "inputSchema": {"type": "object", "required": ["events"], "properties": {"events": {"type": "string"}}},
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "type": "object",
+            "required": ["reconciliation"],
+            "properties": {
+                "reconciliation": {"type": "string", "description": "The itemized reconciliation report."},
+                "payouts": {"type": "string"},
+                "bank": {"type": "string"},
+            },
         },
-        _not_bundled("Proofs webhooks", "proofs 0.3.2"),
     ),
-    (
+    _ro(
+        "proofs_webhooks",
+        "Did my app miss or double-process events? One answer per event against the processed-event log.",
         {
-            "name": "guard_check",
-            "description": "Money mistakes in this code (float money, unsigned webhooks, ...). (Engine not in this bundle yet.)",
-            "inputSchema": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}}},
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "type": "object",
+            "required": ["events", "log"],
+            "properties": {
+                "events": {"type": "string"},
+                "log": {"type": "string"},
+                "as_of": {"type": "string", "description": "Treat this UTC time as now (ISO 8601)."},
+            },
         },
-        _not_bundled("Guard", "guard 0.3.0"),
     ),
-    (
+    _ro(
+        "proofs_recurring",
+        "Which charges recur, which rose in price, which are duplicates or fees, across one or more bank downloads.",
         {
-            "name": "watch_alerts",
-            "description": "What is firing now? (Engine not in this bundle yet.)",
-            "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}},
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "type": "object",
+            "required": ["files"],
+            "properties": {
+                "files": {"type": "array", "items": {"type": "string"}, "description": "One or more bank export files."},
+                "fees": {"type": "string", "description": "An optional fees file."},
+            },
         },
-        _not_bundled("Watch", "watch 0.3.2"),
+    ),
+    _ro(
+        "guard_check",
+        "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
+        {
+            "type": "object",
+            "required": ["paths"],
+            "properties": {"paths": {"type": "array", "items": {"type": "string"}, "description": "Files or folders to check."}},
+        },
+    ),
+    _ro(
+        "receipts_verify",
+        "Is this answer's receipt chain intact? Verify a receipt offline against its result and log.",
+        {
+            "type": "object",
+            "required": ["receipt"],
+            "properties": {
+                "receipt": {"type": "string"},
+                "result": {"type": "string"},
+                "log": {"type": "string"},
+                "key": {"type": "string", "description": "The public key (hex) the receipt must be signed by."},
+            },
+        },
+    ),
+    _ro(
+        "watch_alerts",
+        "What is firing now? List the alerts beside a pipeline's runs, or re-check the alert chain.",
+        {
+            "type": "object",
+            "required": ["folder"],
+            "properties": {
+                "folder": {"type": "string", "description": "A folder that holds a pipeline's runs and alerts."},
+                "open": {"type": "boolean", "description": "Only the alerts still open."},
+                "verify": {"type": "boolean", "description": "Re-check the alert hash chain instead of listing."},
+            },
+        },
     ),
 ]
 
 
 class Server:
-    """Serve the nine tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the ten tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
         if not self.root.is_dir():
             raise NotADirectoryError(f"{self.root} is not a folder")
-        self._ingest = None  # the proxied quarter-ingest mcp child, started on first file-tool call
+        self.engines = engines or Engines(_load_lock(), _engines_dir())
+        self._ingest = None
 
     # --- confinement -------------------------------------------------------
-    def inside(self, rel: str | None) -> Path:
-        """A path inside the shared folder, or Refused; links that lead out of it are refused too."""
+    def inside(self, rel) -> Path:
         if rel is None:
             return self.root
-        candidate = (self.root / rel)
         try:
-            found = candidate.resolve(strict=True)
-        except (FileNotFoundError, RuntimeError):
+            found = (self.root / rel).resolve(strict=True)
+        except (FileNotFoundError, RuntimeError, OSError):
             raise Refused("no such file in the shared folder") from None
         if found == self.root or self.root in found.parents:
             return found
@@ -235,27 +302,22 @@ class Server:
     # --- ingest engine proxy ----------------------------------------------
     def _ingest_child(self) -> subprocess.Popen:
         if self._ingest is None:
-            binary = files.find(files.BINARY, "QUARTER_INGEST_BIN")
+            binary = self.engines.path("ingest")  # checked against tools.lock
             child = subprocess.Popen(
-                [binary, "mcp", "--root", str(self.root), "--ephemeral-key"],
+                [str(binary), "mcp", "--root", str(self.root), "--ephemeral-key"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 text=True,
                 bufsize=1,
             )
-            self._handshake(child)
+            req = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": PROTOCOL}}
+            child.stdin.write(json.dumps(req) + "\n")
+            child.stdin.flush()
+            child.stdout.readline()
             self._ingest = child
         return self._ingest
 
-    @staticmethod
-    def _handshake(child: subprocess.Popen) -> None:
-        req = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": PROTOCOL}}
-        child.stdin.write(json.dumps(req) + "\n")
-        child.stdin.flush()
-        child.stdout.readline()
-
     def _proxy(self, name: str, args: dict) -> dict:
-        """Forward one tools/call to the ingest engine and return its result verbatim (already masked and confined)."""
         child = self._ingest_child()
         req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
         child.stdin.write(json.dumps(req) + "\n")
@@ -266,56 +328,101 @@ class Server:
         return json.loads(line)["result"]
 
     # --- proofs ------------------------------------------------------------
-    def proofs_payouts(self, args: dict) -> dict:
-        payouts = self.inside(args.get("payouts"))
-        bank = self.inside(args.get("bank"))
-        from quarter import proofs
-
+    def _proofs_job(self, subcommand: str, positional: list[Path], flags: list[str]) -> dict:
+        ingest = self.engines.path("ingest")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "answers"
-            buf = io.StringIO()
-            with redirect_stdout(buf):
-                code = proofs.payouts([str(payouts), str(bank), "--out", str(out)])
-            # Drop the CLI's trailing "Answers: <folder> ..." line: it names our throwaway temp folder, which the
-            # caller never sees and which would leak a path and break the match with the command line.
-            summary = "".join(ln for ln in buf.getvalue().splitlines(keepends=True) if not ln.startswith("Answers:"))
-            answers = (out / "answers.csv").read_text(encoding="utf-8") if (out / "answers.csv").exists() else ""
-            receipts = (out / "receipts.jsonl").read_text(encoding="utf-8") if (out / "receipts.jsonl").exists() else ""
-        return _mask_value({"exit": code, "summary": summary, "answers_csv": answers, "receipts_jsonl": receipts})
+            done = self.engines.run(
+                "proofs",
+                [subcommand, *[str(p) for p in positional], *flags, "--out", str(out)],
+                extra_env={"QUARTER_INGEST_BIN": str(ingest)},
+            )
+            if done.returncode == 2:
+                raise Refused(done.stderr.strip() or "the input was refused")
+            # Drop the trailing "Answers: <folder>" line: it names our throwaway temp folder.
+            summary = "".join(ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith("Answers:"))
+            answers = out / "answers.csv"
+            jsonl = out / "answers.jsonl"
+            receipts = out / "receipts.jsonl"
+            value = {
+                "exit": done.returncode,
+                "summary": summary,
+                "answers_csv": answers.read_text(encoding="utf-8") if answers.exists() else "",
+                "answers_jsonl": jsonl.read_text(encoding="utf-8") if jsonl.exists() else "",
+                "receipts_jsonl": receipts.read_text(encoding="utf-8") if receipts.exists() else "",
+            }
+        return _mask_value(value)
+
+    def proofs_payouts(self, a: dict) -> dict:
+        return self._proofs_job("payouts", [self.inside(a.get("payouts")), self.inside(a.get("bank"))], [])
+
+    def proofs_gross_to_net(self, a: dict) -> dict:
+        pos = [self.inside(a.get("reconciliation"))]
+        if a.get("payouts"):
+            pos.append(self.inside(a["payouts"]))
+        if a.get("bank"):
+            pos.append(self.inside(a["bank"]))
+        return self._proofs_job("gross-to-net", pos, [])
+
+    def proofs_webhooks(self, a: dict) -> dict:
+        flags = ["--as-of", a["as_of"]] if a.get("as_of") else []
+        return self._proofs_job("webhooks", [self.inside(a.get("events")), self.inside(a.get("log"))], flags)
+
+    def proofs_recurring(self, a: dict) -> dict:
+        files = a.get("files") or []
+        if not files:
+            raise Refused("recurring needs at least one file")
+        pos = [self.inside(f) for f in files]
+        flags = ["--fees", str(self.inside(a["fees"]))] if a.get("fees") else []
+        return self._proofs_job("recurring", pos, flags)
+
+    # --- guard -------------------------------------------------------------
+    def guard_check(self, a: dict) -> dict:
+        paths = a.get("paths") or []
+        if not paths:
+            raise Refused("guard_check needs at least one path")
+        done = self.engines.run("guard", ["check", *[str(self.inside(p)) for p in paths]])
+        return _mask_value({"exit": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
 
     # --- receipts ----------------------------------------------------------
-    def receipts_verify(self, args: dict) -> dict:
-        receipt = self.inside(args.get("receipt"))
-        cmd = [files.find("quarter-receipt", "QUARTER_RECEIPT_BIN"), "verify", str(receipt)]
-        if args.get("result"):
-            cmd += ["--result", str(self.inside(args["result"]))]
-        if args.get("log"):
-            cmd += ["--log", str(self.inside(args["log"]))]
-        if args.get("key"):
-            if not re.fullmatch(r"[0-9a-fA-F]+", args["key"]):
+    def receipts_verify(self, a: dict) -> dict:
+        args = ["verify", str(self.inside(a.get("receipt")))]
+        if a.get("result"):
+            args += ["--result", str(self.inside(a["result"]))]
+        if a.get("log"):
+            args += ["--log", str(self.inside(a["log"]))]
+        if a.get("key"):
+            if not re.fullmatch(r"[0-9a-fA-F]+", a["key"]):
                 raise Refused("key must be hex")
-            cmd += ["--key", args["key"]]
-        done = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            args += ["--key", a["key"]]
+        done = self.engines.run("receipts", args)
+        return _mask_value({"exit": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
+
+    # --- watch -------------------------------------------------------------
+    def watch_alerts(self, a: dict) -> dict:
+        folder = self.inside(a.get("folder"))
+        if a.get("verify"):
+            args = ["alerts", "verify", str(folder)]
+        else:
+            args = ["alerts", str(folder)] + (["--open"] if a.get("open") else [])
+        done = self.engines.run("watch", args)
         return _mask_value({"exit": done.returncode, "stdout": done.stdout, "stderr": done.stderr})
 
     # --- dispatch ----------------------------------------------------------
-    def tools(self) -> list[dict]:
-        return [*_FILE_TOOLS, _PROOFS_PAYOUTS, _RECEIPTS_VERIFY, *[t for t, _ in _PENDING]]
+    _HANDLERS: typing.ClassVar[dict] = {
+        "proofs_payouts": proofs_payouts,
+        "proofs_gross_to_net": proofs_gross_to_net,
+        "proofs_webhooks": proofs_webhooks,
+        "proofs_recurring": proofs_recurring,
+        "guard_check": guard_check,
+        "receipts_verify": receipts_verify,
+        "watch_alerts": watch_alerts,
+    }
 
-    def _call(self, name: str, args: dict) -> dict:
-        if name in {"list_files", "check_file", "read_file"}:
-            return self._proxy(name, args)
-        if name == "proofs_payouts":
-            return self.proofs_payouts(args)
-        if name == "receipts_verify":
-            return self.receipts_verify(args)
-        for tool, handler in _PENDING:
-            if tool["name"] == name:
-                return handler(self, args)
-        raise Refused("unknown tool")
+    def tools(self) -> list[dict]:
+        return [*_FILE_TOOLS, *_OTHER_TOOLS]
 
     def answer(self, msg: dict):
-        """The answer to one message; a notification (no id) gets none."""
         if "id" not in msg:
             return None
         msg_id = msg["id"]
@@ -336,21 +443,24 @@ class Server:
         elif method == "tools/call":
             name = msg.get("params", {}).get("name")
             args = msg.get("params", {}).get("arguments") or {}
-            # A file-tool proxy already returns the engine's own result shape; wrap the rest ourselves.
             if name in {"list_files", "check_file", "read_file"}:
                 try:
                     return {"jsonrpc": "2.0", "id": msg_id, "result": self._proxy(name, args)}
                 except Refused as why:
                     return {"jsonrpc": "2.0", "id": msg_id, "result": _text_error(str(why))}
-            try:
-                value = self._call(name, args)
-                result = {
-                    "content": [{"type": "text", "text": json.dumps(value)}],
-                    "structuredContent": value,
-                    "isError": False,
-                }
-            except Refused as why:
-                result = _text_error(str(why))
+            handler = self._HANDLERS.get(name)
+            if handler is None:
+                result = _text_error("unknown tool")
+            else:
+                try:
+                    value = handler(self, args)
+                    result = {
+                        "content": [{"type": "text", "text": json.dumps(value)}],
+                        "structuredContent": value,
+                        "isError": False,
+                    }
+                except Refused as why:
+                    result = _text_error(str(why))
         else:
             return _error(msg_id, -32601, "unknown method")
         return {"jsonrpc": "2.0", "id": msg_id, "result": result}
@@ -369,10 +479,6 @@ class Server:
                 child.kill()
 
 
-def _text_error(message: str) -> dict:
-    return {"content": [{"type": "text", "text": message}], "isError": True}
-
-
 def _version() -> str:
     from quarter import VERSION
 
@@ -380,7 +486,6 @@ def _version() -> str:
 
 
 def serve(root: Path, stdin=None, stdout=None) -> int:
-    """Read one JSON-RPC message a line from stdin, write each answer to stdout."""
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
     server = Server(root)

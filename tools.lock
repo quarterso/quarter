@@ -1,7 +1,8 @@
 {
-  "//": "Quarter engines the bundle pins (R2 section 3). The quarter command, the MCP server and the plugin all run exactly these. scripts/verify-toolslock.py checks each archive's SHA-256 and runs `gh attestation verify FILE --repo quarterso/<tool>` before a build uses it. recurring is NOT pinned yet: it joins after the next proofs release.",
-  "lockfile_version": 1,
+  "//": "The published Quarter engine releases the bundle pins (R2 section 3). scripts/fetch-engines.py downloads the pinned asset for this machine, checks its SHA-256 against assets[] here and runs `gh attestation verify --repo quarterso/<tool> --signer-workflow quarterso/<tool>/.github/workflows/release.yml`, then unpacks it; it fails closed on any mismatch. The MCP server checks each extracted engine's SHA-256 against engine_sha256 before it runs it, and refuses on a mismatch (no network at runtime).",
+  "lockfile_version": 2,
   "generated_for": "quarter one-plugin bundle (mcp-one)",
+  "target": "x86_64-unknown-linux-gnu",
   "tools": {
     "ingest": {
       "repo": "quarterso/ingest",
@@ -11,52 +12,84 @@
       "contract": "quarter-files-read/1",
       "schema_version": "0.1.0",
       "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/ingest", "signer": "github-actions release.yml", "verified": false}
+      "asset": "quarter-ingest-v0.3.2-x86_64-unknown-linux-gnu.tar.gz",
+      "assets": {
+        "quarter-ingest-v0.3.2-aarch64-apple-darwin.tar.gz": "b7d62e711ff5ab2969b56d4b945f74e978057e32ba1d57223d6d3136e666ac19",
+        "quarter-ingest-v0.3.2-x86_64-apple-darwin.tar.gz": "83b4a4e68f4ccfee92e5eca6388ecf986c520105c41023397151f80db83ccaad",
+        "quarter-ingest-v0.3.2-x86_64-unknown-linux-gnu.tar.gz": "b9f3edd995488c6ec9a449f172b9b72bb229c4e37513c8e4b913efe57afeb6e1"
+      },
+      "entry": "quarter-ingest",
+      "engine_sha256": "df43b4cd1ff752abe34e5b73fd234803cf8304f90346f252df51b99e5436c644",
+      "attestation": {"repo": "quarterso/ingest", "signer_workflow": "quarterso/ingest/.github/workflows/release.yml"}
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.2",
-      "tag": "v0.3.2",
-      "artifacts": ["quarter-proofs.pyz"],
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/proofs", "signer": "github-actions release.yml", "verified": false}
-    },
-    "flows": {
-      "repo": "quarterso/flows",
-      "version": "0.3.2",
-      "tag": "v0.3.2",
-      "artifacts": ["quarter-flows.pyz"],
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/flows", "signer": "github-actions release.yml", "verified": false}
+      "version": "0.3.3",
+      "tag": "v0.3.3",
+      "note": "superset of 0.3.2; adds `recurring` and the payouts-report refusal. Used for payouts, gross-to-net, webhooks and recurring. recurring REQUIRES >= 0.3.3.",
+      "asset": "quarter-proofs-v0.3.3.tar.gz",
+      "assets": {
+        "quarter-proofs-v0.3.3.tar.gz": "50810e02e04f3b3615556693a5b377918562526903b7e7b07e54b81748b107b6"
+      },
+      "entry": "python/bin/quarter-proofs",
+      "package_dir": "python/quarter",
+      "engine_sha256": "f7b6bc0ca20cd537f90b7f59aaf6d211e0c6e4f8e3b0e159b306d25dd5ff15b1",
+      "attestation": {"repo": "quarterso/proofs", "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"}
     },
     "receipts": {
       "repo": "quarterso/receipts",
       "version": "0.3.2",
       "tag": "v0.3.2",
       "binaries": ["quarter-receipt"],
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/receipts", "signer": "github-actions release.yml", "verified": false}
+      "asset": "quarter-receipt-v0.3.2-x86_64-unknown-linux-gnu.tar.gz",
+      "assets": {
+        "quarter-receipt-v0.3.2-aarch64-apple-darwin.tar.gz": "086737b74d18979f6e3dfd74eff4e03c4f8b985e3bf6509a34801baf80e0d86a",
+        "quarter-receipt-v0.3.2-x86_64-apple-darwin.tar.gz": "103eab4f8b64b97dd1c1bc29f2ffd52fd553af776702129e40f3fc3531d03b04",
+        "quarter-receipt-v0.3.2-x86_64-unknown-linux-gnu.tar.gz": "670328cbec4af859900c5da1029f051f3b0dd670751832b9ec59d4e25f819dd6"
+      },
+      "entry": "quarter-receipt",
+      "engine_sha256": "08db723b07483b827b76149814b56d397317778ce2426e9db288c3f634caccfc",
+      "attestation": {"repo": "quarterso/receipts", "signer_workflow": "quarterso/receipts/.github/workflows/release.yml"}
     },
     "guard": {
       "repo": "quarterso/guard",
       "version": "0.3.0",
       "tag": "v0.3.0",
-      "status": "not bundled yet (F4): engine not reachable offline; guard_check returns a clear not-bundled answer",
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/guard", "signer": "github-actions release.yml", "verified": false}
+      "binaries": ["quarter-guard"],
+      "asset": "quarter-guard-v0.3.0-x86_64-unknown-linux-gnu.tar.gz",
+      "assets": {
+        "quarter-guard-v0.3.0-aarch64-apple-darwin.tar.gz": "3cc2afe6f1de022384c90d650bf43e7b5f65c08de4ea4da2a6adeb32df6c30c6",
+        "quarter-guard-v0.3.0-x86_64-apple-darwin.tar.gz": "d3797f658bf03dee688f96073c2f95fcf75c248df44488dbf15bb220514e039a",
+        "quarter-guard-v0.3.0-x86_64-unknown-linux-gnu.tar.gz": "41278c9c748e2dd623daa7f7e28c2d979d2b449014a9e0c6c67e89c98ca5f799"
+      },
+      "entry": "quarter-guard",
+      "engine_sha256": "eb1e6e7d2f4cddb13ab62d7a991b9613ddbd1503f955204c9613e0d479223556",
+      "attestation": {"repo": "quarterso/guard", "signer_workflow": "quarterso/guard/.github/workflows/release.yml"}
     },
     "watch": {
       "repo": "quarterso/watch",
       "version": "0.3.2",
       "tag": "v0.3.2",
-      "status": "not bundled yet (F5): engine not reachable offline; watch_alerts returns a clear not-bundled answer",
-      "archive_sha256": {},
-      "attestation": {"repo": "quarterso/watch", "signer": "github-actions release.yml", "verified": false}
+      "asset": "quarter-watch.pyz",
+      "assets": {
+        "quarter-watch.pyz": "335e6c0d099994fea23e2223f765289d44558d6b7eda0806af3fac02ce493630"
+      },
+      "entry": "quarter-watch.pyz",
+      "engine_sha256": "335e6c0d099994fea23e2223f765289d44558d6b7eda0806af3fac02ce493630",
+      "attestation": {"repo": "quarterso/watch", "signer_workflow": "quarterso/watch/.github/workflows/release.yml"}
+    },
+    "flows": {
+      "repo": "quarterso/flows",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "note": "pinned by the bundle; no MCP tool calls flows, so fetch-engines does not fetch it for this server.",
+      "asset": "quarter-flows-v0.3.2.tar.gz",
+      "assets": {
+        "quarter-flows-v0.3.2.tar.gz": "9dfeaa7852b45b9373475461c2131a769db580a4d1a99d65a4f95b3026ec0143"
+      },
+      "attestation": {"repo": "quarterso/flows", "signer_workflow": "quarterso/flows/.github/workflows/release.yml"}
     }
   },
-  "not_pinned": {
-    "recurring": "joins after the next proofs release (per the one-plugin plan)"
-  },
-  "offline_note": "archive_sha256 is empty and attestation.verified is false because the released archives were not fetched: this bundle was built with NO network. The observed local engine build is 0.3.0 (quarter-ingest 0.3.0, contract/schema hash above), while the pins name the released 0.3.2. verify-toolslock.py fills and verifies these when run with network against the release tags."
+  "mcp_engines": ["ingest", "proofs", "receipts", "guard", "watch"],
+  "not_pinned": {}
 }

@@ -2,7 +2,7 @@
   "name": "quarter",
   "displayName": "Quarter",
   "version": "0.3.2",
-  "description": "One read-only front door to every Quarter engine for AI coders. The quarter MCP server exposes one tool per job: list_files, check_file, read_file (Quarter Ingest), proofs_payouts and receipts_verify, with proofs_gross_to_net, proofs_webhooks, guard_check and watch_alerts wired for when their engines land. Every tool is confined to one folder, opens no network, and masks cards, long digit runs and e-mails. Includes the Quarter Guard money skills (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only.",
+  "description": "One read-only front door to every Quarter engine for AI coders. The quarter MCP server exposes one tool per job: list_files, check_file, read_file (Quarter Ingest), proofs_payouts, proofs_gross_to_net, proofs_webhooks, proofs_recurring (Quarter Proofs), guard_check (Quarter Guard), receipts_verify (Quarter Receipts) and watch_alerts (Quarter Watch). Every tool runs the published, pinned engine (tools.lock, verified by SHA-256 and attestation), is confined to one folder, opens no network, and masks cards, long digit runs and e-mails. Includes the Quarter Guard money skills (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only.",
   "author": {
     "name": "Quarter"
   },
@@ -27,17 +27,11 @@
       "description": "The quarter command, a name on PATH or a full path (the release bundle ships quarter.pyz).",
       "default": "quarter"
     },
-    "ingest_bin": {
-      "type": "string",
-      "title": "Quarter Ingest command",
-      "description": "The quarter-ingest binary, a name on PATH or a full path.",
-      "default": "quarter-ingest"
-    },
-    "receipt_bin": {
-      "type": "string",
-      "title": "Quarter Receipts command",
-      "description": "The quarter-receipt binary, a name on PATH or a full path.",
-      "default": "quarter-receipt"
+    "engines_dir": {
+      "type": "directory",
+      "title": "Engines folder",
+      "description": "The folder scripts/fetch-engines.py filled with the pinned, verified engines (ingest, proofs, receipts, guard, watch). Run fetch-engines once at install.",
+      "required": true
     }
   }
 }

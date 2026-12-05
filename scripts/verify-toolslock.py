@@ -46,9 +46,9 @@ def load(path: Path) -> dict:
 def verify(data: dict, archives: Path | None) -> int:
     ok = True
     for name, t in data["tools"].items():
-        shas = t.get("archive_sha256") or {}
+        shas = t.get("assets") or {}
         if not shas:
-            print(f"{name}: no archive SHA-256 pinned yet (offline); shape ok")
+            print(f"{name}: no asset SHA-256 pinned; shape ok")
             continue
         for fname, want in shas.items():
             if archives is None:

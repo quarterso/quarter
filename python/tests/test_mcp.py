@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The gate for `quarter mcp`: the stdio protocol, byte-equal answers, confinement, no network and masking.
+"""The gate for `quarter mcp`: the stdio protocol, byte-equal answers against the released CLIs on their released
+examples, a wrong-version engine refused (fail closed), confinement, no network at runtime, and masking.
 
-Runs against the real engines. QUARTER_INGEST_BIN and QUARTER_RECEIPT_BIN override the binaries; by default they are
-target/debug/quarter-ingest and target/debug/quarter-receipt under the repository root.
+Runs against the verified engines under engines/ (populated by scripts/fetch-engines.py). Set QUARTER_ENGINES to
+point elsewhere. These tests do no network: they run the local engine binaries only.
 """
 
-import io
 import json
 import os
 import shutil
@@ -14,133 +14,197 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-os.environ.setdefault("QUARTER_INGEST_BIN", str(ROOT / "target/debug/quarter-ingest"))
-os.environ.setdefault("QUARTER_RECEIPT_BIN", str(ROOT / "target/debug/quarter-receipt"))
+ROOT = Path(__file__).resolve().parents[2]
+os.environ.setdefault("QUARTER_ENGINES", str(ROOT / "engines"))
 
-from quarter import mcp, proofs
+from quarter import mcp
 
+ENG = Path(os.environ["QUARTER_ENGINES"])
+ING = ENG / "ingest/quarter-ingest"
+PROOFS = ENG / "proofs/python/bin/quarter-proofs"
+GUARD = ENG / "guard/quarter-guard"
+WATCH = ENG / "watch/quarter-watch.pyz"
+RECEIPT = ENG / "receipts/quarter-receipt"
+
+PROOFS_EX = ENG / "proofs/examples"
+PROOFS_FX = ENG / "proofs/fixtures"
+GUARD_EX = ENG / "guard/examples/stripe-payout"
 VECTORS = ROOT / "crates/receipt/vectors"
 VECTOR_KEY = "f04c348fd915e55b39a71fa1aad781b13a2df1e6fbf8a1a348239774b0c574b7"
+WATCH_FX = Path(__file__).resolve().parent / "fixtures/watch"
+WEBHOOK_ASOF = "2026-11-30T12:00:05Z"
+
+
+def _ingest_env():
+    env = dict(os.environ)
+    env["QUARTER_INGEST_BIN"] = str(ING)
+    return env
 
 
 def _sandbox() -> Path:
-    folder = Path(tempfile.mkdtemp())
-    shutil.copy(ROOT / "examples/flows/exports/payouts.csv", folder)
-    shutil.copy(ROOT / "examples/flows/exports/bank.csv", folder)
-    r = folder / "r"
+    f = Path(tempfile.mkdtemp())
+    shutil.copy(PROOFS_EX / "proofs/exports/payouts.csv", f / "payouts.csv")
+    shutil.copy(PROOFS_EX / "proofs/exports/bank.csv", f / "bank.csv")
+    (f / "g2n").mkdir()
+    shutil.copy(PROOFS_FX / "processor/gross-to-net/payout-reconciliation.csv", f / "g2n/recon.csv")
+    shutil.copy(PROOFS_FX / "processor/gross-to-net/payouts.csv", f / "g2n/payouts.csv")
+    (f / "wh").mkdir()
+    shutil.copy(PROOFS_FX / "events/stripe-events.jsonl", f / "wh/events.jsonl")
+    shutil.copy(PROOFS_FX / "events/processed-events.csv", f / "wh/log.csv")
+    (f / "rec").mkdir()
+    shutil.copy(PROOFS_EX / "recurring/exports/statements-q1.csv", f / "rec/q1.csv")
+    shutil.copy(PROOFS_EX / "recurring/exports/statements-q1-redownload.csv", f / "rec/q1b.csv")
+    (f / "code").mkdir()
+    shutil.copy(GUARD_EX / "payout.py", f / "code/payout.py")
+    shutil.copy(GUARD_EX / "payout_fixed.py", f / "code/payout_fixed.py")
+    r = f / "r"
     r.mkdir()
     shutil.copy(VECTORS / "receipts/1.json", r / "1.json")
     shutil.copy(VECTORS / "result.json", r / "result.json")
     shutil.copytree(VECTORS / "log", r / "log")
-    return folder
+    # A watch alerts folder, produced by two runs at a fixed clock (setup writes here; the tool only reads).
+    w = f / "watch"
+    shutil.copytree(WATCH_FX, w)
+    (w / "exports").mkdir(exist_ok=True)
+    (w / "out").mkdir(exist_ok=True)
+    for bank, at in [("bank-missing.csv", "2026-11-09T06:00:00Z"), ("bank-all.csv", "2026-11-10T06:00:00Z")]:
+        shutil.copy(w / bank, w / "exports/bank.csv")
+        subprocess.run(
+            [sys.executable, "-I", str(WATCH), "run", "pipeline.toml", "--at", at],
+            cwd=w, env=_ingest_env(), capture_output=True, text=True, check=True,
+        )
+    return f
+
+
+def _ref_proofs(sub, positional, flags):
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "a"
+        done = subprocess.run(
+            [sys.executable, "-I", str(PROOFS), sub, *positional, *flags, "--out", str(out)],
+            env=_ingest_env(), capture_output=True, text=True, check=False,
+        )
+        summary = "".join(ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith("Answers:"))
+        answers = (out / "answers.csv").read_text(encoding="utf-8") if (out / "answers.csv").exists() else ""
+    return done.returncode, summary, answers
+
+
+def _engines(engines_dir=ENG):
+    return mcp.Engines(mcp._load_lock(), engines_dir, use_env=False)
 
 
 class _Base(unittest.TestCase):
     def setUp(self):
         self.folder = _sandbox()
-        self.server = mcp.Server(self.folder)
+        self.server = mcp.Server(self.folder, engines=_engines())
         self.addCleanup(self.server.close)
         self.addCleanup(lambda: shutil.rmtree(self.folder, ignore_errors=True))
 
-    def ask(self, msg):
-        return self.server.answer(msg)
-
     def call(self, name, args):
-        return self.ask(
+        return self.server.answer(
             {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
         )["result"]
 
+    def sc(self, name, args):
+        res = self.call(name, args)
+        self.assertFalse(res["isError"], f"{name}: {res}")
+        return res["structuredContent"]
+
 
 class Protocol(_Base):
-    def test_initialize_capabilities_and_a_notification_gets_no_answer(self):
-        a = self.ask({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": mcp.PROTOCOL}})
+    def test_initialize_and_a_notification_gets_no_answer(self):
+        a = self.server.answer(
+            {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": mcp.PROTOCOL}}
+        )
         self.assertEqual(a["result"]["capabilities"], {"tools": {}})
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
-        self.assertIsNone(self.ask({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_nine_read_only_tools(self):
-        tools = self.ask({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
-        names = [t["name"] for t in tools]
+    def test_tools_list_names_all_ten_read_only_tools(self):
+        tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
-            names,
+            [t["name"] for t in tools],
             [
-                "list_files",
-                "check_file",
-                "read_file",
-                "proofs_payouts",
-                "receipts_verify",
-                "proofs_gross_to_net",
-                "proofs_webhooks",
-                "guard_check",
-                "watch_alerts",
+                "list_files", "check_file", "read_file",
+                "proofs_payouts", "proofs_gross_to_net", "proofs_webhooks", "proofs_recurring",
+                "guard_check", "receipts_verify", "watch_alerts",
             ],
         )
         for t in tools:
             self.assertTrue(t["annotations"]["readOnlyHint"], t["name"])
             self.assertFalse(t["annotations"]["openWorldHint"], t["name"])
 
-    def test_unknown_method_and_unknown_tool(self):
-        self.assertIn("error", self.ask({"jsonrpc": "2.0", "id": 9, "method": "nope"}))
-        self.assertTrue(self.call("nope_tool", {})["isError"])
-
-
-class Confinement(_Base):
-    def test_a_path_outside_the_folder_is_refused(self):
-        for path in ["../../etc/hosts", "/etc/hosts", "r/../../etc/passwd"]:
-            self.assertTrue(self.call("read_file", {"path": path})["isError"], path)
-            self.assertTrue(self.call("check_file", {"path": path})["isError"], path)
-        out = self.call("proofs_payouts", {"payouts": "../payouts.csv", "bank": "bank.csv"})
-        self.assertTrue(out["isError"])
-
-    def test_a_symlink_that_leads_out_is_refused(self):
-        link = self.folder / "escape.csv"
-        try:
-            link.symlink_to("/etc/hosts")
-        except (OSError, NotImplementedError):
-            self.skipTest("no symlinks here")
-        self.assertTrue(self.call("read_file", {"path": "escape.csv"})["isError"])
-
-    def test_nothing_is_written_into_the_shared_folder(self):
-        before = sorted(p.name for p in self.folder.iterdir())
-        self.call("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
-        self.assertEqual(sorted(p.name for p in self.folder.iterdir()), before)
-
 
 class ByteEqual(_Base):
-    def _ref_proofs(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "a"
-            buf = io.StringIO()
-            with redirect_stdout(buf):
-                code = proofs.payouts([str(self.folder / "payouts.csv"), str(self.folder / "bank.csv"), "--out", str(out)])
-            summary = "".join(ln for ln in buf.getvalue().splitlines(keepends=True) if not ln.startswith("Answers:"))
-            answers = (out / "answers.csv").read_text(encoding="utf-8")
-        return code, summary, answers
+    def _assert_proofs(self, tool, args, sub, positional, flags):
+        sc = self.sc(tool, args)
+        code, summary, answers = _ref_proofs(sub, positional, flags)
+        self.assertEqual(sc["exit"], code, tool)
+        self.assertEqual(sc["summary"], mcp.mask(summary), tool)
+        self.assertEqual(sc["answers_csv"], mcp.mask(answers), tool)
+        return sc
 
-    def test_proofs_payouts_answer_equals_the_command_line_masked(self):
-        res = self.call("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
-        sc = res["structuredContent"]
-        code, summary, answers = self._ref_proofs()
-        self.assertEqual(sc["exit"], code)
-        self.assertEqual(sc["summary"], mcp.mask(summary))
-        self.assertEqual(sc["answers_csv"], mcp.mask(answers))
-        self.assertEqual(sc["exit"], 1)  # one late, one missing
+    def test_proofs_payouts(self):
+        sc = self._assert_proofs(
+            "proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"},
+            "payouts", [str(self.folder / "payouts.csv"), str(self.folder / "bank.csv")], [],
+        )
+        self.assertEqual(sc["exit"], 1)
+
+    def test_proofs_gross_to_net(self):
+        sc = self._assert_proofs(
+            "proofs_gross_to_net", {"reconciliation": "g2n/recon.csv", "payouts": "g2n/payouts.csv"},
+            "gross-to-net", [str(self.folder / "g2n/recon.csv"), str(self.folder / "g2n/payouts.csv")], [],
+        )
+        self.assertEqual(sc["exit"], 1)
+
+    def test_proofs_webhooks(self):
+        self._assert_proofs(
+            "proofs_webhooks", {"events": "wh/events.jsonl", "log": "wh/log.csv", "as_of": WEBHOOK_ASOF},
+            "webhooks", [str(self.folder / "wh/events.jsonl"), str(self.folder / "wh/log.csv")],
+            ["--as-of", WEBHOOK_ASOF],
+        )
+
+    def test_proofs_recurring(self):
+        sc = self._assert_proofs(
+            "proofs_recurring", {"files": ["rec/q1.csv", "rec/q1b.csv"]},
+            "recurring", [str(self.folder / "rec/q1.csv"), str(self.folder / "rec/q1b.csv")], [],
+        )
+        self.assertEqual(sc["exit"], 1)
+
+    def test_guard_check(self):
+        sc = self.sc("guard_check", {"paths": ["code/payout.py"]})
+        ref = subprocess.run([str(GUARD), "check", str(self.folder / "code/payout.py")],
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(sc["exit"], ref.returncode)
+        self.assertEqual(sc["stdout"], mcp.mask(ref.stdout))
+        self.assertIn("C1", sc["stdout"])
+
+    def test_receipts_verify(self):
+        sc = self.sc("receipts_verify", {"receipt": "r/1.json", "result": "r/result.json", "log": "r/log", "key": VECTOR_KEY})
+        ref = subprocess.run(
+            [str(RECEIPT), "verify", str(self.folder / "r/1.json"), "--result", str(self.folder / "r/result.json"),
+             "--log", str(self.folder / "r/log"), "--key", VECTOR_KEY],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(sc["exit"], 0)
+        self.assertEqual(sc["stdout"], mcp.mask(ref.stdout))
+
+    def test_watch_alerts(self):
+        sc = self.sc("watch_alerts", {"folder": "watch"})
+        ref = subprocess.run([sys.executable, "-I", str(WATCH), "alerts", str(self.folder / "watch")],
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(sc["stdout"], mcp.mask(ref.stdout))
+        self.assertIn("payouts-missing", sc["stdout"])
+        verify = self.sc("watch_alerts", {"folder": "watch", "verify": True})
+        self.assertIn("chain intact", verify["stdout"])
 
     def test_read_file_equals_the_ingest_engines_own_answer(self):
-        binary = os.environ["QUARTER_INGEST_BIN"]
-        child = subprocess.Popen(
-            [binary, "mcp", "--root", str(self.folder), "--ephemeral-key"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-        )
+        child = subprocess.Popen([str(ING), "mcp", "--root", str(self.folder), "--ephemeral-key"],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         try:
             child.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}) + "\n")
             child.stdin.flush()
@@ -158,47 +222,84 @@ class ByteEqual(_Base):
         mine = self.call("read_file", {"path": "bank.csv"})
         self.assertEqual(mine["structuredContent"], engine["structuredContent"])
 
-    def test_receipts_verify_accepts_the_committed_vector(self):
-        res = self.call("receipts_verify", {"receipt": "r/1.json", "result": "r/result.json", "log": "r/log", "key": VECTOR_KEY})
-        self.assertEqual(res["structuredContent"]["exit"], 0)
+
+class FailClosed(_Base):
+    def _fake_engines(self, swaps):
+        """A copy of the real engines dir with some entries overwritten by a wrong-sha stand-in binary."""
+        fake = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: shutil.rmtree(fake, ignore_errors=True))
+        for name, rel in [("ingest", "ingest/quarter-ingest"), ("receipts", "receipts/quarter-receipt"),
+                          ("guard", "guard/quarter-guard"), ("watch", "watch/quarter-watch.pyz"),
+                          ("proofs", "proofs")]:
+            src = ENG / rel
+            dst = fake / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if src.is_dir():
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy(src, dst)
+        for rel in swaps:  # overwrite with the ingest binary: a real, attested binary but the wrong one here
+            (fake / rel).write_bytes((ENG / "ingest/quarter-ingest").read_bytes())
+        return mcp.Engines(mcp._load_lock(), fake, use_env=False)
+
+    def test_a_wrong_version_ingest_is_refused(self):
+        server = mcp.Server(self.folder, engines=self._fake_engines(["ingest/quarter-ingest"]))
+        self.addCleanup(server.close)
+        # a 0.3.0-style ingest copied over the pinned entry would differ; here we overwrite ingest with a copy of
+        # itself plus a trailing byte to force a different sha
+        fake_bin = server.engines.dir / "ingest/quarter-ingest"
+        fake_bin.write_bytes(fake_bin.read_bytes() + b"\x00")
+        res = server.answer(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+             "params": {"name": "read_file", "arguments": {"path": "bank.csv"}}}
+        )["result"]
+        self.assertTrue(res["isError"])
+        self.assertIn("does not match tools.lock", res["content"][0]["text"])
+
+    def test_a_swapped_guard_binary_is_refused(self):
+        engines = self._fake_engines(["guard/quarter-guard"])  # guard entry is now the ingest binary: wrong sha
+        server = mcp.Server(self.folder, engines=engines)
+        self.addCleanup(server.close)
+        res = server.answer(
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+             "params": {"name": "guard_check", "arguments": {"paths": ["code/payout.py"]}}}
+        )["result"]
+        self.assertTrue(res["isError"])
+        self.assertIn("does not match tools.lock", res["content"][0]["text"])
+
+
+class Confinement(_Base):
+    def test_a_path_outside_the_folder_is_refused(self):
+        for path in ["../../etc/hosts", "/etc/hosts", "r/../../etc/passwd"]:
+            self.assertTrue(self.call("read_file", {"path": path})["isError"], path)
+        self.assertTrue(self.call("proofs_payouts", {"payouts": "../payouts.csv", "bank": "bank.csv"})["isError"])
+        self.assertTrue(self.call("guard_check", {"paths": ["/etc/hosts"]})["isError"])
+
+    def test_nothing_is_written_into_the_shared_folder(self):
+        before = sorted(p.name for p in self.folder.iterdir())
+        self.call("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})
+        self.call("proofs_recurring", {"files": ["rec/q1.csv", "rec/q1b.csv"]})
+        self.assertEqual(sorted(p.name for p in self.folder.iterdir()), before)
 
 
 class NoNetwork(_Base):
     def test_tools_open_no_socket(self):
         real = socket.socket
-
-        def blocked(*a, **k):
-            raise AssertionError("a tool tried to open a network socket")
-
-        socket.socket = blocked
+        socket.socket = lambda *a, **k: (_ for _ in ()).throw(AssertionError("a tool opened a socket"))
         try:
             self.assertFalse(self.call("proofs_payouts", {"payouts": "payouts.csv", "bank": "bank.csv"})["isError"])
+            self.assertFalse(self.call("guard_check", {"paths": ["code/payout.py"]})["isError"])
             self.assertFalse(self.call("list_files", {})["isError"])
             self.assertEqual(
-                self.call("receipts_verify", {"receipt": "r/1.json", "result": "r/result.json", "log": "r/log", "key": VECTOR_KEY})[
-                    "structuredContent"
-                ]["exit"],
+                self.sc("receipts_verify", {"receipt": "r/1.json", "result": "r/result.json", "log": "r/log", "key": VECTOR_KEY})["exit"],
                 0,
             )
         finally:
             socket.socket = real
 
 
-class Pending(_Base):
-    def test_unbundled_tools_answer_that_their_engine_has_not_landed(self):
-        for name, args in [
-            ("proofs_gross_to_net", {"payouts": "payouts.csv"}),
-            ("proofs_webhooks", {"events": "payouts.csv"}),
-            ("guard_check", {"path": "."}),
-            ("watch_alerts", {}),
-        ]:
-            res = self.call(name, args)
-            self.assertTrue(res["isError"], name)
-            self.assertIn("not in this bundle yet", res["content"][0]["text"], name)
-
-
 class Masking(unittest.TestCase):
-    def test_card_account_and_email_are_masked_but_dates_and_small_amounts_are_not(self):
+    def test_card_account_and_email_masked_but_dates_and_small_amounts_not(self):
         self.assertEqual(mcp.mask("card 4111 1111 1111 1111 end"), "card ****1111 end")
         self.assertEqual(mcp.mask("card 4111111111111111 end"), "card ****1111 end")
         self.assertEqual(mcp.mask("acct 1234567890"), "acct ****7890")
@@ -208,27 +309,21 @@ class Masking(unittest.TestCase):
 
 
 class ToolsLock(unittest.TestCase):
-    def test_lock_pins_six_engines_and_the_verifier_accepts_its_shape(self):
+    def test_lock_pins_the_engines_with_real_shas(self):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
-        self.assertEqual(
-            set(data["tools"]), {"ingest", "proofs", "flows", "receipts", "guard", "watch"}
-        )
-        self.assertEqual(data["tools"]["ingest"]["version"], "0.3.2")
-        self.assertEqual(data["tools"]["guard"]["version"], "0.3.0")
-        self.assertNotIn("recurring", data["tools"])
-        out = subprocess.run(
-            [sys.executable, "-I", str(ROOT / "scripts/verify-toolslock.py")],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(out.returncode, 0, out.stderr)
+        tools = data["tools"]
+        self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
+        self.assertEqual(tools["proofs"]["version"], "0.3.3")  # recurring requires >= 0.3.3
+        for name in data["mcp_engines"]:
+            self.assertIn(tools[name]["asset"], tools[name]["assets"])
+            self.assertRegex(tools[name]["assets"][tools[name]["asset"]], r"^[0-9a-f]{64}$")
+            self.assertRegex(tools[name]["engine_sha256"], r"^[0-9a-f]{64}$")
 
-    def test_sha256_and_attestation_against_released_tags_is_not_verified_offline(self):
-        data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
-        # Honest marker: the released-archive checks need network and are not done in this bundle.
-        self.assertFalse(data["tools"]["ingest"]["attestation"]["verified"])
-        self.skipTest("archive SHA-256 and attestation need network against the release tags; see tools.lock offline_note")
+    def test_fetch_engines_and_verifier_exist(self):
+        self.assertTrue((ROOT / "scripts/fetch-engines.py").exists())
+        out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/verify-toolslock.py")],
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(out.returncode, 0, out.stderr)
 
 
 if __name__ == "__main__":

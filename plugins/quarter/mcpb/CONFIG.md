@@ -1,15 +1,30 @@
 # Run the quarter MCP server in any client
 
-The server is one command: `quarter mcp --root FOLDER`, read only and offline. Point each client at the `quarter`
-command (the release bundle ships `quarter.pyz`), and set the folder it may read. The engine binaries
-`quarter-ingest` and `quarter-receipt` must be on PATH or named by `QUARTER_INGEST_BIN` and `QUARTER_RECEIPT_BIN`.
+The server is one command: `quarter mcp --root FOLDER`, read only and offline at runtime. Point each client at the
+`quarter` command (the release bundle ships `quarter.pyz`) and set the folder it may read.
+
+## Engines: fetched and verified at install (the decision)
+
+This bundle does not ship the engine binaries. On install you run, once, with network and the `gh` CLI:
+
+```sh
+python3 -I scripts/fetch-engines.py --engines <engines-folder>
+```
+
+It downloads each engine release asset pinned in `tools.lock` for your machine, checks its SHA-256 against the lock
+and runs `gh attestation verify --repo quarterso/<tool> --signer-workflow quarterso/<tool>/.github/workflows/release.yml`,
+then unpacks it. It fails closed on any mismatch. Point the server at that folder with `QUARTER_ENGINES`. The server
+re-checks each engine's SHA-256 against `tools.lock` before it runs it, so a wrong or swapped version never answers.
+
+(The alternative, bundling the verified engines for one target inside the `.mcpb`, is left to a per-target build; the
+fetch-at-install path keeps one bundle correct for every machine and keeps the verification in the open.)
 
 These snippets are a starting point. Lane D owns the final per client exports; keep this file in step with them.
 
 ## Claude Desktop (.mcpb)
 
-Install `quarter.mcpb` (built from `plugins/quarter/mcpb/manifest.json`). Claude Desktop asks for the files folder
-and the command paths from `user_config`.
+Install `quarter.mcpb` (built from `plugins/quarter/mcpb/manifest.json`). It asks for the files folder, the `quarter`
+command and the engines folder.
 
 ## Codex CLI, and any tool that reads a JSON mcpServers block (Cursor, VS Code, Windsurf)
 
@@ -20,17 +35,16 @@ and the command paths from `user_config`.
       "command": "quarter",
       "args": ["mcp", "--root", "/absolute/path/to/your/exports"],
       "env": {
-        "QUARTER_INGEST_BIN": "quarter-ingest",
-        "QUARTER_RECEIPT_BIN": "quarter-receipt"
+        "QUARTER_ENGINES": "/absolute/path/to/engines"
       }
     }
   }
 }
 ```
 
-- Cursor: put it in `.cursor/mcp.json` in your project, or in the global Cursor MCP settings.
-- VS Code: put it under the `mcp.servers` setting (or a `.vscode/mcp.json`), per your MCP extension.
-- Windsurf: put it in the Windsurf MCP config (`mcp_config.json`).
+- Cursor: `.cursor/mcp.json` in your project, or the global Cursor MCP settings.
+- VS Code: the `mcp.servers` setting (or a `.vscode/mcp.json`), per your MCP extension.
+- Windsurf: the Windsurf MCP config (`mcp_config.json`).
 
 ## Zed
 
@@ -41,10 +55,7 @@ and the command paths from `user_config`.
       "command": {
         "path": "quarter",
         "args": ["mcp", "--root", "/absolute/path/to/your/exports"],
-        "env": {
-          "QUARTER_INGEST_BIN": "quarter-ingest",
-          "QUARTER_RECEIPT_BIN": "quarter-receipt"
-        }
+        "env": {"QUARTER_ENGINES": "/absolute/path/to/engines"}
       }
     }
   }

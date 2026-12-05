@@ -8,8 +8,7 @@
         "${user_config.root}"
       ],
       "env": {
-        "QUARTER_INGEST_BIN": "${user_config.ingest_bin}",
-        "QUARTER_RECEIPT_BIN": "${user_config.receipt_bin}"
+        "QUARTER_ENGINES": "${user_config.engines_dir}"
       }
     }
   }

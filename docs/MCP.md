@@ -6,42 +6,50 @@ One read-only front door to every Quarter engine, over stdio:
     quarter mcp --root FOLDER
 
 One JSON-RPC 2.0 message a line (protocol `2025-06-18`). Every tool is read only, confined to the folder, opens no
-network, and masks the text it returns (card numbers, grouped account numbers, runs of six or more digits, and
-e-mail local parts keep at most their last four or their domain). Each tool answers the same as the matching command
-line, byte for byte in its answer fields.
+network at runtime, and masks the text it returns (card numbers, grouped account numbers, runs of six or more digits,
+and e-mail local parts keep at most their last four or their domain). Each tool answers the same as the matching
+command line, byte for byte in its answer fields.
 
-| Tool | Job | Engine | State |
-|---|---|---|---|
-| `list_files` | what is in this folder | ingest | wired (proxies `quarter-ingest mcp`) |
-| `check_file` | what a file is and every problem | ingest | wired |
-| `read_file` | records, each citing its line | ingest | wired |
-| `proofs_payouts` | did every payout reach the bank | proofs | wired (`quarter proofs payouts`) |
-| `receipts_verify` | is the receipt chain intact | receipts | wired (`quarter-receipt verify`) |
-| `proofs_gross_to_net` | what makes up each payout | proofs | advertised; engine not bundled yet |
-| `proofs_webhooks` | missed or double-processed events | proofs | advertised; engine not bundled yet |
-| `guard_check` | money mistakes in code | guard | advertised; engine not bundled yet |
-| `watch_alerts` | what is firing now | watch | advertised; engine not bundled yet |
+| Tool | Job | Engine (pinned by tools.lock) |
+|---|---|---|
+| `list_files` | what is in this folder | ingest 0.3.2 (`quarter-ingest mcp`, proxied) |
+| `check_file` | what a file is and every problem | ingest 0.3.2 |
+| `read_file` | records, each citing its line | ingest 0.3.2 |
+| `proofs_payouts` | did every payout reach the bank | proofs 0.3.3 (`quarter-proofs payouts`) |
+| `proofs_gross_to_net` | what makes up each payout | proofs 0.3.3 (`quarter-proofs gross-to-net`) |
+| `proofs_webhooks` | missed or double-processed events | proofs 0.3.3 (`quarter-proofs webhooks`) |
+| `proofs_recurring` | recurring charges, price rises, duplicates, fees | proofs 0.3.3 (`quarter-proofs recurring`) |
+| `guard_check` | money mistakes in code | guard 0.3.0 (`quarter-guard check`) |
+| `receipts_verify` | is the receipt chain intact | receipts 0.3.2 (`quarter-receipt verify`) |
+| `watch_alerts` | what is firing now | watch 0.3.2 (`quarter-watch alerts`) |
 
 The file tools are proxied to the ingest binary's own MCP server, so their answers, confinement and masking are the
-engine's own. `proofs_payouts` runs the proofs command into a throwaway folder and returns the summary and
-`answers.csv`; nothing is written in the shared folder. `receipts_verify` runs the receipt binary.
+engine's own. The proofs tools run the proofs release into a throwaway folder and return the summary and the
+answers; nothing is written in the shared folder. `guard_check`, `receipts_verify` and `watch_alerts` run their
+release binaries and return the output. Every answer is masked.
 
-The engines are pinned by `tools.lock` at the repository root. The plugin, the `.mcpb` bundle
-(`plugins/quarter/mcpb/manifest.json`) and the slash commands (`plugins/quarter/commands/`) all run this one server.
-Client config snippets are in `plugins/quarter/mcpb/CONFIG.md`.
+## Engines: pinned, fetched and verified
+
+`tools.lock` at the repository root pins each engine to a published release: repo, tag, the release-asset SHA-256 for
+every target, the extracted-entry SHA-256, and the attestation signer workflow. `scripts/fetch-engines.py` downloads
+the asset for this machine, checks its SHA-256 against the lock and runs `gh attestation verify --repo quarterso/<tool>
+--signer-workflow quarterso/<tool>/.github/workflows/release.yml`, then unpacks it into `engines/` and re-checks the
+extracted entry's SHA-256. It fails closed on any mismatch, and runs at install or build time with network, never at
+MCP runtime. `scripts/verify-toolslock.py` re-checks the lock and the downloaded archives.
+
+**Fail closed at runtime.** Before the server runs an engine it recomputes that engine's SHA-256 (a binary or pyz
+file, or a tree digest of the proofs package) and compares it to `tools.lock`. On a mismatch the tool refuses rather
+than answer, so a swapped or wrong-version engine never produces an answer.
+
+The plugin, the `.mcpb` bundle (`plugins/quarter/mcpb/manifest.json`) and the slash commands
+(`plugins/quarter/commands/`) all run this one server. Client config and the engine-fetch decision are in
+`plugins/quarter/mcpb/CONFIG.md`.
 
 ## Not done yet
 
-- **Four tools are advertised but their engines are not in this bundle.** `proofs_gross_to_net`, `proofs_webhooks`,
-  `guard_check` and `watch_alerts` are listed by `tools/list` with `readOnlyHint` so the front door is complete, but a
-  call returns a plain "not in this bundle yet" answer. They wire to real engines as those ship (gross-to-net and
-  webhooks with the next proofs release; guard with F4; watch with F5). `guard` exists as an unmerged crate in another
-  lane's worktree; it was not pulled in here.
-- **`tools.lock` SHA-256 and attestation are not verified against the released tags.** This bundle was built with no
-  network, so the released 0.3.2 archives were not fetched. `archive_sha256` is empty and `attestation.verified` is
-  false. `scripts/verify-toolslock.py` fills and checks them (`gh attestation verify --repo quarterso/<tool>`) when run
-  online. The engines built and tested here are the hub's current 0.3.0, not the pinned 0.3.2.
-- **Job skills (plan section 3) are not added.** The six Quarter Guard coding skills stay. The five slash commands
-  (plan section 4) are added; the plain-language job skills are left for a follow-up.
-- **Editor config snippets are a starting point.** Lane D owns the final Codex, Cursor, VS Code, Windsurf and Zed
-  exports; `CONFIG.md` here is a convenience copy.
+- **flows is pinned but not wired.** `tools.lock` pins flows 0.3.2 for the bundle, but no MCP tool calls it, so
+  `fetch-engines.py` does not fetch it for this server.
+- **Plan section 3 plain-language job skills are not added.** The six Quarter Guard coding skills stay; the five slash
+  commands (plan section 4) are added. Section 4 lists no command for `recurring`, so none was added; the tool is
+  reachable directly and through the `.mcpb` manifest.
+- **The `.mcpb` fetches engines at install rather than bundling them.** See `CONFIG.md` for why.
