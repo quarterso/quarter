@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.4 (2026-12-05)
+
 - **The Quarter logo on every Claude-facing package.** Both `.mcpb` manifests gain `icon` (`icon.png`, the 512 px
   Quarter mark, shipped in the bundle; Claude Desktop shows a local icon), and the release copies it into the bundle.
   The Claude Code plugin gains `icon` (`./logo.png`), which Anthropic's plugin directory shows and Claude Code itself
