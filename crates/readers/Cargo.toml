@@ -17,7 +17,7 @@ hex.workspace = true
 jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 # camt.053 is XML; roxmltree is read only and refuses DTDs by default.
 roxmltree = "0.21"
-schema = { path = "../schema", version = "0.3.2" }
+schema = { path = "../schema", version = "0.3.3" }
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
