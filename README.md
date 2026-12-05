@@ -42,20 +42,24 @@ The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.m
 
 <!-- mcp-name: io.github.quarterso/quarter -->
 
-**Claude Desktop.** Download `quarter-mcp-v<version>.mcpb` from the [latest release](https://github.com/quarterso/quarter/releases) and open it. It bundles the `quarter-ingest` binary for your platform; on first run it asks for the one folder Quarter may read.
+**Claude Desktop.** Download `quarter-mcp-v<version>.mcpb` from the [latest release](https://github.com/quarterso/quarter/releases) and open it. It bundles, for your platform, the published Quarter engines (Ingest, Proofs, Guard, Receipts, Watch), each verified against `tools.lock` when the release was built and checked again before it runs; on first run it asks for the one folder Quarter may read.
 
-**Cursor** (`.cursor/mcp.json`) **or VS Code** (`.vscode/mcp.json`), pointing at a build in a clone:
+**The release archive.** Unpack `quarter-v<version>-<target>.tar.gz`: `quarter.pyz` sits beside `tools.lock` and the verified `engines/`, so `python3 quarter.pyz mcp --root /path/to/exports` serves all ten tools with nothing else to set.
+
+**Cursor** (`.cursor/mcp.json`) **or VS Code** (`.vscode/mcp.json`), pointing at the unpacked archive:
 
 ```json
 {
   "mcpServers": {
     "quarter": {
       "command": "python3",
-      "args": ["-I", "python/bin/quarter", "mcp", "--root", "/path/to/exports"]
+      "args": ["-I", "/path/to/quarter-v<version>-<target>/quarter.pyz", "mcp", "--root", "/path/to/exports"]
     }
   }
 }
 ```
+
+From a clone, run `python3 -I scripts/fetch-engines.py` once (it fetches this machine's pinned engines and checks each one's SHA-256 and build attestation), then use `python/bin/quarter` in place of `quarter.pyz`.
 
 For reading files only, without the payout proofs, point at the single Rust binary instead:
 
@@ -70,7 +74,7 @@ For reading files only, without the payout proofs, point at the single Rust bina
 }
 ```
 
-Which server: use `quarter mcp` for the full set including Quarter Proofs (`proofs_payouts`); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
+Which server: use `quarter mcp` for all ten tools (files, payouts, gross to net, webhooks, recurring charges, money code, receipts and alerts); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
 
 ## Honest limits
 

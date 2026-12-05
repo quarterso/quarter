@@ -54,6 +54,46 @@ jobs:
       # Lists what would be uploaded. It uploads nothing, and publish = false refuses an upload.
       - run: cargo package --locked --no-verify --exclude-lockfile -p schema -p receipt
 
+  # quarter mcp as a user gets it, on a clean macOS runner: the release archive layout (quarter.pyz beside tools.lock
+  # and engines/) and the .mcpb server layout, each started as a client starts it, one tool per engine. The engines
+  # are the pinned, attested releases, verified by fetch-engines.py (SHA-256 and the signer workflow), failing closed.
+  package-smoke:
+    name: quarter mcp package smoke (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: fetch and verify the pinned engines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/fetch-engines.py --engines "$RUNNER_TEMP/engines"
+      - name: the release archive layout
+        run: |
+          set -eu
+          a="$RUNNER_TEMP/archive"
+          mkdir "$a"
+          python3 -I scripts/build-pyz.py "$a/quarter.pyz"
+          cp tools.lock "$a/"
+          cp -R "$RUNNER_TEMP/engines" "$a/engines"
+          python3 -I scripts/smoke-mcp.py --engines "$a/engines" -- python3 -I "$a/quarter.pyz" mcp --root {root}
+      - name: the .mcpb server layout
+        run: |
+          set -eu
+          b="$RUNNER_TEMP/bundle"
+          mkdir -p "$b/server/engines"
+          cp mcpb/manifest.json tools.lock "$b/"
+          cp -r python/quarter "$b/server/quarter"
+          cp -R "$RUNNER_TEMP/engines" "$b/server/engines/darwin-arm64"
+          QUARTER_ENGINES="$b/server/engines/darwin-arm64" python3 -I scripts/smoke-mcp.py \
+            --engines "$b/server/engines/darwin-arm64" -- \
+            python3 -I -c "import sys; sys.path.insert(0, '$b/server'); from quarter.cli import main; sys.exit(main())" \
+            mcp --root {root}
+
   deny:
     name: dependency rules
     runs-on: ubuntu-24.04
