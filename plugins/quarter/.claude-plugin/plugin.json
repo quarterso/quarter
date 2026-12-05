@@ -1,8 +1,8 @@
 {
   "name": "quarter",
   "displayName": "Quarter",
-  "version": "0.3.1",
-  "description": "Finance tools for AI coders. Quarter Ingest: read, check and clean bank and payment export files, each record citing its source line. Quarter Guard: skills for handling money correctly (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only. Quarter Data, the public data MCP, is coming.",
+  "version": "0.3.2",
+  "description": "One read-only front door to every Quarter engine for AI coders. The quarter MCP server exposes one tool per job: list_files, check_file, read_file (Quarter Ingest), proofs_payouts and receipts_verify, with proofs_gross_to_net, proofs_webhooks, guard_check and watch_alerts wired for when their engines land. Every tool is confined to one folder, opens no network, and masks cards, long digit runs and e-mails. Includes the Quarter Guard money skills (minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation). Read-only. Local only.",
   "author": {
     "name": "Quarter"
   },
@@ -15,17 +15,29 @@
     "mcp"
   ],
   "userConfig": {
-    "ingest_root": {
+    "root": {
       "type": "directory",
       "title": "Files folder",
-      "description": "The one folder whose files Quarter Ingest may read. Nothing outside it is read.",
+      "description": "The one folder whose files Quarter may read. Nothing outside it is read, and nothing in it is written.",
       "required": true
+    },
+    "quarter_bin": {
+      "type": "string",
+      "title": "Quarter command",
+      "description": "The quarter command, a name on PATH or a full path (the release bundle ships quarter.pyz).",
+      "default": "quarter"
     },
     "ingest_bin": {
       "type": "string",
       "title": "Quarter Ingest command",
       "description": "The quarter-ingest binary, a name on PATH or a full path.",
       "default": "quarter-ingest"
+    },
+    "receipt_bin": {
+      "type": "string",
+      "title": "Quarter Receipts command",
+      "description": "The quarter-receipt binary, a name on PATH or a full path.",
+      "default": "quarter-receipt"
     }
   }
 }

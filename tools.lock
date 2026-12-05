@@ -1,0 +1,62 @@
+{
+  "//": "Quarter engines the bundle pins (R2 section 3). The quarter command, the MCP server and the plugin all run exactly these. scripts/verify-toolslock.py checks each archive's SHA-256 and runs `gh attestation verify FILE --repo quarterso/<tool>` before a build uses it. recurring is NOT pinned yet: it joins after the next proofs release.",
+  "lockfile_version": 1,
+  "generated_for": "quarter one-plugin bundle (mcp-one)",
+  "tools": {
+    "ingest": {
+      "repo": "quarterso/ingest",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "binaries": ["quarter-ingest"],
+      "contract": "quarter-files-read/1",
+      "schema_version": "0.1.0",
+      "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/ingest", "signer": "github-actions release.yml", "verified": false}
+    },
+    "proofs": {
+      "repo": "quarterso/proofs",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "artifacts": ["quarter-proofs.pyz"],
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/proofs", "signer": "github-actions release.yml", "verified": false}
+    },
+    "flows": {
+      "repo": "quarterso/flows",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "artifacts": ["quarter-flows.pyz"],
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/flows", "signer": "github-actions release.yml", "verified": false}
+    },
+    "receipts": {
+      "repo": "quarterso/receipts",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "binaries": ["quarter-receipt"],
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/receipts", "signer": "github-actions release.yml", "verified": false}
+    },
+    "guard": {
+      "repo": "quarterso/guard",
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "status": "not bundled yet (F4): engine not reachable offline; guard_check returns a clear not-bundled answer",
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/guard", "signer": "github-actions release.yml", "verified": false}
+    },
+    "watch": {
+      "repo": "quarterso/watch",
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "status": "not bundled yet (F5): engine not reachable offline; watch_alerts returns a clear not-bundled answer",
+      "archive_sha256": {},
+      "attestation": {"repo": "quarterso/watch", "signer": "github-actions release.yml", "verified": false}
+    }
+  },
+  "not_pinned": {
+    "recurring": "joins after the next proofs release (per the one-plugin plan)"
+  },
+  "offline_note": "archive_sha256 is empty and attestation.verified is false because the released archives were not fetched: this bundle was built with NO network. The observed local engine build is 0.3.0 (quarter-ingest 0.3.0, contract/schema hash above), while the pins name the released 0.3.2. verify-toolslock.py fills and verifies these when run with network against the release tags."
+}

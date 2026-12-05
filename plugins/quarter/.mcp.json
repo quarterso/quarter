@@ -1,12 +1,16 @@
 {
   "mcpServers": {
-    "quarter-ingest": {
-      "command": "${user_config.ingest_bin}",
+    "quarter": {
+      "command": "${user_config.quarter_bin}",
       "args": [
         "mcp",
         "--root",
-        "${user_config.ingest_root}"
-      ]
+        "${user_config.root}"
+      ],
+      "env": {
+        "QUARTER_INGEST_BIN": "${user_config.ingest_bin}",
+        "QUARTER_RECEIPT_BIN": "${user_config.receipt_bin}"
+      }
     }
   }
 }
