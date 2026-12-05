@@ -8,9 +8,10 @@ Everything here runs on your machine and reads files only. It opens no network c
 
 | Tool | What it does | Status |
 |---|---|---|
-| **Quarter Ingest** (`quarter ingest`) | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Works on our test files. Many public samples are still refused (see Honest limits). |
-| **Quarter Guard** (the money skills) | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
-| **The Quarter plugin** | Quarter Ingest and the Quarter Guard skills in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Works locally. Not in a marketplace yet. |
+| **Quarter Ingest** (`quarter ingest`) | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Released 0.3.2 from its own repository, [quarterso/ingest](https://github.com/quarterso/ingest). Works on our test files. Many public samples are still refused (see Honest limits). |
+| **Quarter Guard** (`quarter-guard`) | Checks Python, JavaScript and TypeScript for money mistakes, such as money in a float, rounding with no rule or a webhook acted on before its signature is checked. No model, no network; text, JSON and SARIF output. | Released 0.3.0 from its own repository, [quarterso/guard](https://github.com/quarterso/guard). |
+| **The money skills** | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
+| **The Quarter plugin** | Quarter Ingest and the money skills in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Installs from this repository: `/plugin marketplace add quarterso/quarter`, then `/plugin install quarter@quarter`. Not in Anthropic's directory yet. |
 | **Quarter Receipts** | Ed25519 receipts over a result and the records it cites, an append-only log, and offline verifiers in Rust and Python. | Works. No independent security review yet. |
 | **Quarter Proofs** (`quarter proofs`) | `quarter proofs payouts payouts.csv bank.csv`: did every payout reach the bank? Each payout gets one answer (landed, late, short, over, missing, failed, or not proved yet), citing the lines in both files it rests on. | Works on synthetic files; tested against the real reader in CI. |
 | **Quarter Flows** (`quarter flows`, v0) | One small `pipeline.toml` names the sources, steps, checks and outputs; `quarter flows run` reads each source once through Quarter Ingest, matches processor payouts to the bank (the Quarter Proofs match), runs the checks and writes CSV, JSON lines or SQLite, every row naming the file lines it came from, with a hash-chained receipt per run. Python 3.11 or newer, standard library only. | Works on synthetic files. Receipts are hash-chained, not signed yet. |
@@ -106,7 +107,7 @@ sh examples/run-all.sh
 | `crates/schema` | One JSON shape for a financial record, canonical bytes and masking |
 | `crates/receipt` | Quarter Receipts: signing, the log and the Rust verifier |
 | `verifiers/python` | A second receipt verifier, standard library only |
-| `plugins/quarter` | The Claude Code plugin and the Quarter Guard money skills |
+| `plugins/quarter` | The Claude Code plugin and the money skills |
 | `verify/` | The Pulley exit check (Python 3.9 or newer, standard library only) |
 | `fixtures/` | Test files Quarter wrote, with invented companies and numbers |
 | `docs/threat-model.md` | What receipts and masking do and do not protect |
