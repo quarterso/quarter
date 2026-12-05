@@ -24,7 +24,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 QUARTER = Path(__file__).resolve().parent.parent / "bin" / "quarter"
-INGEST = os.environ.get("QUARTER_INGEST_BIN")
+# The server runs only the pinned, attested ingest release (it refuses any other binary), so these tests use that one,
+# fetched by scripts/fetch-engines.py, for the server and for the CLI it is compared with.
+_PINNED_INGEST = (
+    Path(os.environ.get("QUARTER_ENGINES", Path(__file__).resolve().parents[2] / "engines")) / "ingest/quarter-ingest"
+)
+INGEST = str(_PINNED_INGEST) if _PINNED_INGEST.exists() else None
 
 # Synthetic exports (the Flows example's shape). One payout landed, one late, one not yet proved.
 PAYOUTS_CSV = (
@@ -175,7 +180,9 @@ def run_cli_proofs(root, out):
     )
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class Protocol(unittest.TestCase):
     def test_initialize_returns_a_protocol_version_and_names_the_server(self):
         tmp, root = make_root()
@@ -231,7 +238,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(ids, ["po_1ExampleLanded", "po_1ExampleLate", "po_1ExampleMissing"])
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class RootEscapes(unittest.TestCase):
     """A .. path, an absolute path and a symlink out of the root must each be refused, never served."""
 
@@ -254,7 +263,9 @@ class RootEscapes(unittest.TestCase):
             self._refuses(s, "escape.csv")
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class AgreesWithCLI(unittest.TestCase):
     def test_proofs_payouts_answers_match_quarter_proofs_payouts(self):
         tmp, root = make_root()
@@ -289,7 +300,9 @@ class AgreesWithCLI(unittest.TestCase):
                 self.assertEqual(str(bank["amount_minor"]), row["bank_amount_minor"], pid)
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class NoNames(unittest.TestCase):
     def test_no_customer_name_or_email_in_the_answer_or_listing_output(self):
         """The money answer and the folder listing never carry a customer name or email (spec gate: beyond the CLI)."""
@@ -337,7 +350,9 @@ class NoNames(unittest.TestCase):
         self.assertIn("****", text)
 
 
-@unittest.skipUnless(INGEST, "set QUARTER_INGEST_BIN to the built quarter-ingest to run")
+@unittest.skipUnless(
+    INGEST, "run scripts/fetch-engines.py first (CI does): the server runs only the pinned ingest release"
+)
 class Masking(unittest.TestCase):
     def test_proofs_payouts_masks_references_exactly_as_the_cli_does(self):
         tmp, root = make_root(payouts=ONE_PAYOUT_CSV, bank=BANK_WITH_DIGITS)

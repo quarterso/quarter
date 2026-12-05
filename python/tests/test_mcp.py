@@ -103,6 +103,9 @@ def _engines(engines_dir=ENG):
     return mcp.Engines(mcp._load_lock(), engines_dir, use_env=False)
 
 
+@unittest.skipUnless(
+    ING.exists(), "run scripts/fetch-engines.py first (CI does): these tests run the pinned release engines"
+)
 class _Base(unittest.TestCase):
     def setUp(self):
         self.folder = _sandbox()
