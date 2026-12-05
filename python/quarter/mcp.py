@@ -55,11 +55,26 @@ def _keep_last(match: re.Match[str]) -> str:
     return "****" + digits[-SHOWN:]
 
 
-def mask(text: str) -> str:
-    """Mask e-mails to their domain, grouped card/account numbers and every six-or-more digit run to the last four."""
-    text = _EMAIL.sub(lambda m: "****@" + m.group(1), text)
+# An ISO 8601 date and time (2026-11-25T12:01:00.000000Z): a timestamp, not an account number, so never masked.
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?")
+
+
+def _mask_digits(text: str) -> str:
     text = _CARD.sub(_keep_last, text)
     return _RUN.sub(_keep_last, text)
+
+
+def mask(text: str) -> str:
+    """Mask e-mails to their domain, grouped card/account numbers and every six-or-more digit run to the last four.
+    ISO timestamps are left whole."""
+    text = _EMAIL.sub(lambda m: "****@" + m.group(1), text)
+    out, last = [], 0
+    for m in _ISO.finditer(text):
+        out.append(_mask_digits(text[last : m.start()]))
+        out.append(m.group(0))
+        last = m.end()
+    out.append(_mask_digits(text[last:]))
+    return "".join(out)
 
 
 # Fields that hold amounts, counts and line numbers. They are never masked: an amount is the answer, not a secret,
