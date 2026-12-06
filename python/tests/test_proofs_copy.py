@@ -6,6 +6,7 @@ only when the copy moves with the pin. This test fails the moment the pin moves 
 edited here. It needs the pinned engine (scripts/fetch-engines.py; CI fetches it).
 """
 
+import os
 import unittest
 from pathlib import Path
 
@@ -15,9 +16,14 @@ OURS = ROOT / "python" / "quarter"
 SHARED = ("money.py", "bizdays.py", "files.py", *sorted(f"nickel/{p.name}" for p in (OURS / "nickel").glob("*.py")))
 
 
-@unittest.skipUnless(ENGINE.is_dir(), "run scripts/fetch-engines.py first (CI does)")
 class ProofsCopy(unittest.TestCase):
     def test_every_shared_file_is_the_pinned_releases(self):
+        if not ENGINE.is_dir():
+            # A guard that passes by not running is no guard. On CI a missing engine is a failure; only a local run
+            # without the engines may skip.
+            if os.environ.get("CI"):
+                self.fail("the pinned Quarter Proofs engine is not fetched, so the copy cannot be checked")
+            self.skipTest("run scripts/fetch-engines.py first")
         self.assertIn("nickel/payouts.py", SHARED)
         for name in SHARED:
             with self.subTest(name):

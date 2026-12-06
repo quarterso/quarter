@@ -68,6 +68,20 @@ def main():
             runs = sorted(set(LONG.findall(Path(name).read_text("utf-8", "replace"))))
             if runs:
                 print(f"review {name}: {len(runs)} digit runs of 9 or more, e.g. {', '.join(runs[:3])}")
+    # The Proofs files this repository carries must be the pinned release's own (python/tests/test_proofs_copy.py).
+    # Checked here too, so a release cannot be cut on a copy nobody compared. --strict (used for a release) fails
+    # when the pinned engine is not fetched; without it the line says the copy was NOT CHECKED.
+    engine, ours = Path("engines/proofs/python/quarter"), Path("python/quarter")
+    shared = ["money.py", "bizdays.py", "files.py", *sorted(f"nickel/{q.name}" for q in (ours / "nickel").glob("*.py"))]
+    if engine.is_dir():
+        for name in shared:
+            if not (engine / name).is_file() or (ours / name).read_bytes() != (engine / name).read_bytes():
+                bad.append(f"python/quarter/{name}: differs from the pinned Quarter Proofs release")
+        print(f"proofs copy: {len(shared)} files compared with the pinned release")
+    elif "--strict" in args:
+        bad.append("the pinned Quarter Proofs engine is not fetched, so the Proofs copy was not checked")
+    else:
+        print("proofs copy: NOT CHECKED (no pinned engine; run scripts/fetch-engines.py, and use --strict for a release)")
     for b in bad:
         print("FAIL", b)
     print("release check:", "FAILED" if bad else "passed")
