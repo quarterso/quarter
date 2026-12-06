@@ -39,6 +39,13 @@ class ServerJson(unittest.TestCase):
         self.assertIn("/schemas/2025-12-11/", data["$schema"])
         self.assertLessEqual(len(data["description"]), 100)
 
+    def test_the_mcpb_package_names_its_full_url_and_no_base_url(self):
+        # The registry refuses an mcpb package with registryBaseUrl (400 on the first publish, 2026-12-05).
+        data = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+        (pkg,) = data["packages"]
+        self.assertNotIn("registryBaseUrl", pkg)
+        self.assertTrue(pkg["identifier"].startswith("https://github.com/quarterso/quarter/releases/download/"))
+
     def test_the_mcpb_hash_comes_from_sha256sums(self):
         tag = f"v{VERSION}"
         done = fill(tag, f"{'b' * 64}  quarter.pyz\n{SHA}  quarter-mcp-{tag}.mcpb\n")
