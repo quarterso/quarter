@@ -8,16 +8,15 @@ Everything here runs on your machine and reads files only. It opens no network c
 
 | Tool | What it does | Status |
 |---|---|---|
-| **Quarter Ingest** (`quarter ingest`) | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Released 0.3.3 from its own repository, [quarterso/ingest](https://github.com/quarterso/ingest). Works on our test files. Many public samples are still refused (see Honest limits). |
-| **Quarter Guard** (`quarter-guard`) | Checks Python, JavaScript and TypeScript for money mistakes, such as money in a float, rounding with no rule or a webhook acted on before its signature is checked. No model, no network; text, JSON and SARIF output. | Released 0.3.0 from its own repository, [quarterso/guard](https://github.com/quarterso/guard). |
+| **Quarter Ingest** (`quarter ingest`) | Read, check and clean bank and payment exports (OFX, QFX, BAI2, camt.053, NACHA, bank CSV, Excel workbooks, Stripe, PayPal, Shopify, Adyen, Amazon, QuickBooks and Xero exports). Each record cites the line it came from. Serves a folder to an AI assistant over MCP. | Released from its own repository, [quarterso/ingest](https://github.com/quarterso/ingest). Works on our test files. Many public samples are still refused (see Honest limits). |
+| **Quarter Guard** (`quarter-guard`) | Checks Python, JavaScript and TypeScript for money mistakes, such as money in a float, rounding with no rule or a webhook acted on before its signature is checked. No model, no network; text, JSON and SARIF output. | Released from its own repository, [quarterso/guard](https://github.com/quarterso/guard). |
 | **The money skills** | Six skills that teach an AI coder to handle money correctly: minor units, business days, Stripe webhooks, Stripe and database sync, ledgers, payout reconciliation. | Works. Plain markdown, each skill citing its sources. |
 | **The Quarter plugin** | Quarter Ingest and the money skills in one Claude Code plugin, plus exports for Cursor, AGENTS.md and any chat. | Installs from this repository: `/plugin marketplace add quarterso/quarter`, then `/plugin install quarter@quarter`. Not in Anthropic's directory yet. |
 | **Quarter Receipts** | Ed25519 receipts over a result and the records it cites, an append-only log, and offline verifiers in Rust and Python. | Works. No independent security review yet. |
-| **Quarter Proofs** (`quarter proofs`) | `quarter proofs payouts payouts.csv bank.csv`: did every payout reach the bank? Each payout gets one answer (landed, late, short, over, missing, failed, or not proved yet), citing the lines in both files it rests on. | Works on synthetic files; tested against the real reader in CI. |
+| **Quarter Proofs** (`quarter proofs`) | Nine checks, each one answer per item with the file lines it rests on: `payouts` (did every payout reach the bank?), `gross-to-net` (what is in each payout?), `webhooks` (did the app miss an event?), `recurring` (what do I pay every month, and did a price go up?), `spend` (where did the money go?), `books-bank` (do the books agree with the bank?), `ap` (did we pay a vendor twice?), `journal` (the entries for each payout) and `flux` (what changed in the books this month?). | Released from its own repository, [quarterso/proofs](https://github.com/quarterso/proofs). Works on synthetic files; tested against the real reader in CI. |
 | **Quarter Flows** (`quarter flows`, v0) | One small `pipeline.toml` names the sources, steps, checks and outputs; `quarter flows run` reads each source once through Quarter Ingest, matches processor payouts to the bank (the Quarter Proofs match), runs the checks and writes CSV, JSON lines or SQLite, every row naming the file lines it came from, with a hash-chained receipt per run. Python 3.11 or newer, standard library only. | Works on synthetic files. Receipts are hash-chained, not signed yet. |
-| **Pulley exit check** | Checks that every export from a closing equity platform is saved and opens, with a receipt per file. | Works on synthetic exports. |
 
-Coming, not in this repository yet: more Quarter Proofs jobs (webhook gaps, gross to net, Stripe against your app), **Quarter Watch** (monitoring) and **Quarter Data** (public data over MCP). See [ROADMAP.md](ROADMAP.md) and [EXCLUDED.md](EXCLUDED.md).
+**Quarter Watch** (alerts beside a pipeline's runs) is released from [quarterso/watch](https://github.com/quarterso/watch) and served here as one MCP tool. Coming, not released yet: more Quarter Proofs jobs and **Quarter Data** (public data over MCP). See [ROADMAP.md](ROADMAP.md) and [EXCLUDED.md](EXCLUDED.md).
 
 ## Try it
 
@@ -82,7 +81,7 @@ Which server: use `quarter mcp` for all fifteen tools (files, payouts, gross to 
 - **Many sample files are refused.** Of the 332 public sample files we test against, Quarter Ingest reads 133 whole: from banks, OFX 15 of 29, BAI2 8 of 23, camt.053 19 of 38, NACHA 39 of 48 and bank CSV 10 of 21 (91); from payment processors, Adyen 25 of 25, PayPal 11 of 23, Shopify 4 of 6, Amazon 1 of 6 and Stripe 1 of 1 (42). It reads none yet of the other formats in the collection, such as camt.052, camt.054, MT940, pain, IIF and QIF. Each of the other 199 is refused with its reason, 194 of them naming the line. `check` lists every problem at once. Measured with `quarter-ingest check` on 2026-12-04.
 - **Books exports:** the QuickBooks and Xero readers read our own test files. Real Xero demo-company exports are refused today.
 - **Not audits.** Receipts prove what was computed from which files. They do not prove the files are true.
-- Version 0.3.1, pre-release. No independent security review. Linux and macOS for the Rust crates.
+- Pre-release (0.x). No independent security review. Linux and macOS for the Rust crates.
 
 ## Build and test
 
