@@ -4,6 +4,9 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp` serves fifteen tools: `proofs_flux` on Proofs 0.3.9.** What changed in the books this month, each
+  account against another month (up, down, new, stopped, flipped), with the entries behind it. The bundle now pins
+  Ingest 0.3.4 (Excel .xlsx), Proofs 0.3.9 and Guard 0.3.2.
 - **Listed in the public MCP registry, from the release itself.** `.github/workflows/registry.yml` runs when a release is
   published (or by hand from main for a published tag): it signs in with GitHub Actions OIDC (no stored credential),
   fills `server.json`'s `.mcpb` SHA-256 from that release's SHA256SUMS (`scripts/registry-server-json.py`), runs

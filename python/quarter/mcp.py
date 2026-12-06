@@ -16,6 +16,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_books_bank                    Quarter Proofs    quarter-proofs books-bank
     proofs_ap                            Quarter Proofs    quarter-proofs ap
     proofs_journal                       Quarter Proofs    quarter-proofs journal
+    proofs_flux                          Quarter Proofs    quarter-proofs flux
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -412,6 +413,21 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_flux",
+        "What changed in the books this month? Each account against another month: up, down, new, stopped or flipped.",
+        {
+            "type": "object",
+            "required": ["books"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "month": {"type": "string", "description": "The month to explain, YYYY-MM; default the latest."},
+                "against": {"type": "string", "description": "The month to compare with; default the month before."},
+                "pct": {"type": "number", "description": "Flag a change of at least this percent; default 10."},
+                "min": {"type": "number", "description": "And of at least this amount, in major units; default 500."},
+            },
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -453,7 +469,7 @@ _OTHER_TOOLS = [
 
 
 class Server:
-    """Serve the fourteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the fifteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -599,6 +615,16 @@ class Server:
         return self._proofs_job("journal", pos, flags)
 
     # --- guard -------------------------------------------------------------
+    def proofs_flux(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("flux needs at least one books export")
+        flags = []
+        for key in ("month", "against", "pct", "min"):
+            if a.get(key) is not None:
+                flags += [f"--{key}", str(a[key])]
+        return self._proofs_job("flux", [self.inside(b) for b in books], flags)
+
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
         if not paths:
@@ -640,6 +666,7 @@ class Server:
         "proofs_books_bank": proofs_books_bank,
         "proofs_ap": proofs_ap,
         "proofs_journal": proofs_journal,
+        "proofs_flux": proofs_flux,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,

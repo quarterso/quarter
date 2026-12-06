@@ -12,18 +12,19 @@ command line, byte for byte in its answer fields.
 
 | Tool | Job | Engine (pinned by tools.lock) |
 |---|---|---|
-| `list_files` | what is in this folder | ingest 0.3.3 (`quarter-ingest mcp`, proxied) |
-| `check_file` | what a file is and every problem | ingest 0.3.3 |
-| `read_file` | records, each citing its line | ingest 0.3.3 |
-| `proofs_payouts` | did every payout reach the bank | proofs 0.3.8 (`quarter-proofs payouts`) |
-| `proofs_gross_to_net` | what makes up each payout | proofs 0.3.8 (`quarter-proofs gross-to-net`) |
-| `proofs_webhooks` | missed or double-processed events | proofs 0.3.8 (`quarter-proofs webhooks`) |
-| `proofs_recurring` | recurring charges, price rises, duplicates, fees | proofs 0.3.8 (`quarter-proofs recurring`) |
-| `proofs_spend` | where the money went, by your own rules | proofs 0.3.8 (`quarter-proofs spend`) |
-| `proofs_books_bank` | do the books agree with the bank | proofs 0.3.8 (`quarter-proofs books-bank`) |
-| `proofs_ap` | a vendor paid twice, or into a new account | proofs 0.3.8 (`quarter-proofs ap`) |
-| `proofs_journal` | journal entries for payouts that tie | proofs 0.3.8 (`quarter-proofs journal`) |
-| `guard_check` | money mistakes in code | guard 0.3.0 (`quarter-guard check`) |
+| `list_files` | what is in this folder | ingest 0.3.4 (`quarter-ingest mcp`, proxied) |
+| `check_file` | what a file is and every problem | ingest 0.3.4 |
+| `read_file` | records, each citing its line | ingest 0.3.4 |
+| `proofs_payouts` | did every payout reach the bank | proofs 0.3.9 (`quarter-proofs payouts`) |
+| `proofs_gross_to_net` | what makes up each payout | proofs 0.3.9 (`quarter-proofs gross-to-net`) |
+| `proofs_webhooks` | missed or double-processed events | proofs 0.3.9 (`quarter-proofs webhooks`) |
+| `proofs_recurring` | recurring charges, price rises, duplicates, fees | proofs 0.3.9 (`quarter-proofs recurring`) |
+| `proofs_spend` | where the money went, by your own rules | proofs 0.3.9 (`quarter-proofs spend`) |
+| `proofs_books_bank` | do the books agree with the bank | proofs 0.3.9 (`quarter-proofs books-bank`) |
+| `proofs_ap` | a vendor paid twice, or into a new account | proofs 0.3.9 (`quarter-proofs ap`) |
+| `proofs_journal` | journal entries for payouts that tie | proofs 0.3.9 (`quarter-proofs journal`) |
+| `proofs_flux` | what changed in the books this month | proofs 0.3.9 (`quarter-proofs flux`) |
+| `guard_check` | money mistakes in code | guard 0.3.2 (`quarter-guard check`) |
 | `receipts_verify` | is the receipt chain intact | receipts 0.3.2 (`quarter-receipt verify`) |
 | `watch_alerts` | what is firing now | watch 0.3.2 (`quarter-watch alerts`) |
 
