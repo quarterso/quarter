@@ -155,11 +155,13 @@ def prove(recon_records, payout_records=None, inputs: dict | None = None) -> dic
     """
     # The itemized rows, grouped by the payout they cite.
     by_payout: dict[str, list] = {}
+    unassigned: list = []
     for r in recon_records:
         if r.type == "payout":
             continue
         pid = _payout_ref(r)
         if pid is None:
+            unassigned.append(r)  # in no payout yet: not part of any proof here, and said, not dropped
             continue
         by_payout.setdefault(pid, []).append(r)
 
@@ -198,6 +200,9 @@ def prove(recon_records, payout_records=None, inputs: dict | None = None) -> dic
         "whys": whys,
         "lines": lines,
         "rows_without_payout": rows_without_payout,
+        # Rows that cite no payout at all (money not paid out yet). They are in no payout's sum, so no answer here
+        # speaks for them; the count and the lines say so.
+        "rows_citing_no_payout": {"rows": len(unassigned), "lines": sorted({_where(r) for r in unassigned})[:50]},
         "counts": {s: sum(a["status"] == s for a in answers) for s in STATUSES},
         "inputs": inputs or {},
     }
@@ -244,4 +249,7 @@ def summary(result: dict) -> str:
             "Rows whose payout the report does not hold: "
             + ", ".join(w["payout_id"] for w in result["rows_without_payout"])
         )
+    loose = result.get("rows_citing_no_payout", {}).get("rows", 0)
+    if loose:
+        lines.append(f"{loose} row(s) cite no payout, so no payout's proof covers them (not paid out yet?).")
     return "\n".join(lines)

@@ -149,7 +149,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_twenty_two_read_only_tools(self):
+    def test_tools_list_names_all_twenty_three_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -173,6 +173,7 @@ class Protocol(_Base):
                 "proofs_1099",
                 "proofs_schedule",
                 "proofs_payroll",
+                "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -529,6 +530,40 @@ class ByteEqual(_Base):
             self.assertTrue(res["isError"])
             self.assertNotIn("structuredContent", res)
 
+    def test_proofs_verify_pack_says_whole_then_names_what_changed(self):
+        pack = self.folder / "pack"
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(PROOFS),
+                "close",
+                str(self.folder / "close"),
+                "--month",
+                "2026-11",
+                "--out",
+                str(pack),
+            ],
+            env=_ingest_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(done.returncode, 1, done.stderr)
+        sc = self.sc("proofs_verify_pack", {"pack": "pack"})
+        self.assertEqual((sc["exit"], sc["result"]["whole"], sc["result"]["problems"]), (0, True, []))
+        with (pack / "tie-out" / "answers.csv").open("a") as fh:
+            fh.write("x")
+        (pack / "seal.json").write_text((pack / "seal.json").read_text().replace('"ready":false', '"ready":true'))
+        sc = self.sc("proofs_verify_pack", {"pack": "pack"})
+        self.assertEqual((sc["exit"], sc["result"]["whole"]), (1, False))
+        self.assertIn("tie-out/answers.csv: changed since the pack was made", sc["result"]["problems"])
+        self.assertIn("seal.json states another month, verdict or count than index.json", sc["result"]["problems"])
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_verify_pack({"pack": "../outside"})
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_verify_pack({"pack": "nowhere"})
+
     def test_proofs_journal(self):
         sc = self._assert_proofs(
             "proofs_journal",
@@ -758,7 +793,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.13")  # the payroll check
+        self.assertEqual(tools["proofs"]["version"], "0.3.15")  # three verdicts fixed by the false-tie sweep
         self.assertEqual(tools["ingest"]["version"], "0.3.6")  # party and transaction_type on ledger lines
         for name in data["mcp_engines"]:
             spec = tools[name]
@@ -779,7 +814,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.13.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.15.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()

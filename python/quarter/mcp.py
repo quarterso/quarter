@@ -24,6 +24,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_1099                          Quarter Proofs    quarter-proofs 1099
     proofs_schedule                      Quarter Proofs    quarter-proofs schedule
     proofs_payroll                       Quarter Proofs    quarter-proofs payroll
+    proofs_verify_pack                   Quarter Proofs    quarter-proofs verify-pack
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -560,6 +561,15 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_verify_pack",
+        "Is this close pack exactly what was written? Every file, the seal and the index, against each other.",
+        {
+            "type": "object",
+            "required": ["pack"],
+            "properties": {"pack": {"type": "string", "description": "A folder `quarter proofs close` wrote."}},
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -629,7 +639,7 @@ def _name(job: str, a: dict, key: str) -> list[str]:
 
 
 class Server:
-    """Serve the twenty-two tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-three tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -891,6 +901,13 @@ class Server:
             flags += ["--by", a["by"]]
         return self._proofs_job("payroll", [self.inside(b) for b in books], flags)
 
+    def proofs_verify_pack(self, a: dict) -> dict:
+        done = self.engines.run("proofs", ["verify-pack", str(self.inside(a.get("pack"))), "--json"])
+        if done.returncode == 2:
+            raise Refused(done.stderr.strip() or "the pack was refused")
+        # It proves the pack agrees with itself; only a receipt over seal.json proves who made it.
+        return {"exit": done.returncode, "result": _mask_value(json.loads(done.stdout))}
+
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
         if not paths:
@@ -940,6 +957,7 @@ class Server:
         "proofs_1099": proofs_1099,
         "proofs_schedule": proofs_schedule,
         "proofs_payroll": proofs_payroll,
+        "proofs_verify_pack": proofs_verify_pack,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,

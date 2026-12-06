@@ -40,16 +40,16 @@
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.13",
-      "tag": "v0.3.13",
-      "note": "0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.13.tar.gz",
+      "version": "0.3.15",
+      "tag": "v0.3.15",
+      "note": "0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.15.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.13.tar.gz": "6c3ddfbe1435071db7e6c5c8e6a6bef98ec520b24b8609601875d9f5668ce4c0"
+        "quarter-proofs-v0.3.15.tar.gz": "d074e02b67112ac74594ea892b8f423c1a9ff2966d4d89c1dbac2f88e13787d0"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "839de5ff73565b58fa03ddafde58b698a7529292197e7cae20a737b16c294576",
+      "engine_sha256": "ee8fc134f9e9f2b1d3ad10aca3d41d95495d70fa77a63e6d388497f26d960935",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"

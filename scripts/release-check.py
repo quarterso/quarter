@@ -54,6 +54,11 @@ def main():
         if name not in HISTORY and not name.endswith((".png", ".gz", ".jpg")):
             for m in RETIRED.finditer(text):
                 bad.append(f"{name}: retired name {m.group(0)!r}")
+        # A command negated with ! is exempt from `set -e`, so a check written `! grep ...` can never stop a script.
+        if name.endswith(".sh") and re.search(r"^\s*set -\w*e", text, re.M):
+            for n, line in enumerate(text.splitlines(), 1):
+                if re.match(r"\s*! ", line):
+                    bad.append(f"{name}:{n}: a negated command cannot fail a set -e script; use if ...; then exit 1; fi")
         for m in EMAIL.finditer(text):
             if not OK_EMAIL.search(m.group(0)) and name not in ("LICENSE",) and not name.endswith("/LICENSE"):
                 bad.append(f"{name}: email address {m.group(0)}")
