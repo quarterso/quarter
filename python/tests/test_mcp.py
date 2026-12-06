@@ -272,6 +272,18 @@ class ByteEqual(_Base):
         self.assertIn("2026-11 against 2026-10", sc["summary"])
         with self.assertRaises(mcp.Refused):
             self.server.proofs_flux({"books": []})
+        for bad in (
+            {"month": "--out=/x"},
+            {"month": "2026-13"},
+            {"against": "2026-1"},
+            {"pct": True},
+            {"pct": float("nan")},
+            {"min": float("inf")},
+            {"min": -1},
+            {"pct": "10"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_flux({"books": ["books/gl.csv"], **bad})
 
     def test_proofs_journal(self):
         sc = self._assert_proofs(
