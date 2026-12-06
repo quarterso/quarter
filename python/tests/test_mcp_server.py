@@ -219,6 +219,7 @@ class Protocol(unittest.TestCase):
                 "proofs_books_bank",
                 "proofs_ap",
                 "proofs_journal",
+                "proofs_flux",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",

@@ -55,6 +55,8 @@ def _sandbox() -> Path:
     (f / "wh").mkdir()
     shutil.copy(PROOFS_FX / "events/stripe-events.jsonl", f / "wh/events.jsonl")
     shutil.copy(PROOFS_FX / "events/processed-events.csv", f / "wh/log.csv")
+    (f / "books").mkdir()
+    shutil.copy(PROOFS_EX / "flux/exports/books.csv", f / "books/gl.csv")
     (f / "rec").mkdir()
     shutil.copy(PROOFS_EX / "recurring/exports/statements-q1.csv", f / "rec/q1.csv")
     shutil.copy(PROOFS_EX / "recurring/exports/statements-q1-redownload.csv", f / "rec/q1b.csv")
@@ -145,7 +147,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_fourteen_read_only_tools(self):
+    def test_tools_list_names_all_fifteen_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -161,6 +163,7 @@ class Protocol(_Base):
                 "proofs_books_bank",
                 "proofs_ap",
                 "proofs_journal",
+                "proofs_flux",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -256,6 +259,31 @@ class ByteEqual(_Base):
         )
         self.assertEqual(sc["exit"], 1)
         self.assertEqual(sorted(a["kind"] for a in sc["answers"] if a["kind"] != "paid"), ["bank_changed", "duplicate"])
+
+    def test_proofs_flux(self):
+        sc = self._assert_proofs(
+            "proofs_flux",
+            {"books": ["books/gl.csv"], "pct": 5, "min": 100},
+            "flux",
+            [str(self.folder / "books/gl.csv")],
+            ["--pct", "5", "--min", "100"],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertIn("2026-11 against 2026-10", sc["summary"])
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_flux({"books": []})
+        for bad in (
+            {"month": "--out=/x"},
+            {"month": "2026-13"},
+            {"against": "2026-1"},
+            {"pct": True},
+            {"pct": float("nan")},
+            {"min": float("inf")},
+            {"min": -1},
+            {"pct": "10"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_flux({"books": ["books/gl.csv"], **bad})
 
     def test_proofs_journal(self):
         sc = self._assert_proofs(
@@ -486,7 +514,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.8")  # recurring direction; reads through ingest 0.3.3
+        self.assertEqual(tools["proofs"]["version"], "0.3.9")  # flux; reads through ingest 0.3.4
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -506,7 +534,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.8.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.9.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
