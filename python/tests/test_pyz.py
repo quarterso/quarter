@@ -4,6 +4,7 @@
 A pyz built with zipapp's -m option exited 0 even when a payout was late or missing (found by the R1 archive smoke)."""
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from stand_in import StandIn
 from test_proofs_cli import BANK, LANDED, PAYOUTS
 
 ROOT = Path(__file__).resolve().parents[2]
+ENGINES = ROOT / "engines"
 
 
 def _builder():
@@ -38,11 +40,35 @@ class Pyz(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_pyz(self, *args, payouts=PAYOUTS):
+    def run_pyz(self, *args, payouts=PAYOUTS, engines=ENGINES, lock=None):
         with StandIn(outputs={"payouts.csv": payouts, "bank.csv": BANK}):
+            env = {
+                **os.environ,
+                "QUARTER_ENGINES": str(engines),
+                "QUARTER_TOOLS_LOCK": str(lock or ROOT / "tools.lock"),
+            }
             return subprocess.run(
-                [sys.executable, "-I", str(self.pyz), *args], capture_output=True, text=True, check=False
+                [sys.executable, "-I", str(self.pyz), *args], capture_output=True, text=True, check=False, env=env
             )
+
+    def setUp(self):
+        # `quarter proofs` runs the pinned Quarter Proofs release, so these need the engines. A guard that passes
+        # by not running is no guard: on CI a missing engine fails; only a local run may skip.
+        if not (ENGINES / "proofs").is_dir():
+            if os.environ.get("CI"):
+                self.fail("the pinned engines are not fetched (scripts/fetch-engines.py)")
+            self.skipTest("run scripts/fetch-engines.py first")
+
+    def test_with_no_engines_beside_it_proofs_refuses_and_says_where_they_must_be(self):
+        run = self.run_pyz("proofs", "payouts", "a.csv", "b.csv", engines=self.dir / "none")
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("runs the pinned Quarter Proofs release", run.stderr)
+        self.assertIn("QUARTER_ENGINES", run.stderr)
+        self.assertEqual(run.stdout, "")
+        bare = self.run_pyz("proofs", "payouts", "a.csv", "b.csv", lock=self.dir / "no-tools.lock")
+        self.assertEqual((bare.returncode, bare.stdout), (2, ""))
+        self.assertIn("tools.lock could not be read", bare.stderr)
+        self.assertNotIn("Traceback", bare.stderr)
 
     def proofs(self, out, payouts=PAYOUTS):
         files = (self.dir / "payouts.csv", self.dir / "bank.csv")
