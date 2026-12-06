@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.6 (2026-12-06)
+
 - **`quarter mcp` serves nineteen tools.** New on Proofs 0.3.10: `proofs_feed` (did the bank feed drop out, or post
   entries twice?), `proofs_tie_out` (does the ledger tie to the trial balance, each difference explained or shown?),
   `proofs_anomalies` (which ledger entries would a reviewer ask about?) and `proofs_close` (is the month ready to
