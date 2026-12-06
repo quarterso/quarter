@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.11 (2026-12-06)
+
 - **0.3.10 was tagged and never published.** Its release build stopped at the new test that the Proofs copy is the
   pinned release's: the release workflow ran the tests without fetching the pinned engines, so that test could not
   run, and it no longer passes by skipping. The release build now fetches and verifies the engines before the
