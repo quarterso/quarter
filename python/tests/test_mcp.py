@@ -67,6 +67,8 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
+    for name in ("feed", "tie-out", "anomalies", "close"):
+        shutil.copytree(PROOFS_EX / name / "exports", f / name)
     (f / "ap").mkdir()
     shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
     shutil.copy(PROOFS_EX / "ap/exports/week-2.ach", f / "ap/week-2.ach")
@@ -147,7 +149,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_fifteen_read_only_tools(self):
+    def test_tools_list_names_all_nineteen_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -164,6 +166,10 @@ class Protocol(_Base):
                 "proofs_ap",
                 "proofs_journal",
                 "proofs_flux",
+                "proofs_feed",
+                "proofs_tie_out",
+                "proofs_anomalies",
+                "proofs_close",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -284,6 +290,90 @@ class ByteEqual(_Base):
         ):
             with self.assertRaises(mcp.Refused, msg=bad):
                 self.server.proofs_flux({"books": ["books/gl.csv"], **bad})
+
+    def test_proofs_flux_top(self):
+        sc = self._assert_proofs(
+            "proofs_flux",
+            {"books": ["books/gl.csv"], "top": 2},
+            "flux",
+            [str(self.folder / "books/gl.csv")],
+            ["--top", "2"],
+        )
+        self.assertIn("exit", sc)
+        for bad in (51, -1, True, 2.0, "2"):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_flux({"books": ["books/gl.csv"], "top": bad})
+
+    def test_proofs_feed(self):
+        sc = self._assert_proofs(
+            "proofs_feed",
+            {"books": "feed/books.csv", "bank": ["feed/bank.csv"], "account": "Operating Checking", "gap": 3},
+            "feed",
+            [str(self.folder / "feed/books.csv"), str(self.folder / "feed/bank.csv")],
+            ["--account", "Operating Checking", "--gap", "3"],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertEqual(sorted({a["kind"] for a in sc["answers"]}), ["bank_only", "duplicate", "gap"])
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_feed({"books": "feed/books.csv", "bank": []})
+        for bad in (
+            {"account": "--out=/x"},
+            {"account": ""},
+            {"account": 7},
+            {"days": 400},
+            {"gap": True},
+            {"gap": "3"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_feed({"books": "feed/books.csv", "bank": ["feed/bank.csv"], **bad})
+
+    def test_proofs_tie_out(self):
+        sc = self._assert_proofs(
+            "proofs_tie_out",
+            {"books": ["tie-out/books.csv"], "trial_balance": "tie-out/trial-balance.csv"},
+            "tie-out",
+            [str(self.folder / "tie-out/books.csv")],
+            ["--trial-balance", str(self.folder / "tie-out/trial-balance.csv")],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertIn("differs", {a["kind"] for a in sc["answers"]})
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_tie_out({"books": [], "trial_balance": "tie-out/trial-balance.csv"})
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_tie_out({"books": ["tie-out/books.csv"], "trial_balance": "../outside.csv"})
+
+    def test_proofs_anomalies(self):
+        sc = self._assert_proofs(
+            "proofs_anomalies",
+            {"books": ["anomalies/books.csv"], "limit": 5000},
+            "anomalies",
+            [str(self.folder / "anomalies/books.csv")],
+            ["--limit", "5000"],
+        )
+        self.assertEqual(sc["exit"], 1)
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_anomalies({"books": []})
+        for bad in ({"limit": float("nan")}, {"round": -1}, {"rare": 1.5}, {"days": True}, {"rare_min": "500"}):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_anomalies({"books": ["anomalies/books.csv"], **bad})
+
+    def test_proofs_close_gives_the_index_and_writes_nothing_in_the_folder(self):
+        before = sorted(p.name for p in (self.folder / "close").iterdir())
+        sc = self.sc("proofs_close", {"folder": "close", "month": "2026-11", "account": "Operating Checking"})
+        self.assertEqual(sc["exit"], 1)
+        self.assertTrue(sc["summary"].startswith("Close pack for 2026-11: 0 check(s) clear, 4 to review, 3 not run."))
+        self.assertNotIn("Pack:", sc["summary"])
+        states = {c["check"]: (c["blocking"], c["state"]) for c in sc["index"]["checks"]}
+        self.assertEqual(states["tie-out"], (True, "review"))
+        self.assertEqual(states["feed"], (True, "review"))
+        self.assertEqual(states["flux"], (False, "not_run"))
+        self.assertEqual(sorted(p.name for p in (self.folder / "close").iterdir()), before)
+        self.assertEqual(sorted(p.name for p in self.folder.iterdir() if p.name.startswith("close")), ["close"])
+        for bad in ({"month": "2026-13"}, {"month": "--out=/x"}, {"month": None}, {"account": "-x"}, {"days": -1}):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_close({"folder": "close", "month": "2026-11", **bad})
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_close({"folder": "../elsewhere", "month": "2026-11"})
 
     def test_proofs_journal(self):
         sc = self._assert_proofs(
@@ -514,7 +604,8 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.9")  # flux; reads through ingest 0.3.4
+        self.assertEqual(tools["proofs"]["version"], "0.3.10")  # feed, tie-out, anomalies, close
+        self.assertEqual(tools["ingest"]["version"], "0.3.6")  # party and transaction_type on ledger lines
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -534,7 +625,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.9.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.10.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()

@@ -4,9 +4,14 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
-- **`quarter mcp` serves fifteen tools: `proofs_flux` on Proofs 0.3.9.** What changed in the books this month, each
-  account against another month (up, down, new, stopped, flipped), with the entries behind it. The bundle now pins
-  Ingest 0.3.4 (Excel .xlsx), Proofs 0.3.9 and Guard 0.3.2.
+- **`quarter mcp` serves nineteen tools.** New on Proofs 0.3.10: `proofs_feed` (did the bank feed drop out, or post
+  entries twice?), `proofs_tie_out` (does the ledger tie to the trial balance, each difference explained or shown?),
+  `proofs_anomalies` (which ledger entries would a reviewer ask about?) and `proofs_close` (is the month ready to
+  close? every check that applies to one folder; the tool answers with the index and writes nothing in the folder).
+  `proofs_flux` (what changed in the books this month, each account against another month, with the entries behind
+  it) takes `top` to rank the top movers.
+- **The bundle pins Ingest 0.3.6, Proofs 0.3.10 and Guard 0.3.2.** Ingest reads Excel .xlsx, reads a trial balance as
+  records, cites the row of every ledger line and names who a ledger line was with.
 - **Listed in the public MCP registry, from the release itself.** `.github/workflows/registry.yml` runs when a release is
   published (or by hand from main for a published tag): it signs in with GitHub Actions OIDC (no stored credential),
   fills `server.json`'s `.mcpb` SHA-256 from that release's SHA256SUMS (`scripts/registry-server-json.py`), runs
