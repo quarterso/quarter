@@ -22,6 +22,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_anomalies                     Quarter Proofs    quarter-proofs anomalies
     proofs_close                         Quarter Proofs    quarter-proofs close
     proofs_1099                          Quarter Proofs    quarter-proofs 1099
+    proofs_schedule                      Quarter Proofs    quarter-proofs schedule
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -528,6 +529,20 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_schedule",
+        "Does a schedule you keep (prepaids, accruals, fixed assets) tie to the ledger balance on one day?",
+        {
+            "type": "object",
+            "required": ["books", "schedule", "as_of"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "schedule": {"type": "string", "description": "A CSV with account, amount and side (or type) columns."},
+                "as_of": {"type": "string", "description": "The day the schedule stands at, YYYY-MM-DD."},
+                "opening": {"type": "string", "description": "The trial balance at the start, if not zero."},
+            },
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -597,7 +612,7 @@ def _name(job: str, a: dict, key: str) -> list[str]:
 
 
 class Server:
-    """Serve the twenty tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-one tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -831,6 +846,18 @@ class Server:
             flags += _name("1099", {"card_account": name}, "card_account")
         return self._proofs_job("1099", [self.inside(b) for b in books], flags)
 
+    def proofs_schedule(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("schedule needs at least one books export")
+        day = a.get("as_of")
+        if not (isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)):
+            raise Refused("schedule as_of must be a day written YYYY-MM-DD")
+        flags = ["--schedule", str(self.inside(a.get("schedule"))), "--as-of", day]
+        if a.get("opening"):
+            flags += ["--opening", str(self.inside(a["opening"]))]
+        return self._proofs_job("schedule", [self.inside(b) for b in books], flags)
+
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
         if not paths:
@@ -878,6 +905,7 @@ class Server:
         "proofs_anomalies": proofs_anomalies,
         "proofs_close": proofs_close,
         "proofs_1099": proofs_1099,
+        "proofs_schedule": proofs_schedule,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,
