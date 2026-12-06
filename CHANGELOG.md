@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.7 (2026-12-06)
+
 - **`quarter mcp` serves twenty tools: `proofs_1099` on Proofs 0.3.11.** Which vendors were paid at or over a
   threshold you give in a calendar year, and which are not on your W-9 list. Card and processor payments are left out
   and listed. It prepares the list; it does not decide what is reportable. The bundle now pins Proofs 0.3.11.
