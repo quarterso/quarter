@@ -17,6 +17,10 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_ap                            Quarter Proofs    quarter-proofs ap
     proofs_journal                       Quarter Proofs    quarter-proofs journal
     proofs_flux                          Quarter Proofs    quarter-proofs flux
+    proofs_feed                          Quarter Proofs    quarter-proofs feed
+    proofs_tie_out                       Quarter Proofs    quarter-proofs tie-out
+    proofs_anomalies                     Quarter Proofs    quarter-proofs anomalies
+    proofs_close                         Quarter Proofs    quarter-proofs close
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -425,6 +429,75 @@ _OTHER_TOOLS = [
                 "against": {"type": "string", "description": "The month to compare with; default the month before."},
                 "pct": {"type": "number", "description": "Flag a change of at least this percent; default 10."},
                 "min": {"type": "number", "description": "And of at least this amount, in major units; default 500."},
+                "top": {"type": "integer", "description": "How many top movers to rank, 0 to 50; default 5."},
+            },
+        },
+    ),
+    _ro(
+        "proofs_feed",
+        "Did the bank feed drop out, or post entries twice? The bank account in the ledger against the bank.",
+        {
+            "type": "object",
+            "required": ["books", "bank"],
+            "properties": {
+                "books": {"type": "string", "description": "A general ledger export."},
+                "bank": {"type": "array", "items": {"type": "string"}, "description": "Statements of that account."},
+                "account": {"type": "string", "description": "The bank account's name in the books."},
+                "days": {"type": "integer", "description": "Business days a line may take to clear; default 3."},
+                "gap": {
+                    "type": "integer",
+                    "description": "Business days with no books line that make a gap; default 3.",
+                },
+            },
+        },
+    ),
+    _ro(
+        "proofs_tie_out",
+        "Does the ledger tie to the trial balance? Each account, with every difference explained or shown.",
+        {
+            "type": "object",
+            "required": ["books", "trial_balance"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "trial_balance": {"type": "string", "description": "The trial balance the ledger should tie to."},
+                "opening": {"type": "string", "description": "The trial balance at the start, if not zero."},
+            },
+        },
+    ),
+    _ro(
+        "proofs_anomalies",
+        "Which ledger entries would a reviewer ask about? Duplicates, round amounts, weekend dates, near a limit.",
+        {
+            "type": "object",
+            "required": ["books"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "days": {"type": "integer", "description": "Days within which a repeat is a duplicate; default 3."},
+                "round": {"type": "number", "description": "Whole thousands of at least this are round; default 1000."},
+                "rare": {"type": "integer", "description": "Flag accounts used at most this often; default off."},
+                "rare_min": {"type": "number", "description": "And a line of at least this much; default 500."},
+                "limit": {"type": "number", "description": "An approval limit: entries within 2% below it."},
+            },
+        },
+    ),
+    _ro(
+        "proofs_close",
+        "Is the month ready to close? Every check that applies to one folder of exports, as one index.",
+        {
+            "type": "object",
+            "required": ["folder", "month"],
+            "properties": {
+                "folder": {
+                    "type": "string",
+                    "description": "The folder with the ledger, trial balance and statements.",
+                },
+                "month": {"type": "string", "description": "The month to close, YYYY-MM."},
+                "account": {"type": "string", "description": "The bank account's name in the books."},
+                "days": {"type": "integer", "description": "Business days a line may take to clear; default 3."},
+                "gap": {
+                    "type": "integer",
+                    "description": "Business days with no books line that make a gap; default 3.",
+                },
             },
         },
     ),
@@ -469,8 +542,36 @@ _OTHER_TOOLS = [
 ]
 
 
+def _whole(job: str, a: dict, key: str, most: int) -> list[str]:
+    """`--key N` for a whole number from 0 to most, or nothing when the caller left it out."""
+    v = a.get(key)
+    if v is None:
+        return []
+    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= most:
+        raise Refused(f"{job} {key} must be a whole number from 0 to {most}")
+    return [f"--{key.replace('_', '-')}", str(v)]
+
+
+def _amount(job: str, a: dict, key: str) -> list[str]:
+    v = a.get(key)
+    if v is None:
+        return []
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        raise Refused(f"{job} {key} must be a number, 0 or above")
+    return [f"--{key.replace('_', '-')}", str(v)]
+
+
+def _name(job: str, a: dict, key: str) -> list[str]:
+    v = a.get(key)
+    if v is None:
+        return []
+    if not isinstance(v, str) or not v.strip() or v.startswith("-"):
+        raise Refused(f"{job} {key} must be a name, and not start with a dash")
+    return [f"--{key}", v]
+
+
 class Server:
-    """Serve the fifteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the nineteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -632,7 +733,57 @@ class Server:
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
                     raise Refused(f"flux {key} must be a number, 0 or above")
                 flags += [f"--{key}", str(v)]
+        flags += _whole("flux", a, "top", 50)
         return self._proofs_job("flux", [self.inside(b) for b in books], flags)
+
+    def proofs_feed(self, a: dict) -> dict:
+        bank = a.get("bank") or []
+        if not bank:
+            raise Refused("feed needs at least one bank statement")
+        flags = _name("feed", a, "account") + _whole("feed", a, "days", 366) + _whole("feed", a, "gap", 366)
+        return self._proofs_job("feed", [self.inside(a.get("books")), *[self.inside(b) for b in bank]], flags)
+
+    def proofs_tie_out(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("tie_out needs at least one books export")
+        flags = ["--trial-balance", str(self.inside(a.get("trial_balance")))]
+        if a.get("opening"):
+            flags += ["--opening", str(self.inside(a["opening"]))]
+        return self._proofs_job("tie-out", [self.inside(b) for b in books], flags)
+
+    def proofs_anomalies(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("anomalies needs at least one books export")
+        flags = _whole("anomalies", a, "days", 366) + _whole("anomalies", a, "rare", 1000)
+        for key in ("round", "rare_min", "limit"):
+            flags += _amount("anomalies", a, key)
+        return self._proofs_job("anomalies", [self.inside(b) for b in books], flags)
+
+    def proofs_close(self, a: dict) -> dict:
+        month = a.get("month")
+        if not (isinstance(month, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month)):
+            raise Refused("close month must be a month written YYYY-MM")
+        flags = ["--month", month, *_name("close", a, "account")]
+        flags += _whole("close", a, "days", 366) + _whole("close", a, "gap", 366)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "pack"
+            done = self.engines.run(
+                "proofs",
+                ["close", str(self.inside(a.get("folder"))), *flags, "--out", str(out)],
+                extra_env={"QUARTER_INGEST_BIN": str(self.engines.path("ingest"))},
+            )
+            if done.returncode == 2:
+                raise Refused(done.stderr.strip() or "the input was refused")
+            # The pack lives in our throwaway folder: the index is the answer, and each check's own tool gives its rows.
+            summary = "".join(ln for ln in done.stdout.splitlines(keepends=True) if not ln.startswith("Pack:"))
+            index = out / "index.json"
+            return {
+                "exit": done.returncode,
+                "summary": mask(summary),
+                "index": _mask_value(json.loads(index.read_text(encoding="utf-8"))) if index.exists() else None,
+            }
 
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
@@ -676,6 +827,10 @@ class Server:
         "proofs_ap": proofs_ap,
         "proofs_journal": proofs_journal,
         "proofs_flux": proofs_flux,
+        "proofs_feed": proofs_feed,
+        "proofs_tie_out": proofs_tie_out,
+        "proofs_anomalies": proofs_anomalies,
+        "proofs_close": proofs_close,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,
