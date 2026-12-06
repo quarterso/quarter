@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.8 (2026-12-06)
+
 - **`quarter mcp` serves twenty-one tools: `proofs_schedule` on Proofs 0.3.12.** Does a schedule you keep (prepaids,
   accruals, fixed assets, deferred revenue) tie to the ledger balance on one day? The schedule names the side of each
   balance, and a balance on the other side never ties. The bundle now pins Proofs 0.3.12.
