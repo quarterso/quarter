@@ -67,7 +67,7 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
-    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule"):
+    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll"):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
     (f / "ap").mkdir()
     shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
@@ -149,7 +149,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_twenty_one_read_only_tools(self):
+    def test_tools_list_names_all_twenty_two_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -172,6 +172,7 @@ class Protocol(_Base):
                 "proofs_close",
                 "proofs_1099",
                 "proofs_schedule",
+                "proofs_payroll",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -456,6 +457,78 @@ class ByteEqual(_Base):
             self.assertTrue(res["isError"])
             self.assertNotIn("structuredContent", res)
 
+    def _payroll(self):
+        return {
+            "books": ["payroll/books.csv"],
+            "register": "payroll/register.csv",
+            "map": "payroll/map.csv",
+            "from": "2026-11-01",
+            "to": "2026-11-30",
+        }
+
+    def _payroll_flags(self, register="register.csv", mapping="map.csv"):
+        return [
+            "--register",
+            str(self.folder / "payroll" / register),
+            "--map",
+            str(self.folder / "payroll" / mapping),
+            "--from",
+            "2026-11-01",
+            "--to",
+            "2026-11-30",
+        ]
+
+    def test_proofs_payroll(self):
+        books = [str(self.folder / "payroll/books.csv")]
+        sc = self._assert_proofs("proofs_payroll", self._payroll(), "payroll", books, self._payroll_flags())
+        self.assertEqual(sc["exit"], 1)
+        self.assertEqual(
+            {a["component"]: a["kind"] for a in sc["answers"]},
+            {"employer_taxes": "differs", "gross": "differs", "employee_taxes": "tied", "net": "tied"},
+        )
+        by_end = self._assert_proofs(
+            "proofs_payroll",
+            {**self._payroll(), "by": "period_end"},
+            "payroll",
+            books,
+            [*self._payroll_flags(), "--by", "period_end"],
+        )
+        self.assertIn("by period end", by_end["summary"])
+        for bad in (
+            {"books": []},
+            {"from": "2026-11"},
+            {"to": "--out=/x"},
+            {"by": "week"},
+            {"register": "../outside.csv"},
+            {"map": None},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_payroll({**self._payroll(), **bad})
+
+    def test_proofs_payroll_refuses_what_the_command_line_refuses(self):
+        folder = self.folder / "payroll"
+        head = "pay_date,period_end,gross,employee_taxes,employer_taxes,net\n"
+        (folder / "blank.csv").write_text(head + "11/13/2026,11/08/2026,,2200.00,765.00,7800.00\n")
+        (folder / "fine.csv").write_text(head + "11/13/2026,11/08/2026,10000.004,2200.00,765.00,7800.00\n")
+        (folder / "waived.csv").write_text("component,account,side,other_side\ngross,Wages Expense,debit,payments\n")
+        cases = (
+            ("blank.csv", "map.csv", "the gross amount is blank"),
+            ("fine.csv", "map.csv", "has more than 2 decimal(s)"),
+            ("register.csv", "waived.csv", "an expense is never waived"),
+        )
+        for register, mapping, said in cases:
+            args = {**self._payroll(), "register": f"payroll/{register}", "map": f"payroll/{mapping}"}
+            with self.assertRaises(mcp.Refused) as caught:
+                self.server.proofs_payroll(args)
+            self.assertIn(said, str(caught.exception))
+            code, _, answers = _ref_proofs(
+                "payroll", [str(folder / "books.csv")], self._payroll_flags(register, mapping)
+            )
+            self.assertEqual((code, answers), (2, ""))
+            res = self.call("proofs_payroll", args)
+            self.assertTrue(res["isError"])
+            self.assertNotIn("structuredContent", res)
+
     def test_proofs_journal(self):
         sc = self._assert_proofs(
             "proofs_journal",
@@ -685,7 +758,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.12")  # the schedule check
+        self.assertEqual(tools["proofs"]["version"], "0.3.13")  # the payroll check
         self.assertEqual(tools["ingest"]["version"], "0.3.6")  # party and transaction_type on ledger lines
         for name in data["mcp_engines"]:
             spec = tools[name]
@@ -706,7 +779,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.12.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.13.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
