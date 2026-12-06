@@ -1,0 +1,79 @@
+name: registry
+
+# Lists a published quarter release in the public MCP registry as io.github.quarterso/quarter. Runs only when a
+# release is published (a person publishes the draft that release.yml makes), or by hand from main for a tag already
+# published. Signs in with GitHub Actions OIDC: no stored credential. It publishes server.json from the release's own
+# commit (by hand: from main, checked to name that release), with the .mcpb SHA-256 read from that release's
+# SHA256SUMS, never typed in. The publisher is one pinned
+# release of the registry's own tool, its SHA-256 checked before it runs (its Sigstore signature, from the registry's
+# release.yml at that tag, was verified when the pin was taken).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A published quarter release to list, such as v0.3.5"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish to the MCP registry
+    # By hand only from main; never on a pull request (this workflow has no pull request trigger).
+    if: github.repository == 'quarterso/quarter' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      PUBLISHER_VERSION: v1.8.21
+      PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+    steps:
+      - name: the tag is a release tag
+        run: |
+          set -eu
+          printf '%s\n' "$TAG" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a release tag: $TAG" >&2; exit 1; }
+      # A published release lists the server.json from its own tag. By hand, the server.json from main's commit, which
+      # the next step refuses unless it names exactly this release's version and .mcpb (v0.3.5's tag predates the
+      # current registry schema).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', env.TAG) || github.sha }}
+          persist-credentials: false
+      - name: server.json for this release, with the .mcpb SHA-256 from its SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D "$RUNNER_TEMP"
+          python3 -I scripts/registry-server-json.py server.json "$TAG" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/server.json"
+      - name: the pinned publisher, its SHA-256 checked before it runs
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          curl -fsSL -o mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          printf '%s  mcp-publisher.tar.gz\n' "$PUBLISHER_SHA256" | sha256sum -c -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+          ./mcp-publisher --version
+      - name: validate, sign in with OIDC, publish
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
+      - name: the registry lists this version
+        run: |
+          set -eu
+          curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.quarterso/quarter" \
+            | python3 -I -c 'import json, os, sys; v = os.environ["TAG"][1:]; got = [s["server"]["version"] for s in json.load(sys.stdin)["servers"] if s["server"]["name"] == "io.github.quarterso/quarter"]; print("listed:", got); sys.exit(0 if v in got else 1)'

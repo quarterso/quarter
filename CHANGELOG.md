@@ -4,6 +4,13 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **Listed in the public MCP registry, from the release itself.** `.github/workflows/registry.yml` runs when a release is
+  published (or by hand from main for a published tag): it signs in with GitHub Actions OIDC (no stored credential),
+  fills `server.json`'s `.mcpb` SHA-256 from that release's SHA256SUMS (`scripts/registry-server-json.py`), runs
+  mcp-publisher 1.8.21 after checking its pinned SHA-256, and checks the registry lists the version. `server.json` moves
+  to the 2025-12-11 schema with a current, 100-character description. `python/tests/test_registry.py` keeps the
+  workflow's guardrails.
+
 ## 0.3.5 (2026-12-05)
 
 - **Fixed: card purchases written positive now read as money out.** `tools.lock` pins Quarter Ingest 0.3.3 and Quarter
