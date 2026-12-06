@@ -4,6 +4,12 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **0.3.10 was tagged and never published.** Its release build stopped at the new test that the Proofs copy is the
+  pinned release's: the release workflow ran the tests without fetching the pinned engines, so that test could not
+  run, and it no longer passes by skipping. The release build now fetches and verifies the engines before the
+  tests. Release builds through 0.3.9 skipped 73 engine tests in that job without saying so; they run now. What
+  0.3.10 held ships in 0.3.11.
+
 ## 0.3.10 (2026-12-06)
 
 - **Fixed: `quarter proofs payouts` and a Quarter Flows payouts step called a converted payout landed.** This
