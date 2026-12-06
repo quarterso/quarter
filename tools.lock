@@ -5,8 +5,8 @@
   "tools": {
     "ingest": {
       "repo": "quarterso/ingest",
-      "version": "0.3.2",
-      "tag": "v0.3.2",
+      "version": "0.3.3",
+      "tag": "v0.3.3",
       "binaries": [
         "quarter-ingest"
       ],
@@ -14,9 +14,9 @@
       "schema_version": "0.1.0",
       "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
       "assets": {
-        "quarter-ingest-v0.3.2-aarch64-apple-darwin.tar.gz": "b7d62e711ff5ab2969b56d4b945f74e978057e32ba1d57223d6d3136e666ac19",
-        "quarter-ingest-v0.3.2-x86_64-apple-darwin.tar.gz": "83b4a4e68f4ccfee92e5eca6388ecf986c520105c41023397151f80db83ccaad",
-        "quarter-ingest-v0.3.2-x86_64-unknown-linux-gnu.tar.gz": "b9f3edd995488c6ec9a449f172b9b72bb229c4e37513c8e4b913efe57afeb6e1"
+        "quarter-ingest-v0.3.3-aarch64-apple-darwin.tar.gz": "84b34910315c570a0011c6231bf0bea393ae190548e14f41ff65a616795c4a9a",
+        "quarter-ingest-v0.3.3-x86_64-apple-darwin.tar.gz": "f31797acb77b67c4542446d42e44c23010c4844ef56d68b27c73a8ad1e027ce6",
+        "quarter-ingest-v0.3.3-x86_64-unknown-linux-gnu.tar.gz": "a08204a2bf13deb6382505faa11d924bd5712059d85f49568babe1de69d404ca"
       },
       "entry": "quarter-ingest",
       "attestation": {
@@ -25,31 +25,31 @@
       },
       "targets": {
         "aarch64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.2-aarch64-apple-darwin.tar.gz",
-          "engine_sha256": "38ec59377d5be3c5f9f3111fe98e11fdd64e1333376e3698f2dc13cbc0140ec0"
+          "asset": "quarter-ingest-v0.3.3-aarch64-apple-darwin.tar.gz",
+          "engine_sha256": "228d3d5f09d4bdcc23f3781b9e4026b45f27b48d788ad65845d4907220545bee"
         },
         "x86_64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.2-x86_64-apple-darwin.tar.gz",
-          "engine_sha256": "0d249013728986d7d320cec19a58339e2a11d26c24d72fb2bfda5819b732a4c5"
+          "asset": "quarter-ingest-v0.3.3-x86_64-apple-darwin.tar.gz",
+          "engine_sha256": "95f55ba67d9bc623f81ab65714007a3794d39782b2a3f5a80e9007ef864135ac"
         },
         "x86_64-unknown-linux-gnu": {
-          "asset": "quarter-ingest-v0.3.2-x86_64-unknown-linux-gnu.tar.gz",
-          "engine_sha256": "df43b4cd1ff752abe34e5b73fd234803cf8304f90346f252df51b99e5436c644"
+          "asset": "quarter-ingest-v0.3.3-x86_64-unknown-linux-gnu.tar.gz",
+          "engine_sha256": "c0f2435367f6962409a6eadba52e9a5912c3e84deacb89f6d5cb29d607511ed7"
         }
       }
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.7",
-      "tag": "v0.3.7",
-      "note": "0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.7.tar.gz",
+      "version": "0.3.8",
+      "tag": "v0.3.8",
+      "note": "0.3.8 adds `direction` to every recurring answer and reads through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.8.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.7.tar.gz": "fd6f42bc01fc96a0c8a4d0d71efdcf361715af060004e1d1c8a609b8b005f011"
+        "quarter-proofs-v0.3.8.tar.gz": "16e0b006505f592d90a601e2d4284171116356806aa98f0ff6bfb3fc90308ca8"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "2b06a9fa8a7a8c13809639383162fc7c7a722798cf27accd6cea90ac6474dd2d",
+      "engine_sha256": "93820e9b272b6195700f6377558a8ffb82eeda4f9183e38c93a327d6af2d8067",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"

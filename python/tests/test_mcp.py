@@ -486,7 +486,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.7")  # books-bank, ap and journal
+        self.assertEqual(tools["proofs"]["version"], "0.3.8")  # recurring direction; reads through ingest 0.3.3
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -506,7 +506,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.7.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.8.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
