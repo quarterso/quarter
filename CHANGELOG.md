@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.9 (2026-12-06)
+
 - **`quarter mcp` serves twenty-two tools: `proofs_payroll` on Proofs 0.3.13.** Does the payroll register tie to the
   ledger? Gross pay, each tax and net pay are each answered on their own side; a total that matches beside a reversal
   is tied on one side only, not tied. The tool refuses what the command line refuses: a blank amount, an amount with

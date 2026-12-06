@@ -20,8 +20,8 @@ path = "src/main.rs"
 [dependencies]
 clap.workspace = true
 hex.workspace = true
-readers = { path = "../readers", version = "0.3.8" }
-schema = { path = "../schema", version = "0.3.8" }
+readers = { path = "../readers", version = "0.3.9" }
+schema = { path = "../schema", version = "0.3.9" }
 serde_json.workspace = true
 sha2.workspace = true
 time.workspace = true
