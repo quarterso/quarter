@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.10 (2026-12-06)
+
 - **Fixed: `quarter proofs payouts` and a Quarter Flows payouts step called a converted payout landed.** This
   repository carries its own copy of three Quarter Proofs jobs, which `quarter proofs` and Flows' pipeline steps run
   in process, and nothing kept that copy in step with Quarter Proofs. So the fix in Proofs 0.3.15 (a bank credit in
