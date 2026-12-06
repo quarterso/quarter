@@ -21,6 +21,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_tie_out                       Quarter Proofs    quarter-proofs tie-out
     proofs_anomalies                     Quarter Proofs    quarter-proofs anomalies
     proofs_close                         Quarter Proofs    quarter-proofs close
+    proofs_1099                          Quarter Proofs    quarter-proofs 1099
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -502,6 +503,31 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_1099",
+        "Which vendors were paid at or over a threshold in a year, and which have no W-9 on your list?",
+        {
+            "type": "object",
+            "required": ["books", "year", "threshold"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "year": {"type": "string", "description": "The calendar year, YYYY."},
+                "threshold": {
+                    "type": "number",
+                    "description": "The reporting threshold, in major units. Yours to give.",
+                },
+                "w9": {
+                    "type": "string",
+                    "description": "A CSV of vendors with a W-9 on file (a vendor or name column).",
+                },
+                "card_accounts": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Accounts in the books that pay by card or through a processor.",
+                },
+            },
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -567,11 +593,11 @@ def _name(job: str, a: dict, key: str) -> list[str]:
         return []
     if not isinstance(v, str) or not v.strip() or v.startswith("-"):
         raise Refused(f"{job} {key} must be a name, and not start with a dash")
-    return [f"--{key}", v]
+    return [f"--{key.replace('_', '-')}", v]
 
 
 class Server:
-    """Serve the nineteen tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -785,6 +811,26 @@ class Server:
                 "index": _mask_value(json.loads(index.read_text(encoding="utf-8"))) if index.exists() else None,
             }
 
+    def proofs_1099(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("1099 needs at least one books export")
+        year, threshold = a.get("year"), a.get("threshold")
+        if not (isinstance(year, str) and re.fullmatch(r"\d{4}", year)):
+            raise Refused("1099 year must be a calendar year written YYYY")
+        bad = isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+        if bad or not math.isfinite(threshold) or threshold <= 0:
+            raise Refused("1099 threshold must be a number above 0")
+        flags = ["--year", year, "--threshold", str(threshold)]
+        if a.get("w9"):
+            flags += ["--w9", str(self.inside(a["w9"]))]
+        cards = a.get("card_accounts") or []
+        if not isinstance(cards, list):
+            raise Refused("1099 card_accounts must be a list of account names")
+        for name in cards:
+            flags += _name("1099", {"card_account": name}, "card_account")
+        return self._proofs_job("1099", [self.inside(b) for b in books], flags)
+
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
         if not paths:
@@ -831,6 +877,7 @@ class Server:
         "proofs_tie_out": proofs_tie_out,
         "proofs_anomalies": proofs_anomalies,
         "proofs_close": proofs_close,
+        "proofs_1099": proofs_1099,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,

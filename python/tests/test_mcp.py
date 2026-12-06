@@ -67,7 +67,7 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
-    for name in ("feed", "tie-out", "anomalies", "close"):
+    for name in ("feed", "tie-out", "anomalies", "close", "1099"):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
     (f / "ap").mkdir()
     shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
@@ -149,7 +149,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_nineteen_read_only_tools(self):
+    def test_tools_list_names_all_twenty_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -170,6 +170,7 @@ class Protocol(_Base):
                 "proofs_tie_out",
                 "proofs_anomalies",
                 "proofs_close",
+                "proofs_1099",
                 "guard_check",
                 "receipts_verify",
                 "watch_alerts",
@@ -374,6 +375,42 @@ class ByteEqual(_Base):
                 self.server.proofs_close({"folder": "close", "month": "2026-11", **bad})
         with self.assertRaises(mcp.Refused):
             self.server.proofs_close({"folder": "../elsewhere", "month": "2026-11"})
+
+    def test_proofs_1099(self):
+        books, w9 = str(self.folder / "1099/books.csv"), str(self.folder / "1099/w9.csv")
+        sc = self._assert_proofs(
+            "proofs_1099",
+            {"books": ["1099/books.csv"], "year": "2026", "threshold": 600, "w9": "1099/w9.csv"},
+            "1099",
+            [books],
+            ["--year", "2026", "--threshold", "600", "--w9", w9],
+        )
+        self.assertEqual(sc["exit"], 1)
+        self.assertEqual([a["kind"] for a in sc["answers"]], ["no_w9", "over", "under", "card_only"])
+        carded = self._assert_proofs(
+            "proofs_1099",
+            {"books": ["1099/books.csv"], "year": "2026", "threshold": 600, "card_accounts": ["Operating Checking"]},
+            "1099",
+            [books],
+            ["--year", "2026", "--threshold", "600", "--card-account", "Operating Checking"],
+        )
+        self.assertEqual({a["kind"] for a in carded["answers"]}, {"card_only"})
+        ok = {"books": ["1099/books.csv"], "year": "2026", "threshold": 600}
+        for bad in (
+            {"books": []},
+            {"year": "26"},
+            {"year": 2026},
+            {"year": "--out"},
+            {"threshold": 0},
+            {"threshold": True},
+            {"threshold": float("nan")},
+            {"threshold": "600"},
+            {"w9": "../outside.csv"},
+            {"card_accounts": ["--out=/x"]},
+            {"card_accounts": "Checking"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_1099({**ok, **bad})
 
     def test_proofs_journal(self):
         sc = self._assert_proofs(
@@ -604,7 +641,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.10")  # feed, tie-out, anomalies, close
+        self.assertEqual(tools["proofs"]["version"], "0.3.11")  # the 1099 check
         self.assertEqual(tools["ingest"]["version"], "0.3.6")  # party and transaction_type on ledger lines
         for name in data["mcp_engines"]:
             spec = tools[name]
@@ -625,7 +662,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.10.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.11.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
