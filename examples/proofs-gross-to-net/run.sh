@@ -17,6 +17,9 @@ grep -q '^po_GTN3Off,USD,30012,32000,0,0,-988,0,31012,-1000,2,off' "$out/answers
 grep -q '^po_GTN6Yen,JPY,11568,12000,0,0,-432,0,11568,0,1,ties' "$out/answers/answers.csv"
 grep -q '^po_GTN5NoPayout,.*,rows_without_a_payout,' "$out/answers/answers.csv"
 # A customer name or email never reaches an output.
-! grep -qi 'wrenfield\|pellmoor\|ashgrove\|brackenhill\|tidewell\|harumachi\|example' "$out/answers/answers.csv"
+if grep -qi 'wrenfield\|pellmoor\|ashgrove\|brackenhill\|tidewell\|harumachi\|example' "$out/answers/answers.csv"; then
+  echo "a customer name or address reached answers.csv" >&2
+  exit 1
+fi
 test "$(wc -l < "$out/answers/receipts.jsonl" | tr -d ' ')" -eq 8
 echo "gross-to-net: ok (6 ties, 1 off, 1 not proved, 1 without a payout; answers in $out/answers)"

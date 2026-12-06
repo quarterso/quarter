@@ -6,8 +6,8 @@ Rust readers wrote (quarter.files), so the payout report and the bank file are r
 
 Matching has two rules, and nothing is guessed:
   1. id: a bank credit citing payout ids links to them when none already has a credit and, in their own currency,
-     its amount equals theirs (their sum, when it cites several). A credit in another currency is not compared:
-     the bank converted it.
+     its amount equals theirs (their sum, when it cites several). A credit in another currency is linked but its
+     amount cannot be compared, so the payout is `not_proved`, never `landed`: the bank converted it.
   2. amount, only for credits citing no payout id: same currency, the exact amount, posted from the payout's
      expected arrival date to ARRIVAL_WINDOW_DAYS business days later, and unique both ways (one credit for the
      payout and one payout for the credit).
@@ -226,17 +226,21 @@ def tie(processor_records, bank_records, inputs: dict | None = None) -> dict:
             b = matched[p.id]
             a.update(bank=_bank_line(b), rule="id" if p.id in b.keys else "amount")
             late = business_days(p.arrival, b.occurred_on) if b.occurred_on > p.arrival else 0
-            if late:
+            if _cur(b.currency) != _cur(p.currency):
+                # The credit cites the payout, so it arrived; in another currency its amount cannot be compared
+                # here. That is not "landed": a credit of any size would read the same.
+                a.update(
+                    status="not_proved",
+                    business_days_late=late or None,
+                    why=f"a bank credit of {_fmt(b.amount_minor, b.currency)} on {b.occurred_on} cites it, but "
+                    f"the payout is {owed}: the bank converted it, so the amount is not compared. Check it "
+                    "against the bank's rate.",
+                )
+            elif late:
                 a.update(
                     status="late",
                     business_days_late=late,
                     why=f"{owed} posted {b.occurred_on}, {late} business day(s) after {p.arrival}",
-                )
-            elif _cur(b.currency) != _cur(p.currency):
-                a.update(
-                    status="landed",
-                    why=f"{owed} posted {b.occurred_on} in {_cur(b.currency)}; the bank converted"
-                    " it, so the amount is not compared",
                 )
             else:
                 a.update(status="landed", why=f"{owed} posted {b.occurred_on}")

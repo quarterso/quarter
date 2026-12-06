@@ -4,6 +4,18 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **Fixed: `quarter proofs payouts` and a Quarter Flows payouts step called a converted payout landed.** This
+  repository carries its own copy of three Quarter Proofs jobs, which `quarter proofs` and Flows' pipeline steps run
+  in process, and nothing kept that copy in step with Quarter Proofs. So the fix in Proofs 0.3.15 (a bank credit in
+  another currency that cites a payout is `not_proved`, never `landed`) had not reached them: both gave the old
+  verdict through 0.3.9. The copy is now the 0.3.15 files, and a test fails if any shared file differs from the
+  pinned release's. `quarter mcp` was not affected: it runs the pinned release itself.
+- **`quarter mcp` serves twenty-three tools: `proofs_verify_pack` on Proofs 0.3.15.** Is a close pack exactly what
+  was written: every file, the seal and the index against each other. The bundle now pins Proofs 0.3.15, which also
+  stops a part-month bank statement from giving a clear month and counts gross-to-net rows that cite no payout.
+- The gross-to-net example's check that no customer name reaches `answers.csv` was written `! grep`, which cannot
+  stop a `set -e` script. It is an `if` now, and the release check refuses that pattern.
+
 ## 0.3.9 (2026-12-06)
 
 - **`quarter mcp` serves twenty-two tools: `proofs_payroll` on Proofs 0.3.13.** Does the payroll register tie to the

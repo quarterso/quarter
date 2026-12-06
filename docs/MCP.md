@@ -15,22 +15,23 @@ command line, byte for byte in its answer fields.
 | `list_files` | what is in this folder | ingest 0.3.6 (`quarter-ingest mcp`, proxied) |
 | `check_file` | what a file is and every problem | ingest 0.3.6 |
 | `read_file` | records, each citing its line | ingest 0.3.6 |
-| `proofs_payouts` | did every payout reach the bank | proofs 0.3.13 (`quarter-proofs payouts`) |
-| `proofs_gross_to_net` | what makes up each payout | proofs 0.3.13 (`quarter-proofs gross-to-net`) |
-| `proofs_webhooks` | missed or double-processed events | proofs 0.3.13 (`quarter-proofs webhooks`) |
-| `proofs_recurring` | recurring charges, price rises, duplicates, fees | proofs 0.3.13 (`quarter-proofs recurring`) |
-| `proofs_spend` | where the money went, by your own rules | proofs 0.3.13 (`quarter-proofs spend`) |
-| `proofs_books_bank` | do the books agree with the bank | proofs 0.3.13 (`quarter-proofs books-bank`) |
-| `proofs_ap` | a vendor paid twice, or into a new account | proofs 0.3.13 (`quarter-proofs ap`) |
-| `proofs_journal` | journal entries for payouts that tie | proofs 0.3.13 (`quarter-proofs journal`) |
-| `proofs_flux` | what changed in the books this month | proofs 0.3.13 (`quarter-proofs flux`) |
-| `proofs_feed` | a bank feed gap, or entries posted twice | proofs 0.3.13 (`quarter-proofs feed`) |
-| `proofs_tie_out` | does the ledger tie to the trial balance | proofs 0.3.13 (`quarter-proofs tie-out`) |
-| `proofs_anomalies` | ledger entries a reviewer would ask about | proofs 0.3.13 (`quarter-proofs anomalies`) |
-| `proofs_close` | is the month ready to close | proofs 0.3.13 (`quarter-proofs close`) |
-| `proofs_1099` | vendors paid over a threshold, and who has no W-9 | proofs 0.3.13 (`quarter-proofs 1099`) |
-| `proofs_schedule` | does a schedule you keep tie to the ledger | proofs 0.3.13 (`quarter-proofs schedule`) |
-| `proofs_payroll` | does the payroll register tie to the ledger | proofs 0.3.13 (`quarter-proofs payroll`) |
+| `proofs_payouts` | did every payout reach the bank | proofs 0.3.15 (`quarter-proofs payouts`) |
+| `proofs_gross_to_net` | what makes up each payout | proofs 0.3.15 (`quarter-proofs gross-to-net`) |
+| `proofs_webhooks` | missed or double-processed events | proofs 0.3.15 (`quarter-proofs webhooks`) |
+| `proofs_recurring` | recurring charges, price rises, duplicates, fees | proofs 0.3.15 (`quarter-proofs recurring`) |
+| `proofs_spend` | where the money went, by your own rules | proofs 0.3.15 (`quarter-proofs spend`) |
+| `proofs_books_bank` | do the books agree with the bank | proofs 0.3.15 (`quarter-proofs books-bank`) |
+| `proofs_ap` | a vendor paid twice, or into a new account | proofs 0.3.15 (`quarter-proofs ap`) |
+| `proofs_journal` | journal entries for payouts that tie | proofs 0.3.15 (`quarter-proofs journal`) |
+| `proofs_flux` | what changed in the books this month | proofs 0.3.15 (`quarter-proofs flux`) |
+| `proofs_feed` | a bank feed gap, or entries posted twice | proofs 0.3.15 (`quarter-proofs feed`) |
+| `proofs_tie_out` | does the ledger tie to the trial balance | proofs 0.3.15 (`quarter-proofs tie-out`) |
+| `proofs_anomalies` | ledger entries a reviewer would ask about | proofs 0.3.15 (`quarter-proofs anomalies`) |
+| `proofs_close` | is the month ready to close | proofs 0.3.15 (`quarter-proofs close`) |
+| `proofs_1099` | vendors paid over a threshold, and who has no W-9 | proofs 0.3.15 (`quarter-proofs 1099`) |
+| `proofs_schedule` | does a schedule you keep tie to the ledger | proofs 0.3.15 (`quarter-proofs schedule`) |
+| `proofs_payroll` | does the payroll register tie to the ledger | proofs 0.3.15 (`quarter-proofs payroll`) |
+| `proofs_verify_pack` | is this close pack what was written | proofs 0.3.15 (`quarter-proofs verify-pack`) |
 | `guard_check` | money mistakes in code | guard 0.3.2 (`quarter-guard check`) |
 | `receipts_verify` | is the receipt chain intact | receipts 0.3.2 (`quarter-receipt verify`) |
 | `watch_alerts` | what is firing now | watch 0.3.2 (`quarter-watch alerts`) |

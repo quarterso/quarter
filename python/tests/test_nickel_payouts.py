@@ -207,8 +207,25 @@ class Tie(unittest.TestCase):
             [payout("po_FX", 1000, "2026-11-02")],
             [credit("2026-11-02", 930, {"po_FX"}, currency="eur"), credit("2026-11-30", -1, line=2)],
         )
-        self.assertEqual(r["answers"][0]["status"], "landed")
-        self.assertIn("the bank converted it", r["answers"][0]["why"])
+        a = r["answers"][0]
+        self.assertEqual((a["status"], a["rule"], a["bank"]["amount_minor"]), ("not_proved", "id", 930))
+        self.assertIn("the bank converted it, so the amount is not compared", a["why"])
+        self.assertEqual(r["counts"]["landed"], 0)
+
+    def test_a_tiny_credit_in_another_currency_that_cites_a_large_payout_is_never_landed(self):
+        r = nickel.tie(
+            [payout("po_FX", 1000000, "2026-11-02")],
+            [credit("2026-11-02", 100, {"po_FX"}, currency="eur"), credit("2026-11-30", -1, line=2)],
+        )
+        self.assertEqual(r["answers"][0]["status"], "not_proved")
+
+    def test_a_converted_credit_that_posts_late_is_not_proved_and_says_how_late(self):
+        r = nickel.tie(
+            [payout("po_FX", 1000, "2026-11-02")],
+            [credit("2026-11-05", 930, {"po_FX"}, currency="eur"), credit("2026-11-30", -1, line=2)],
+        )
+        a = r["answers"][0]
+        self.assertEqual((a["status"], a["business_days_late"]), ("not_proved", 3))
 
     def test_receipts_chain_and_never_carry_a_description(self):
         r = nickel.tie(PAYOUTS, BANK, inputs={"payouts_sha256": "a" * 64, "bank_sha256": "b" * 64})
