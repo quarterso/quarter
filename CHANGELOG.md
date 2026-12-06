@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.12 (2026-12-06)
+
 - **`quarter proofs` is the pinned Quarter Proofs release, with every check it has.** The command here was an older
   copy with three jobs (payouts, gross-to-net, webhooks). It now runs the release `tools.lock` pins, after checking
   its SHA-256, with the same arguments and exit code: seventeen jobs, among them books-bank, feed, tie-out, close,
