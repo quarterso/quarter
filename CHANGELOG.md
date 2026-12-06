@@ -4,6 +4,11 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp` serves twenty-two tools: `proofs_payroll` on Proofs 0.3.13.** Does the payroll register tie to the
+  ledger? Gross pay, each tax and net pay are each answered on their own side; a total that matches beside a reversal
+  is tied on one side only, not tied. The tool refuses what the command line refuses: a blank amount, an amount with
+  more decimals than its currency has, and a payments waiver on an expense. The bundle now pins Proofs 0.3.13.
+
 ## 0.3.8 (2026-12-06)
 
 - **`quarter mcp` serves twenty-one tools: `proofs_schedule` on Proofs 0.3.12.** Does a schedule you keep (prepaids,

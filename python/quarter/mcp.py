@@ -23,6 +23,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_close                         Quarter Proofs    quarter-proofs close
     proofs_1099                          Quarter Proofs    quarter-proofs 1099
     proofs_schedule                      Quarter Proofs    quarter-proofs schedule
+    proofs_payroll                       Quarter Proofs    quarter-proofs payroll
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
     watch_alerts                         Quarter Watch     quarter-watch alerts
@@ -543,6 +544,22 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_payroll",
+        "Does the payroll register tie to the ledger? Gross, each tax and net pay, each on its own.",
+        {
+            "type": "object",
+            "required": ["books", "register", "map", "from", "to"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "register": {"type": "string", "description": "The payroll register: a CSV, one row per pay run."},
+                "map": {"type": "string", "description": "A CSV of component, account and side (debit or credit)."},
+                "from": {"type": "string", "description": "The first day of the period, YYYY-MM-DD."},
+                "to": {"type": "string", "description": "The last day of the period, YYYY-MM-DD."},
+                "by": {"type": "string", "enum": ["pay_date", "period_end"], "description": "Default pay_date."},
+            },
+        },
+    ),
+    _ro(
         "guard_check",
         "Money mistakes in this code (float money, unsigned webhooks, and more). Checks files and folders.",
         {
@@ -612,7 +629,7 @@ def _name(job: str, a: dict, key: str) -> list[str]:
 
 
 class Server:
-    """Serve the twenty-one tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-two tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -858,6 +875,22 @@ class Server:
             flags += ["--opening", str(self.inside(a["opening"]))]
         return self._proofs_job("schedule", [self.inside(b) for b in books], flags)
 
+    def proofs_payroll(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("payroll needs at least one books export")
+        flags = ["--register", str(self.inside(a.get("register"))), "--map", str(self.inside(a.get("map")))]
+        for key in ("from", "to"):
+            day = a.get(key)
+            if not (isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)):
+                raise Refused(f"payroll {key} must be a day written YYYY-MM-DD")
+            flags += [f"--{key}", day]
+        if a.get("by") is not None:
+            if a["by"] not in ("pay_date", "period_end"):
+                raise Refused("payroll by must be pay_date or period_end")
+            flags += ["--by", a["by"]]
+        return self._proofs_job("payroll", [self.inside(b) for b in books], flags)
+
     def guard_check(self, a: dict) -> dict:
         paths = a.get("paths") or []
         if not paths:
@@ -906,6 +939,7 @@ class Server:
         "proofs_close": proofs_close,
         "proofs_1099": proofs_1099,
         "proofs_schedule": proofs_schedule,
+        "proofs_payroll": proofs_payroll,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
         "watch_alerts": watch_alerts,
