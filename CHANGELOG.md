@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.5 (2026-12-05)
+
 - **Fixed: card purchases written positive now read as money out.** `tools.lock` pins Quarter Ingest 0.3.3 and Quarter
   Proofs 0.3.8 (asset and engine SHA-256 from the verified releases). With Ingest 0.3.2, a card export that writes
   purchases positive with a Sale/Return `Type` column read every purchase as money in, so `proofs_spend` in 0.3.3 and
