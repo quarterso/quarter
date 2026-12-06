@@ -436,6 +436,26 @@ class ByteEqual(_Base):
             with self.assertRaises(mcp.Refused, msg=bad):
                 self.server.proofs_schedule({**ok, **bad})
 
+    def test_proofs_schedule_refuses_a_schedule_with_no_side_as_the_command_line_does(self):
+        (self.folder / "schedule/bare.csv").write_text("account,amount\nPrepaid Insurance,1000.00\n")
+        (self.folder / "schedule/blank.csv").write_text(
+            "account,type,amount\nPrepaid Insurance,prepaid,1000.00\nAccrued Expenses,,4050.00\n"
+        )
+        for name, said in (("bare.csv", "add a `side` column"), ("blank.csv", "blank.csv line 3: no side")):
+            args = {"books": ["schedule/books.csv"], "schedule": f"schedule/{name}", "as_of": "2026-11-30"}
+            with self.assertRaises(mcp.Refused) as caught:
+                self.server.proofs_schedule(args)
+            self.assertIn(said, str(caught.exception))
+            code, _, answers = _ref_proofs(
+                "schedule",
+                [str(self.folder / "schedule/books.csv")],
+                ["--schedule", str(self.folder / f"schedule/{name}"), "--as-of", "2026-11-30"],
+            )
+            self.assertEqual((code, answers), (2, ""))
+            res = self.call("proofs_schedule", args)
+            self.assertTrue(res["isError"])
+            self.assertNotIn("structuredContent", res)
+
     def test_proofs_journal(self):
         sc = self._assert_proofs(
             "proofs_journal",
