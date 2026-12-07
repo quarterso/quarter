@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.16 (2026-12-07)
+
 - **tools.lock pins Ingest 0.3.9.** 0.3.9 reads every file as 0.3.8 did (its release ran a byte-for-byte comparison of
   the native binaries and the new wasm32-wasip1 build, and both answer as 0.3.8 on real demo-company exports); it adds
   that WebAssembly build and moves serde_json to 1.0.157 for RUSTSEC-2026-0649. The asset sums are the release's
