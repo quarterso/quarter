@@ -1,0 +1,23 @@
+Example Books Co.
+General Ledger
+January - December 2026
+
+,Date,Transaction Type,Num,Name,Memo/Description,Split,Amount,Balance
+Accounts Payable (A/P),,,,,,,,
+,11/02/2026,Bill,B-210,Corner Lumber Supply,Shelving,Supplies,-240.00,-240.00
+,11/09/2026,Bill,B-214,Delta Power & Light,November power,Utilities,-93.10,-333.10
+,11/16/2026,Bill Payment (Check),1180,Glen Paper Co.,Paid twice,Operating Checking,25.00,-308.10
+,11/20/2026,Bill,B-220,Fenwick Legal,Contract review,Legal Fees,-402.00,-710.10
+Total for Accounts Payable (A/P),,,,,,,-$710.10,
+Operating Checking,,,,,,,,
+,11/16/2026,Bill Payment (Check),1180,Glen Paper Co.,Paid twice,Accounts Payable (A/P),-25.00,-25.00
+Total for Operating Checking,,,,,,,-$25.00,
+Supplies,,,,,,,,
+,11/02/2026,Bill,B-210,Corner Lumber Supply,Shelving,Accounts Payable (A/P),240.00,240.00
+Total for Supplies,,,,,,,$240.00,
+Utilities,,,,,,,,
+,11/09/2026,Bill,B-214,Delta Power & Light,November power,Accounts Payable (A/P),93.10,93.10
+Total for Utilities,,,,,,,$93.10,
+Legal Fees,,,,,,,,
+,11/20/2026,Bill,B-220,Fenwick Legal,Contract review,Accounts Payable (A/P),402.00,402.00
+Total for Legal Fees,,,,,,,$402.00,

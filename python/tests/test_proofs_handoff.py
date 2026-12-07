@@ -72,6 +72,8 @@ class Handoff(unittest.TestCase):
             "schedule",
             "payroll",
             "aging",
+            "ap-aging",
+            "review",
             "1099",
             "flux",
             "anomalies",

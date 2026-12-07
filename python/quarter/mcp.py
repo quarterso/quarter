@@ -6,6 +6,8 @@
 One JSON-RPC 2.0 message a line. Every tool is read-only, confined to the folder (no ``..``, no absolute path, no
 symlink that leads out), opens no network at runtime, and has its text masked (long digit runs, cards and e-mails keep
 at most their last four). Each tool answers the same as the matching command line, byte for byte in its answer fields.
+Every proofs tool that reads a general ledger takes an optional `accounts`: the QuickBooks Online Account List, passed
+as --accounts, which QuickBooks Online's current general ledger (with a Distribution account column) is read with.
 
     list_files, check_file, read_file   Quarter Ingest    the quarter-ingest binary's own MCP, proxied here
     proofs_payouts                       Quarter Proofs    quarter-proofs payouts
@@ -25,6 +27,8 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_schedule                      Quarter Proofs    quarter-proofs schedule
     proofs_payroll                       Quarter Proofs    quarter-proofs payroll
     proofs_aging                         Quarter Proofs    quarter-proofs aging
+    proofs_ap_aging                      Quarter Proofs    quarter-proofs ap-aging
+    proofs_review                        Quarter Proofs    quarter-proofs review
     proofs_verify_pack                   Quarter Proofs    quarter-proofs verify-pack
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
@@ -593,6 +597,47 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_ap_aging",
+        "Does the payables aging summary tie to the A/P account, in total and by vendor, on the aging's day?",
+        {
+            "type": "object",
+            "required": ["books", "aging", "account"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "aging": {"type": "string", "description": "The A/P aging summary (QuickBooks CSV or Xero .xlsx)."},
+                "account": {"type": "string", "description": "The A/P control account, as the ledger names it."},
+                "opening": {"type": "string", "description": "The trial balance at the start, if not zero."},
+            },
+        },
+    ),
+    _ro(
+        "proofs_review",
+        "What would a reviewer ask about before close? Suspense, undeposited funds and the opening balance account, "
+        "from the trial balance.",
+        {
+            "type": "object",
+            "required": ["trial_balance"],
+            "properties": {
+                "trial_balance": {"type": "string", "description": "The trial balance export to review."},
+                "suspense": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "More account names to read as suspense, each by its exact name.",
+                },
+                "undeposited": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "More account names to read as undeposited funds, each by its exact name.",
+                },
+                "opening": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "More account names to read as the opening balance account, each by its exact name.",
+                },
+            },
+        },
+    ),
+    _ro(
         "proofs_verify_pack",
         "Is this close pack exactly what was written? Every file, the seal and the index, against each other.",
         {
@@ -642,6 +687,29 @@ _OTHER_TOOLS = [
 ]
 
 
+# The proofs tools that read a general ledger: each takes the QuickBooks Online Account List as `accounts`.
+_LEDGER_TOOLS = (
+    "proofs_books_bank",
+    "proofs_feed",
+    "proofs_tie_out",
+    "proofs_close",
+    "proofs_flux",
+    "proofs_anomalies",
+    "proofs_1099",
+    "proofs_schedule",
+    "proofs_payroll",
+    "proofs_aging",
+    "proofs_ap_aging",
+)
+for _tool in _OTHER_TOOLS:
+    if _tool["name"] in _LEDGER_TOOLS:
+        _tool["inputSchema"]["properties"]["accounts"] = {
+            "type": "string",
+            "description": "The QuickBooks Online Account List export, for a general ledger with a Distribution "
+            "account column (passed as --accounts).",
+        }
+
+
 def _whole(job: str, a: dict, key: str, most: int) -> list[str]:
     """`--key N` for a whole number from 0 to most, or nothing when the caller left it out."""
     v = a.get(key)
@@ -671,7 +739,7 @@ def _name(job: str, a: dict, key: str) -> list[str]:
 
 
 class Server:
-    """Serve the twenty-four tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-six tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -721,6 +789,10 @@ class Server:
         return json.loads(line)["result"]
 
     # --- proofs ------------------------------------------------------------
+    def _accounts(self, a: dict) -> list[str]:
+        """`--accounts FILE` when the caller gave the Account List, inside the folder like every other file."""
+        return ["--accounts", str(self.inside(a["accounts"]))] if a.get("accounts") else []
+
     def _proofs_job(self, subcommand: str, positional: list[Path], flags: list[str]) -> dict:
         ingest = self.engines.path("ingest")
         with tempfile.TemporaryDirectory() as tmp:
@@ -798,6 +870,7 @@ class Server:
         flags = ["--account", str(a["account"])] if a.get("account") else []
         if a.get("days") is not None:
             flags += ["--days", str(int(a["days"]))]
+        flags += self._accounts(a)
         return self._proofs_job("books-bank", [self.inside(a.get("books")), *[self.inside(b) for b in bank]], flags)
 
     def proofs_ap(self, a: dict) -> dict:
@@ -833,7 +906,7 @@ class Server:
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
                     raise Refused(f"flux {key} must be a number, 0 or above")
                 flags += [f"--{key}", str(v)]
-        flags += _whole("flux", a, "top", 50)
+        flags += _whole("flux", a, "top", 50) + self._accounts(a)
         return self._proofs_job("flux", [self.inside(b) for b in books], flags)
 
     def proofs_feed(self, a: dict) -> dict:
@@ -841,6 +914,7 @@ class Server:
         if not bank:
             raise Refused("feed needs at least one bank statement")
         flags = _name("feed", a, "account") + _whole("feed", a, "days", 366) + _whole("feed", a, "gap", 366)
+        flags += self._accounts(a)
         return self._proofs_job("feed", [self.inside(a.get("books")), *[self.inside(b) for b in bank]], flags)
 
     def proofs_tie_out(self, a: dict) -> dict:
@@ -850,6 +924,7 @@ class Server:
         flags = ["--trial-balance", str(self.inside(a.get("trial_balance")))]
         if a.get("opening"):
             flags += ["--opening", str(self.inside(a["opening"]))]
+        flags += self._accounts(a)
         return self._proofs_job("tie-out", [self.inside(b) for b in books], flags)
 
     def proofs_anomalies(self, a: dict) -> dict:
@@ -859,6 +934,7 @@ class Server:
         flags = _whole("anomalies", a, "days", 366) + _whole("anomalies", a, "rare", 1000)
         for key in ("round", "rare_min", "limit"):
             flags += _amount("anomalies", a, key)
+        flags += self._accounts(a)
         return self._proofs_job("anomalies", [self.inside(b) for b in books], flags)
 
     def proofs_close(self, a: dict) -> dict:
@@ -866,7 +942,7 @@ class Server:
         if not (isinstance(month, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month)):
             raise Refused("close month must be a month written YYYY-MM")
         flags = ["--month", month, *_name("close", a, "account")]
-        flags += _whole("close", a, "days", 366) + _whole("close", a, "gap", 366)
+        flags += _whole("close", a, "days", 366) + _whole("close", a, "gap", 366) + self._accounts(a)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "pack"
             done = self.engines.run(
@@ -903,6 +979,7 @@ class Server:
             raise Refused("1099 card_accounts must be a list of account names")
         for name in cards:
             flags += _name("1099", {"card_account": name}, "card_account")
+        flags += self._accounts(a)
         return self._proofs_job("1099", [self.inside(b) for b in books], flags)
 
     def proofs_schedule(self, a: dict) -> dict:
@@ -915,6 +992,7 @@ class Server:
         flags = ["--schedule", str(self.inside(a.get("schedule"))), "--as-of", day]
         if a.get("opening"):
             flags += ["--opening", str(self.inside(a["opening"]))]
+        flags += self._accounts(a)
         return self._proofs_job("schedule", [self.inside(b) for b in books], flags)
 
     def proofs_payroll(self, a: dict) -> dict:
@@ -931,21 +1009,41 @@ class Server:
             if a["by"] not in ("pay_date", "period_end"):
                 raise Refused("payroll by must be pay_date or period_end")
             flags += ["--by", a["by"]]
+        flags += self._accounts(a)
         return self._proofs_job("payroll", [self.inside(b) for b in books], flags)
 
     def proofs_aging(self, a: dict) -> dict:
+        return self._aging("aging", "A/R", a)
+
+    def proofs_ap_aging(self, a: dict) -> dict:
+        return self._aging("ap-aging", "A/P", a)
+
+    def _aging(self, job: str, control: str, a: dict) -> dict:
         books = a.get("books") or []
         if not books:
-            raise Refused("aging needs at least one books export")
+            raise Refused(f"{job} needs at least one books export")
         if not a.get("aging"):
-            raise Refused("aging needs the A/R aging summary file")
-        account = _name("aging", a, "account")
+            raise Refused(f"{job} needs the {control} aging summary file")
+        account = _name(job, a, "account")
         if not account:
-            raise Refused("aging account must be a name, and not start with a dash")
+            raise Refused(f"{job} account must be a name, and not start with a dash")
         flags = ["--aging", str(self.inside(a.get("aging"))), *account]
         if a.get("opening"):
             flags += ["--opening", str(self.inside(a["opening"]))]
-        return self._proofs_job("aging", [self.inside(b) for b in books], flags)
+        flags += self._accounts(a)
+        return self._proofs_job(job, [self.inside(b) for b in books], flags)
+
+    def proofs_review(self, a: dict) -> dict:
+        if not a.get("trial_balance"):
+            raise Refused("review needs the trial balance file")
+        flags = []
+        for key in ("suspense", "undeposited", "opening"):
+            names = a.get(key) or []
+            if not isinstance(names, list):
+                raise Refused(f"review {key} must be a list of account names")
+            for name in names:
+                flags += _name("review", {key: name}, key)
+        return self._proofs_job("review", [self.inside(a["trial_balance"])], flags)
 
     def proofs_verify_pack(self, a: dict) -> dict:
         done = self.engines.run("proofs", ["verify-pack", str(self.inside(a.get("pack"))), "--json"])
@@ -1004,6 +1102,8 @@ class Server:
         "proofs_schedule": proofs_schedule,
         "proofs_payroll": proofs_payroll,
         "proofs_aging": proofs_aging,
+        "proofs_ap_aging": proofs_ap_aging,
+        "proofs_review": proofs_review,
         "proofs_verify_pack": proofs_verify_pack,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,

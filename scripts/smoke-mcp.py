@@ -9,7 +9,7 @@ COMMAND starts the server for one folder, with {root} where the folder goes, for
 `python3 -I bundle/server/quarter/__main__.py mcp --root {root}` (the unpacked .mcpb). ENGINES is the engines folder
 that package ships; the sample files come from the engines' own published examples, so nothing here is invented.
 
-It sends initialize, checks tools/list names all twenty-four tools, then calls read_file (ingest), proofs_payouts (proofs),
+It sends initialize, checks tools/list names all twenty-six tools, then calls read_file (ingest), proofs_payouts (proofs),
 guard_check (guard), receipts_verify (receipts) and watch_alerts (watch). Every call must answer without isError.
 It prints one line per call and exits 0 only when all pass. Standard library only; no network.
 """
@@ -45,6 +45,8 @@ TOOLS = {
     "proofs_schedule",
     "proofs_payroll",
     "proofs_aging",
+    "proofs_ap_aging",
+    "proofs_review",
     "proofs_verify_pack",
     "guard_check",
     "receipts_verify",

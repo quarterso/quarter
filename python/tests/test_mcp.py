@@ -67,8 +67,12 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
-    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll", "aging"):
+    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll", "aging", "review"):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
+    # Invented in the exports' own layouts (no vendor file): a payables ledger and aging, and a QuickBooks Online
+    # general ledger with a Distribution account column, read with its Account List.
+    for name in ("ap-aging", "accounts"):
+        shutil.copytree(Path(__file__).resolve().parent / "fixtures" / name, f / name)
     (f / "ap").mkdir()
     shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
     shutil.copy(PROOFS_EX / "ap/exports/week-2.ach", f / "ap/week-2.ach")
@@ -174,6 +178,8 @@ class Protocol(_Base):
                 "proofs_schedule",
                 "proofs_payroll",
                 "proofs_aging",
+                "proofs_ap_aging",
+                "proofs_review",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",
@@ -589,11 +595,11 @@ class ByteEqual(_Base):
                 check=False,
             )
 
-        # An aging with no as-of day: no reader of Quarter Ingest reads it whole, and the tool says exactly what the
-        # command line says. Proofs asks Ingest for any reader, so Ingest's own reason (no As of day) is not shown.
+        # An aging with no as-of day: the tool says exactly what the command line says. Proofs 0.3.18 passes on
+        # Quarter Ingest's own reason for a books file it refuses: the report does not say the day it stands at.
         done = cli("noday.csv", self.AR)
         self.assertEqual((done.returncode, done.stdout), (2, ""))
-        self.assertIn("noday.csv: no reader reads this file whole", done.stderr)
+        self.assertIn("noday.csv: refusing this CSV file: the report does not say the day it stands at", done.stderr)
         with self.assertRaises(mcp.Refused) as caught:
             self.server.proofs_aging(self._aging("noday.csv"))
         self.assertEqual(str(caught.exception), done.stderr.strip())
@@ -612,6 +618,116 @@ class ByteEqual(_Base):
         self.assertTrue(res["isError"])
         self.assertNotIn("structuredContent", res)
         self.assertFalse((self.folder / "cli-out").exists())
+
+    AP = "Accounts Payable (A/P)"
+
+    def _ap(self, aging="aging.csv", account=AP):
+        return {"books": ["ap-aging/books.csv"], "aging": f"ap-aging/{aging}", "account": account}
+
+    def _ap_flags(self, aging="aging.csv", account=AP):
+        return ["--aging", str(self.folder / "ap-aging" / aging), "--account", account]
+
+    def _cli(self, *args):
+        return subprocess.run(
+            [sys.executable, "-I", str(PROOFS), *[str(a) for a in args], "--out", str(self.folder / "cli-out")],
+            env=_ingest_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def _same_refusal(self, tool, args, done):
+        """The tool refuses with exactly the command line's words, and answers nothing."""
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        with self.assertRaises(mcp.Refused) as caught:
+            getattr(self.server, tool)(args)
+        self.assertEqual(str(caught.exception), done.stderr.strip())
+        res = self.call(tool, args)
+        self.assertTrue(res["isError"])
+        self.assertNotIn("structuredContent", res)
+
+    def test_proofs_ap_aging(self):
+        books = [str(self.folder / "ap-aging/books.csv")]
+        sc = self._assert_proofs("proofs_ap_aging", self._ap(), "ap-aging", books, self._ap_flags())
+        self.assertEqual(sc["exit"], 0)
+        total = sc["answers"][0]
+        self.assertEqual((total["kind"], total["ledger_side"], total["aging_minor"]), ("total_tied", "credit", 71010))
+        glen = next(a for a in sc["answers"] if a["vendor"] == "Glen Paper Co.")
+        # A vendor's debit balance stays on its own row.
+        self.assertEqual((glen["kind"], glen["aging_minor"], glen["ledger_side"]), ("tied", -2500, "debit"))
+        for bad in (
+            {"books": []},
+            {"aging": None},
+            {"aging": "../outside.csv"},
+            {"account": None},
+            {"account": "--out=/x"},
+            {"opening": "../tb.csv"},
+            {"accounts": "../list.csv"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_ap_aging({**self._ap(), **bad})
+
+    def test_proofs_ap_aging_refuses_what_the_command_line_refuses(self):
+        # A receivables aging given as payables: the command line's own words, word for word.
+        shutil.copy(self.folder / "aging/aging.csv", self.folder / "ap-aging/receivables.csv")
+        done = self._cli("ap-aging", self.folder / "ap-aging/books.csv", *self._ap_flags("receivables.csv"))
+        self.assertIn("not a payables aging summary", done.stderr)
+        self._same_refusal("proofs_ap_aging", self._ap("receivables.csv"), done)
+        self.assertFalse((self.folder / "cli-out").exists())
+
+    def test_proofs_review(self):
+        tb = str(self.folder / "review/trial-balance.csv")
+        args = {
+            "trial_balance": "review/trial-balance.csv",
+            "suspense": ["Clearing"],
+            "opening": ["Prior Owner Equity"],
+        }
+        flags = ["--suspense", "Clearing", "--opening", "Prior Owner Equity"]
+        self._assert_proofs("proofs_review", args, "review", [tb], flags)
+        self._assert_proofs("proofs_review", {"trial_balance": "review/trial-balance.csv"}, "review", [tb], [])
+        for bad in (
+            {"trial_balance": None},
+            {"trial_balance": "../tb.csv"},
+            {"suspense": "Clearing"},
+            {"undeposited": ["-x"]},
+            {"opening": [""]},
+            {"opening": [12]},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_review({"trial_balance": "review/trial-balance.csv", **bad})
+
+    def test_proofs_review_refuses_what_the_command_line_refuses(self):
+        # A general ledger is not a trial balance: refused in the command line's words.
+        done = self._cli("review", self.folder / "aging/books.csv")
+        self._same_refusal("proofs_review", {"trial_balance": "aging/books.csv"}, done)
+
+    def _list(self):
+        return {"books": ["accounts/gl.csv"], "trial_balance": "accounts/tb.csv"}
+
+    def test_a_ledger_tool_reads_the_current_quickbooks_ledger_with_accounts(self):
+        flags = ["--trial-balance", str(self.folder / "accounts/tb.csv")]
+        flags += ["--accounts", str(self.folder / "accounts/account-list.csv")]
+        sc = self._assert_proofs(
+            "proofs_tie_out",
+            {**self._list(), "accounts": "accounts/account-list.csv"},
+            "tie-out",
+            [str(self.folder / "accounts/gl.csv")],
+            flags,
+        )
+        self.assertEqual(sc["exit"], 0)
+        self.assertIn("3 account(s) tie", sc["summary"])
+        with self.assertRaises(mcp.Refused):
+            self.server.proofs_tie_out({**self._list(), "accounts": "../account-list.csv"})
+
+    def test_without_accounts_the_ledger_is_refused_in_ingests_words(self):
+        done = self._cli("tie-out", self.folder / "accounts/gl.csv", "--trial-balance", self.folder / "accounts/tb.csv")
+        self.assertIn("import the account list first", done.stderr)
+        self._same_refusal("proofs_tie_out", self._list(), done)
+
+    def test_every_ledger_tool_takes_accounts_and_no_other_does(self):
+        tools = {t["name"]: t["inputSchema"]["properties"] for t in mcp._OTHER_TOOLS}
+        takes = {n for n, props in tools.items() if "accounts" in props and n != "proofs_journal"}
+        self.assertEqual(takes, set(mcp._LEDGER_TOOLS))
 
     def test_proofs_verify_pack_says_whole_then_names_what_changed(self):
         pack = self.folder / "pack"
@@ -876,8 +992,10 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.17")  # two files sharing a name stay two files
-        self.assertEqual(tools["ingest"]["version"], "0.3.7")  # reads the receivables aging summary
+        self.assertEqual(tools["proofs"]["version"], "0.3.18")  # ap-aging, review and --accounts
+        self.assertEqual(
+            tools["ingest"]["version"], "0.3.8"
+        )  # reads the current QuickBooks ledger with its Account List
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -897,7 +1015,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.17.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.18.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
