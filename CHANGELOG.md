@@ -8,6 +8,9 @@ Changes to the crates in this repository are listed here. Versions follow semant
   the native binaries and the new wasm32-wasip1 build, and both answer as 0.3.8 on real demo-company exports); it adds
   that WebAssembly build and moves serde_json to 1.0.157 for RUSTSEC-2026-0649. The asset sums are the release's
   SHA256SUMS; each engine_sha256 is computed from the unpacked archive; fetch-engines verifies all three targets.
+- **serde_json 1.0.157**, for RUSTSEC-2026-0649 (deserializing a `RawValue` from a `Map` skipped JSON validation). The
+  crates here never build a `RawValue`, so no output changes; the dependency check fails on the advisory, so the lock
+  moves.
 
 ## 0.3.15 (2026-12-07)
 
