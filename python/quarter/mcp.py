@@ -29,6 +29,7 @@ as --accounts, which QuickBooks Online's current general ledger (with a Distribu
     proofs_aging                         Quarter Proofs    quarter-proofs aging
     proofs_ap_aging                      Quarter Proofs    quarter-proofs ap-aging
     proofs_review                        Quarter Proofs    quarter-proofs review
+    proofs_after_close                   Quarter Proofs    quarter-proofs after-close
     proofs_verify_pack                   Quarter Proofs    quarter-proofs verify-pack
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
@@ -638,6 +639,19 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_after_close",
+        "Did a closed month change after you closed it? Two trial balances at the same day, the one you closed on and "
+        "one exported later, both on the same basis (accrual or cash): every account that moved, and by how much.",
+        {
+            "type": "object",
+            "required": ["closed", "later"],
+            "properties": {
+                "closed": {"type": "string", "description": "The trial balance you closed the month on."},
+                "later": {"type": "string", "description": "A trial balance at the same day, exported later."},
+            },
+        },
+    ),
+    _ro(
         "proofs_verify_pack",
         "Is this close pack exactly what was written? Every file, the seal and the index, against each other.",
         {
@@ -764,7 +778,7 @@ _TOOL = {t["name"]: t for t in [*_FILE_TOOLS, *_OTHER_TOOLS]}
 
 
 class Server:
-    """Serve the twenty-six tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-seven tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -1070,6 +1084,11 @@ class Server:
                 flags += _name("review", {key: name}, key)
         return self._proofs_job("review", [self.inside(a["trial_balance"])], flags)
 
+    def proofs_after_close(self, a: dict) -> dict:
+        if not a.get("closed") or not a.get("later"):
+            raise Refused("after_close needs the closed trial balance and a later one")
+        return self._proofs_job("after-close", [self.inside(a["closed"]), self.inside(a["later"])], [])
+
     def proofs_verify_pack(self, a: dict) -> dict:
         done = self.engines.run("proofs", ["verify-pack", str(self.inside(a.get("pack"))), "--json"])
         if done.returncode == 2:
@@ -1129,6 +1148,7 @@ class Server:
         "proofs_aging": proofs_aging,
         "proofs_ap_aging": proofs_ap_aging,
         "proofs_review": proofs_review,
+        "proofs_after_close": proofs_after_close,
         "proofs_verify_pack": proofs_verify_pack,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
