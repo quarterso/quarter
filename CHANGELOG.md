@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.13 (2026-12-06)
+
 - **`quarter mcp` serves twenty-four tools: `proofs_aging` on Proofs 0.3.16.** Does the receivables aging summary tie
   to the A/R control account, in total and by customer, on the aging's own day? Equal totals that only offset are
   `total_offset` and never a tie; a customer on one side only, and ledger lines that name no customer, are their own
