@@ -67,7 +67,18 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
-    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll", "aging", "review"):
+    for name in (
+        "feed",
+        "tie-out",
+        "anomalies",
+        "close",
+        "1099",
+        "schedule",
+        "payroll",
+        "aging",
+        "review",
+        "after-close",
+    ):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
     # Invented in the exports' own layouts (no vendor file): a payables ledger and aging, and a QuickBooks Online
     # general ledger with a Distribution account column, read with its Account List.
@@ -180,6 +191,7 @@ class Protocol(_Base):
                 "proofs_aging",
                 "proofs_ap_aging",
                 "proofs_review",
+                "proofs_after_close",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",
@@ -701,6 +713,33 @@ class ByteEqual(_Base):
         done = self._cli("review", self.folder / "aging/books.csv")
         self._same_refusal("proofs_review", {"trial_balance": "aging/books.csv"}, done)
 
+    def test_proofs_after_close(self):
+        closed = str(self.folder / "after-close/closed.csv")
+        later = str(self.folder / "after-close/later.csv")
+        args = {"closed": "after-close/closed.csv", "later": "after-close/later.csv"}
+        sc = self._assert_proofs("proofs_after_close", args, "after-close", [closed, later], [])
+        self.assertEqual(sc["exit"], 1)
+        kinds = [a["kind"] for a in sc["answers"]]
+        self.assertEqual([k for k in kinds if k != "same"], ["changed", "changed", "new", "new", "gone"])
+        self.assertIn("same basis (accrual or cash)", sc["summary"])
+        for bad in (
+            {"closed": None},
+            {"later": None},
+            {"closed": "../tb.csv"},
+            {"later": "../tb.csv"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_after_close({**args, **bad})
+
+    def test_proofs_after_close_refuses_what_the_command_line_refuses(self):
+        # The same file twice: refused in the command line's words, word for word.
+        tb = self.folder / "after-close/closed.csv"
+        done = self._cli("after-close", tb, tb)
+        self.assertIn("the same export", done.stderr)
+        self._same_refusal(
+            "proofs_after_close", {"closed": "after-close/closed.csv", "later": "after-close/closed.csv"}, done
+        )
+
     def _list(self):
         return {"books": ["accounts/gl.csv"], "trial_balance": "accounts/tb.csv"}
 
@@ -1029,7 +1068,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.18")  # ap-aging, review and --accounts
+        self.assertEqual(tools["proofs"]["version"], "0.3.19")  # after-close
         self.assertEqual(
             tools["ingest"]["version"], "0.3.9"
         )  # reads the current QuickBooks ledger with its Account List
@@ -1052,7 +1091,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.18.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.19.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()

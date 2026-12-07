@@ -73,7 +73,7 @@ For reading files only, without the payout proofs, point at the single Rust bina
 }
 ```
 
-Which server: use `quarter mcp` for all twenty-six tools (files, payouts, gross to net, webhooks, recurring charges, spending, books against the bank, vendor payments, journal entries, flux, the bank feed, the trial balance tie-out, ledger anomalies, the month's close, the 1099 vendor list, a schedule against the ledger, the payroll register, the receivables aging against the A/R account, the payables aging against the A/P account, the trial balance review, a close pack checked against itself, money code, receipts and alerts); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
+Which server: use `quarter mcp` for all twenty-seven tools (files, payouts, gross to net, webhooks, recurring charges, spending, books against the bank, vendor payments, journal entries, flux, the bank feed, the trial balance tie-out, ledger anomalies, the month's close, the 1099 vendor list, a schedule against the ledger, the payroll register, the receivables aging against the A/R account, the payables aging against the A/P account, the trial balance review, what moved in a closed month, a close pack checked against itself, money code, receipts and alerts); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
 
 ## Honest limits
 
