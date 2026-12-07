@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.15 (2026-12-07)
+
 - **`quarter mcp`: `proofs_ap_aging` and `proofs_review`, and `accounts` on every ledger tool.** The server now has
   twenty-six tools. `proofs_ap_aging` runs the pinned engine's ap-aging check: does the payables aging summary tie to
   the A/P account, in total and by vendor, on the aging's own day? It takes books, aging, account and an optional
