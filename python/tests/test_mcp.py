@@ -933,6 +933,12 @@ class Confinement(_Base):
         self.assertEqual(sorted(p.name for p in self.folder.iterdir()), before)
 
 
+class EveryHandlerHasASchema(unittest.TestCase):
+    def test_every_handler_is_a_listed_tool(self):
+        # _shape looks each call up in _TOOL; a handler with no listed tool would raise KeyError, not answer.
+        self.assertLessEqual(set(mcp.Server._HANDLERS), set(mcp._TOOL))
+
+
 class ArgumentShapes(_Base):
     def text(self, name, args):
         res = self.call(name, args)
