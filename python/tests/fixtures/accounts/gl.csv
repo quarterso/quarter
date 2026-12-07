@@ -1,0 +1,17 @@
+Example Pottery Co.,,,,,,,,,
+General Ledger,,,,,,,,,
+"September 1-December 31, 2026",,,,,,,,,
+
+,Distribution account,Transaction date,Transaction type,Num,Name,Description,Split,Amount,Balance
+Checking,,,,,,,,,
+,Checking,09/15/2026,Deposit,,Birch Cafe,,Sales,100.00,100.00
+,Checking,10/02/2026,Deposit,,Alder Studio,,Sales,250.00,350.00
+,Checking,10/09/2026,Expense,7,Delta Power,,Utilities,-40.00,310.00
+Total for Checking,,,,,,,,$310.00,
+Sales,,,,,,,,,
+,Sales,09/15/2026,Deposit,,Birch Cafe,,Checking,100.00,100.00
+,Sales,10/02/2026,Deposit,,Alder Studio,,Checking,250.00,350.00
+Total for Sales,,,,,,,,$350.00,
+Utilities,,,,,,,,,
+,Utilities,10/09/2026,Expense,7,Delta Power,,Checking,40.00,40.00
+Total for Utilities,,,,,,,,$40.00,

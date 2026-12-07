@@ -228,6 +228,8 @@ class Protocol(unittest.TestCase):
                 "proofs_schedule",
                 "proofs_payroll",
                 "proofs_aging",
+                "proofs_ap_aging",
+                "proofs_review",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",

@@ -4,6 +4,24 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp`: `proofs_ap_aging` and `proofs_review`, and `accounts` on every ledger tool.** The server now has
+  twenty-six tools. `proofs_ap_aging` runs the pinned engine's ap-aging check: does the payables aging summary tie to
+  the A/P account, in total and by vendor, on the aging's own day? It takes books, aging, account and an optional
+  opening trial balance, like `proofs_aging`. `proofs_review` runs the review check on a trial balance, with optional
+  `suspense`, `undeposited` and `opening` account names. Every proofs tool that reads a general ledger (books_bank,
+  feed, tie_out, close, flux, anomalies, 1099, schedule, payroll, aging and ap_aging) takes an optional `accounts`:
+  the QuickBooks Online Account List, inside the folder, passed as `--accounts`. Each answers the same as the command
+  line and refuses in its words. Through the tool, the QuickBooks Online sample company's real general ledger, read
+  with its Account List, ties to its trial balance on all 46 accounts (run locally; the files are not in this
+  repository). Before, that ledger was refused.
+- **tools.lock pins Proofs 0.3.18, Ingest 0.3.8 and Guard 0.3.3.** Proofs 0.3.18 adds ap-aging and `--accounts`, uses
+  a ledger's own opening balances, never ties an income or expense account across different periods, and reads
+  through Ingest 0.3.8, which reads QuickBooks Online's current general ledger with its Account List, Xero Account
+  Transactions, a Xero US trial balance and both A/P agings. Guard 0.3.3 finds money turned into a float inside an
+  expression (`float(order.total) * 0.08`). The asset sums are each release's SHA256SUMS; each engine_sha256 is
+  computed from the unpacked archive; fetch-engines verifies all three targets. The Proofs files this repository
+  carries are the same in 0.3.18.
+
 ## 0.3.14 (2026-12-06)
 
 - **A release cannot be cut on pins that lag.** `scripts/release-check.py --strict` now asks GitHub for each

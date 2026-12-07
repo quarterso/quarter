@@ -1,0 +1,8 @@
+Example Pottery Co.,,,,
+Account List,,,,
+
+Account Name,Type,Detail type,Description,Total balance
+Checking,Bank,Checking,,310.00
+Sales,Income,Sales of Product Income,,
+Utilities,Expenses,Utilities,,
+TOTAL,,,,$310.00

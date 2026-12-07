@@ -48,6 +48,8 @@
     {"name": "proofs_schedule", "description": "Does a prepaid, accrual or asset schedule tie to the ledger?"},
     {"name": "proofs_payroll", "description": "Does the payroll register tie to the ledger, each part on its own?"},
     {"name": "proofs_aging", "description": "Does the receivables aging tie to the A/R account, in total and by customer?"},
+    {"name": "proofs_ap_aging", "description": "Does the payables aging tie to the A/P account, in total and by vendor?"},
+    {"name": "proofs_review", "description": "What would a reviewer ask about in the trial balance before close?"},
     {"name": "proofs_verify_pack", "description": "Is this close pack exactly what was written?"},
     {"name": "guard_check", "description": "Money mistakes in this code (float money, unsigned webhooks, and more)."},
     {"name": "receipts_verify", "description": "Verify a receipt chain offline against its result and log."},
