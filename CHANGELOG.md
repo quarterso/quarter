@@ -4,6 +4,19 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **Every hub command runs its pinned engine.** Through 0.3.13, `quarter watch` and `quarter flows` ran copies kept
+  inside this repository, not the pinned releases. The Watch copy (`python/quarter/watch/`) was Quarter Watch v0.3.2
+  byte for byte, so `quarter watch run` refused the personal-statements monitor Watch added later ("unknown section
+  statements"). The Flows copy (`python/quarter/pipeline/`) matched no Flows tag: nearest is v0.3.2, whose runner,
+  spec and package files it matched, while its `execute.py` wrote the output table its own way. And `quarter ingest`
+  ran the archive's own `quarter-ingest`, built from this repository's crates, which took the QuickBooks A/R aging
+  CSV for a PayPal export and refused it, and refused the Xero aging workbook as "save it as CSV". Now `quarter ingest`, `quarter watch` and `quarter flows` hand
+  their arguments to the release `tools.lock` pins, after checking its SHA-256, as `quarter proofs` already did. A
+  missing or changed engine is refused with exit 2; `QUARTER_INGEST_BIN` no longer chooses what `quarter ingest`
+  runs. The copies are deleted.
+- **The bundle pins Quarter Watch 0.3.5 and Quarter Flows 0.3.3.** Watch 0.3.5 adds the personal-statements monitor
+  (new subscriptions, price rises, duplicate charges over a folder of statements). Flows is now fetched and verified
+  with the other engines and ships in the release archive's `engines/`.
 - **The bundle now runs Quarter Proofs 0.3.17**, and so do `quarter proofs` and every proofs tool in `quarter mcp`.
   Its fixes: before, two different files with the same name could drop or double amounts in twelve checks (ap,
   spend, recurring, books-bank, feed, tie-out, flux, anomalies, schedule, aging, payroll and 1099). `close` could

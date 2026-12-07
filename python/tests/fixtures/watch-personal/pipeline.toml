@@ -1,0 +1,37 @@
+[pipeline]
+name = "watch-personal"
+
+# Run once a day. `quarter watch run` loops on this in the foreground; nothing runs by itself.
+[schedule]
+every = "1d"
+
+# Watch a folder of bank and card statements. Every file in the folder is read once through the one
+# Rust reader (quarter-ingest) and handed to the vendored quarter.nickel.recurring analysis.
+[statements]
+dir = "statements"
+as = "csv"
+
+# A newly-seen recurring payee, first seen in the last cycle of the period. A refund or a utility
+# whose amount swings is never read as a new subscription (the proofs engine names those apart).
+[[monitor]]
+id = "new-subscriptions"
+when = "new_subscription"
+severity = "warning"
+
+# A recurring payee whose amount only ever rose.
+[[monitor]]
+id = "price-rises"
+when = "price_rise"
+severity = "warning"
+
+# The same payee and amount, same direction, within three days.
+[[monitor]]
+id = "duplicate-charges"
+when = "duplicate_charge"
+severity = "error"
+
+# Always on: alerts.jsonl beside the runs, one line per alert, each with its receipt. No amount is
+# written here. Add an [[alert]] with to = "email" or to = "slack" to be paged; set
+# send_amounts = true on it only if you want the figure in the message (it is masked by default).
+[[alert]]
+to = "file"

@@ -12,23 +12,18 @@
     quarter mcp --root FOLDER           Quarter MCP: one read-only front door to every engine, over stdio
 
 Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
+
+Ingest, Proofs, Watch and Flows are their own releases. Each command runs the release tools.lock pins, after checking
+its SHA-256, with the same arguments and exit code. There is no second copy here to fall back on.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 from quarter import files, mcp
-from quarter.pipeline import execute, spec
-from quarter.watch import cli as watch
-
-
-def _n(count: int, word: str) -> str:
-    return f"{count} {word}{'' if count == 1 else 's'}"
 
 
 def _usage() -> int:
@@ -39,10 +34,10 @@ def _usage() -> int:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     products = {
-        "flows": flows,
+        "flows": lambda rest: _pinned("flows", rest),
         "proofs": _proofs,
-        "watch": watch.main,
-        "ingest": lambda rest: _handoff(files.BINARY, "QUARTER_INGEST_BIN", rest),
+        "watch": lambda rest: _pinned("watch", rest),
+        "ingest": lambda rest: _pinned("ingest", rest),
         "receipts": lambda rest: _handoff("quarter-receipt", "QUARTER_RECEIPT_BIN", rest),
         "mcp": mcp.main,
     }
@@ -52,13 +47,40 @@ def main(argv=None) -> int:
 
 
 def _handoff(name: str, setting: str, rest: list[str]) -> int:
-    """Quarter Ingest and Quarter Receipts are Rust binaries: hand them the arguments and return their exit code."""
+    """Quarter Receipts is a Rust binary: hand it the arguments and return its exit code."""
     try:
         path = files.find(name, setting)
     except files.BinaryMissing as e:
         print(f"quarter: {e}", file=sys.stderr)
         return 2
     return subprocess.run([path, *rest], check=False).returncode
+
+
+def _refused(name: str, why) -> int:
+    print(
+        f"quarter: {why}. `quarter {name}` runs the pinned Quarter {name.capitalize()} release: use the release "
+        "archive, which carries tools.lock and engines/ beside quarter.pyz, or set QUARTER_TOOLS_LOCK and "
+        "QUARTER_ENGINES to a checkout's tools.lock and a folder scripts/fetch-engines.py filled.",
+        file=sys.stderr,
+    )
+    return 2
+
+
+def _pinned(name: str, rest: list[str]) -> int:
+    """Run the Ingest, Watch or Flows release tools.lock pins, after checking its SHA-256, with the same arguments, and
+    return its exit code. Its output is passed straight through, so `quarter watch run` on a schedule streams. The
+    engine is found in the engines folder only, never through QUARTER_INGEST_BIN or the like, and there is no copy of
+    the command here to fall back on. Watch and Flows read sources through Quarter Ingest: QUARTER_INGEST_BIN when it
+    is set, else the pinned Ingest."""
+    try:
+        engines = mcp.Engines(mcp._load_lock(), mcp._engines_dir(), use_env=False)
+        cmd = engines.command(name, rest)
+        env = {**os.environ}
+        if name != "ingest" and not env.get("QUARTER_INGEST_BIN"):
+            env["QUARTER_INGEST_BIN"] = str(engines.path("ingest"))
+    except (mcp.Refused, OSError, ValueError, KeyError) as e:  # no tools.lock, no engine, or the wrong engine
+        return _refused(name, e if isinstance(e, mcp.Refused) else f"tools.lock could not be read ({type(e).__name__})")
+    return subprocess.run(cmd, check=False, env=env).returncode
 
 
 def _proofs(rest: list[str]) -> int:
@@ -86,47 +108,6 @@ def _proofs(rest: list[str]) -> int:
     sys.stdout.write(done.stdout)
     sys.stderr.write(done.stderr)
     return done.returncode
-
-
-def flows(args: list[str]) -> int:
-    """Quarter Flows: check, run or list pipelines."""
-    if len(args) != 2 or args[0] not in ("check", "run", "runs"):
-        return _usage()
-    cmd, target = args
-    if cmd == "runs":
-        for path in execute._records(Path(target)):
-            r = json.loads(path.read_text())
-            print(
-                f"{r['started_at']} {r['pipeline']} {r['status']}"
-                + (f" at {r['failed_step']}" if r.get("failed_step") else "")
-            )
-        print(f"receipts chain: {'ok' if execute.verify_runs(target) else 'BROKEN'}")
-        return 0
-    try:
-        p = spec.load(target)
-    except spec.Refused as e:
-        print(f"quarter: {e}", file=sys.stderr)
-        return 2
-    if cmd == "check":
-        print(
-            f"{p.name}: {_n(len(p.sources), 'source')}, {_n(len(p.steps), 'step')}, "
-            f"{_n(len(p.checks), 'check')}, {_n(len(p.outputs), 'output')}"
-        )
-        return 0
-    rec = execute.run(p)
-    for s in rec["steps"]:
-        print(f"{s['step']}: {s['status']}: {s['detail']}")
-    if rec.get("summary"):
-        print(rec["summary"])
-    for out in rec["outputs"]:
-        print(f"wrote {out}")
-    print(
-        f"run {rec['status']}"
-        + (f" at {rec['failed_step']}" if rec["failed_step"] else "")
-        + f"; record {Path(rec['record_file']).relative_to(p.root)}; receipt {rec['receipt']['receipt_sha256'][:16]}"
-        " (hash-chained, not signed)"
-    )
-    return 0 if rec["status"] == "ok" else 1
 
 
 if __name__ == "__main__":

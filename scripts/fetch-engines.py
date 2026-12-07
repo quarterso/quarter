@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "python"))
-from quarter.mcp import Refused, _proofs_engine_sha, host_target, pinned
+from quarter.mcp import Refused, _proofs_engine_sha, _proofs_tree_sha, host_target, pinned
 
 
 class Failed(Exception):
@@ -80,6 +80,8 @@ def fetch_one(name: str, spec: dict, target: str, engines: Path, tmp: Path) -> N
     # Re-check the extracted entry against engine_sha256 (fail closed).
     if spec.get("package_dir"):
         got_entry = _proofs_engine_sha(dest / spec["entry"], dest / spec["package_dir"])
+    elif spec.get("engine") == "tree":  # a package folder with no launcher (Flows): its tree digest
+        got_entry = _proofs_tree_sha(dest / spec["entry"])
     else:
         got_entry = _sha256(dest / spec["entry"])
     if got_entry != pinned_engine:
