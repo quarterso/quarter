@@ -738,6 +738,31 @@ def _name(job: str, a: dict, key: str) -> list[str]:
     return [f"--{key.replace('_', '-')}", v]
 
 
+def _shape(tool: dict, a: dict) -> None:
+    """Refuse a list where the tool takes one string, or anything else where it takes a list, before any path is
+    looked up: a string where a list belongs would otherwise be read letter by letter, each letter a missing file."""
+    if not isinstance(a, dict):
+        raise Refused("arguments must be an object of names and values")
+    for key, spec in tool["inputSchema"].get("properties", {}).items():
+        v = a.get(key)
+        if v is None:
+            continue
+        if spec.get("type") == "array":
+            if isinstance(v, str) and len(v) <= 200:
+                raise Refused(f"{key} takes a list, even for one: write {json.dumps([v])}, not {json.dumps(v)}")
+            if not isinstance(v, list):
+                raise Refused(f"{key} takes a list")
+            if spec.get("items", {}).get("type") == "string" and not all(isinstance(x, str) for x in v):
+                raise Refused(f"{key} takes a list of strings")
+        elif spec.get("type") == "string" and isinstance(v, list):
+            raise Refused(f"{key} takes one string, not a list")
+        elif spec.get("type") == "object" and not isinstance(v, dict):
+            raise Refused(f"{key} takes an object of names and values")
+
+
+_TOOL = {t["name"]: t for t in [*_FILE_TOOLS, *_OTHER_TOOLS]}
+
+
 class Server:
     """Serve the twenty-six tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
@@ -1144,6 +1169,7 @@ class Server:
                 result = _text_error("unknown tool")
             else:
                 try:
+                    _shape(_TOOL[name], args)
                     value = handler(self, args)
                     result = {
                         "content": [{"type": "text", "text": json.dumps(value)}],

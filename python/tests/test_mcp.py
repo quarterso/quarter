@@ -933,6 +933,31 @@ class Confinement(_Base):
         self.assertEqual(sorted(p.name for p in self.folder.iterdir()), before)
 
 
+class ArgumentShapes(_Base):
+    def text(self, name, args):
+        res = self.call(name, args)
+        self.assertTrue(res["isError"], f"{name}: {res}")
+        return res["content"][0]["text"]
+
+    def test_a_string_where_a_list_belongs_says_so(self):
+        msg = self.text("proofs_tie_out", {"books": "tie/books.csv", "trial_balance": "tie/tb.csv"})
+        self.assertEqual(msg, 'books takes a list, even for one: write ["tie/books.csv"], not "tie/books.csv"')
+        self.assertIn("bank takes a list", self.text("proofs_books_bank", {"books": "bb/books.csv", "bank": "b.csv"}))
+        self.assertEqual(self.text("guard_check", {"paths": 3}), "paths takes a list")
+        self.assertEqual(self.text("proofs_flux", {"books": [{"path": "x"}]}), "books takes a list of strings")
+
+    def test_a_list_where_one_string_belongs_says_so(self):
+        msg = self.text("proofs_books_bank", {"books": ["bb/books.csv"], "bank": ["bb/bank.csv"]})
+        self.assertEqual(msg, "books takes one string, not a list")
+        self.assertIn("object", self.text("proofs_journal", {"reconciliation": "x.csv", "accounts": "Cash"}))
+        self.assertIn("object", self.text("proofs_tie_out", ["books.csv"]))
+
+    def test_the_right_shapes_still_run(self):
+        self.sc(
+            "proofs_books_bank", {"books": "bb/books.csv", "bank": ["bb/bank.csv"], "account": "Operating Checking"}
+        )
+
+
 class NoNetwork(_Base):
     def test_tools_open_no_socket(self):
         real = socket.socket
