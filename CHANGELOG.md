@@ -4,6 +4,14 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp` serves twenty-four tools: `proofs_aging` on Proofs 0.3.16.** Does the receivables aging summary tie
+  to the A/R control account, in total and by customer, on the aging's own day? Equal totals that only offset are
+  `total_offset` and never a tie; a customer on one side only, and ledger lines that name no customer, are their own
+  answers. The account must be a name that does not start with a dash. The tool refuses what the command line refuses,
+  in its words: an aging with no as-of day is refused by Quarter Ingest. The bundle now pins Proofs 0.3.16 and Quarter
+  Ingest 0.3.7, which reads the aging summary. `quarter proofs` runs the same release, so it gains `aging` too. The
+  Proofs files this repository carries are unchanged in 0.3.16.
+
 ## 0.3.12 (2026-12-06)
 
 - **`quarter proofs` is the pinned Quarter Proofs release, with every check it has.** The command here was an older

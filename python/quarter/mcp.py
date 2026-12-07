@@ -24,6 +24,7 @@ at most their last four). Each tool answers the same as the matching command lin
     proofs_1099                          Quarter Proofs    quarter-proofs 1099
     proofs_schedule                      Quarter Proofs    quarter-proofs schedule
     proofs_payroll                       Quarter Proofs    quarter-proofs payroll
+    proofs_aging                         Quarter Proofs    quarter-proofs aging
     proofs_verify_pack                   Quarter Proofs    quarter-proofs verify-pack
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
@@ -561,6 +562,20 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_aging",
+        "Does the receivables aging summary tie to the A/R account, in total and by customer, on the aging's day?",
+        {
+            "type": "object",
+            "required": ["books", "aging", "account"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "aging": {"type": "string", "description": "The A/R aging summary (QuickBooks CSV or Xero .xlsx)."},
+                "account": {"type": "string", "description": "The A/R control account, as the ledger names it."},
+                "opening": {"type": "string", "description": "The trial balance at the start, if not zero."},
+            },
+        },
+    ),
+    _ro(
         "proofs_verify_pack",
         "Is this close pack exactly what was written? Every file, the seal and the index, against each other.",
         {
@@ -639,7 +654,7 @@ def _name(job: str, a: dict, key: str) -> list[str]:
 
 
 class Server:
-    """Serve the twenty-three tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-four tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -901,6 +916,20 @@ class Server:
             flags += ["--by", a["by"]]
         return self._proofs_job("payroll", [self.inside(b) for b in books], flags)
 
+    def proofs_aging(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("aging needs at least one books export")
+        if not a.get("aging"):
+            raise Refused("aging needs the A/R aging summary file")
+        account = _name("aging", a, "account")
+        if not account:
+            raise Refused("aging account must be a name, and not start with a dash")
+        flags = ["--aging", str(self.inside(a.get("aging"))), *account]
+        if a.get("opening"):
+            flags += ["--opening", str(self.inside(a["opening"]))]
+        return self._proofs_job("aging", [self.inside(b) for b in books], flags)
+
     def proofs_verify_pack(self, a: dict) -> dict:
         done = self.engines.run("proofs", ["verify-pack", str(self.inside(a.get("pack"))), "--json"])
         if done.returncode == 2:
@@ -957,6 +986,7 @@ class Server:
         "proofs_1099": proofs_1099,
         "proofs_schedule": proofs_schedule,
         "proofs_payroll": proofs_payroll,
+        "proofs_aging": proofs_aging,
         "proofs_verify_pack": proofs_verify_pack,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,
