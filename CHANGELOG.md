@@ -4,6 +4,10 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp`: the file tools check argument shapes too.** `read_file`, `check_file` and `list_files` pass to the
+  Ingest engine; a list given as `path` was answered "that path is not a file", and `list_files` ignored it and listed
+  the whole shared folder. They now answer `path takes one string, not a list`, as every other tool does.
+
 - **`quarter mcp` says when an argument has the wrong shape.** A string where a tool takes a list (`"books":
   "ledger.csv"`) was read letter by letter and refused as "no such file in the shared folder". It now says
   `books takes a list, even for one: write ["ledger.csv"], not "ledger.csv"`. A list where one file belongs, and a
