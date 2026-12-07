@@ -4,6 +4,11 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp` says when an argument has the wrong shape.** A string where a tool takes a list (`"books":
+  "ledger.csv"`) was read letter by letter and refused as "no such file in the shared folder". It now says
+  `books takes a list, even for one: write ["ledger.csv"], not "ledger.csv"`. A list where one file belongs, and a
+  non-object where an object belongs, are refused the same way, before any path is looked up.
+
 ## 0.3.16 (2026-12-07)
 
 - **tools.lock pins Ingest 0.3.9.** 0.3.9 reads every file as 0.3.8 did (its release ran a byte-for-byte comparison of
