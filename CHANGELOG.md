@@ -11,6 +11,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 - **`scripts/verify-release.py` runs Quarter Watch from the downloaded archive.** It fetches quarterso/watch's
   `examples/watch-personal` at the tag the archive pins and checks that `quarter.pyz watch run` fires
   `new-subscriptions`.
+- The two vendor demo-company aging exports added to python/tests/fixtures/ar in this release cycle are removed (their redistribution terms were not checked). Invented files in the same exact layouts take their place, the same as quarterso/ingest's fixtures; the real files are read only when QUARTER_REAL_EXPORTS names a folder holding them.
+
 - **Every hub command runs its pinned engine.** Through 0.3.13, `quarter watch` and `quarter flows` ran copies kept
   inside this repository, not the pinned releases. The Watch copy (`python/quarter/watch/`) was Quarter Watch v0.3.2
   byte for byte, so `quarter watch run` refused the personal-statements monitor Watch added later ("unknown section
