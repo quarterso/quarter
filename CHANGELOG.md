@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.14 (2026-12-06)
+
 - **A release cannot be cut on pins that lag.** `scripts/release-check.py --strict` now asks GitHub for each
   `tools.lock` engine's latest published release and fails when the pin is older, unless the entry says why in a
   `"held_back"` field, which it prints. If GitHub cannot be reached it fails rather than pass. Without `--strict` it
