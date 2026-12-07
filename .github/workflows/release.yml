@@ -237,6 +237,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The body is the version's own CHANGELOG section at the tag; a release with no section fails here.
+          ver="${GITHUB_REF_NAME#v}"
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_REF_NAME" \
+            -H 'Accept: application/vnd.github.raw' > CHANGELOG.at-tag.md
+          awk -v v="$ver" 'BEGIN {gsub(/\./, "\\.", v)} $0 ~ "^## \\[?v?" v "\\]?( |$)" {f=1; next} /^## /{if (f) exit} f' \
+            CHANGELOG.at-tag.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md at $GITHUB_REF_NAME has no section for $ver; add it before tagging" >&2
+            exit 1
+          fi
+          printf '\nChecksums in SHA256SUMS; provenance with: `gh attestation verify FILE --repo %s`\n' \
+            "$GITHUB_REPOSITORY" >> notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Quarter $GITHUB_REF_NAME" \
-            --notes "Draft. Checksums in SHA256SUMS; provenance with: gh attestation verify FILE --repo $GITHUB_REPOSITORY"
+            --notes-file notes.md
