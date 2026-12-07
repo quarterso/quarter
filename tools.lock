@@ -40,16 +40,16 @@
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.16",
-      "tag": "v0.3.16",
-      "note": "0.3.16 adds `aging` (the receivables aging summary against the A/R control account, in total and by customer, on the aging's own day; equal totals that only offset are never a tie) and reads through Ingest v0.3.7; 0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.16.tar.gz",
+      "version": "0.3.17",
+      "tag": "v0.3.17",
+      "note": "0.3.17 fixes: two different files with the same name could drop or double amounts in twelve checks (ap, spend, recurring, books-bank, feed, tie-out, flux, anomalies, schedule, aging, payroll and 1099); `close` could call a month ready with files that stop before it; `1099` dropped a payment that names no one; `journal` left out rows no entry holds; `recurring` told part of a price rise and one refund of several; `flux` called a month whose lines cancel out empty. 0.3.16 adds `aging` (the receivables aging summary against the A/R control account, in total and by customer, on the aging's own day; equal totals that only offset are never a tie) and reads through Ingest v0.3.7; 0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.17.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.16.tar.gz": "a0df63d586567f975b3216bd11113474d17ea41d5267e6a9e1815d99b1bcf6a9"
+        "quarter-proofs-v0.3.17.tar.gz": "13880c8b3459f60c533e13c8db70d665890dcfdf7a376a69801a15063acc21e4"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "36a9218861591491de27f4b5bdd31fee9fe91a3c08206089b47e0f2171de6555",
+      "engine_sha256": "0f60dd727607f042dbbb9f6a6bd50fdf96bc901960c210c87b16f77157e83885",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"
