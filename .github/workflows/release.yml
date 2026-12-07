@@ -241,7 +241,7 @@ jobs:
           ver="${GITHUB_REF_NAME#v}"
           gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_REF_NAME" \
             -H 'Accept: application/vnd.github.raw' > CHANGELOG.at-tag.md
-          awk -v v="$ver" '$0 ~ "^## \\[?v?" v "\\]?( |$)" {f=1; next} /^## /{if (f) exit} f' \
+          awk -v v="$ver" 'BEGIN {gsub(/\./, "\\.", v)} $0 ~ "^## \\[?v?" v "\\]?( |$)" {f=1; next} /^## /{if (f) exit} f' \
             CHANGELOG.at-tag.md > notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
             echo "CHANGELOG.md at $GITHUB_REF_NAME has no section for $ver; add it before tagging" >&2
