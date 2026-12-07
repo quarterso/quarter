@@ -80,6 +80,7 @@ Which server: use `quarter mcp` for all twenty-four tools (files, payouts, gross
 - **Tested mostly on samples, not real files.** No format here has been confirmed on a real customer's export. [FORMATS.md](FORMATS.md) lists what each reader was tested on.
 - **Many sample files are refused.** Of the 332 public sample files we test against, Quarter Ingest reads 133 whole: from banks, OFX 15 of 29, BAI2 8 of 23, camt.053 19 of 38, NACHA 39 of 48 and bank CSV 10 of 21 (91); from payment processors, Adyen 25 of 25, PayPal 11 of 23, Shopify 4 of 6, Amazon 1 of 6 and Stripe 1 of 1 (42). It reads none yet of the other formats in the collection, such as camt.052, camt.054, MT940, pain, IIF and QIF. Each of the other 199 is refused with its reason, 194 of them naming the line. `check` lists every problem at once. Measured with `quarter-ingest check` on 2026-12-04.
 - **Books exports:** the QuickBooks and Xero readers read our own test files. Real Xero demo-company exports are refused today.
+- **Your own Ingest binary is not checked.** Every `quarter` command runs the pinned release after checking its SHA-256. The one exception is yours to make: if you set `QUARTER_INGEST_BIN`, `quarter watch` and `quarter flows` read sources through that binary and do not check its hash. `quarter ingest` itself always runs the pinned release.
 - **Not audits.** Receipts prove what was computed from which files. They do not prove the files are true.
 - Pre-release (0.x). No independent security review. Linux and macOS for the Rust crates.
 

@@ -15,6 +15,10 @@ Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is re
 
 Ingest, Proofs, Watch and Flows are their own releases. Each command runs the release tools.lock pins, after checking
 its SHA-256, with the same arguments and exit code. There is no second copy here to fall back on.
+
+Watch and Flows read their sources through Quarter Ingest. If you set QUARTER_INGEST_BIN, they use that binary
+instead of the pinned Ingest, and its SHA-256 is not checked: your choice, for that one binary. `quarter ingest`
+itself always runs the pinned release.
 """
 
 from __future__ import annotations
@@ -27,7 +31,8 @@ from quarter import files, mcp
 
 
 def _usage() -> int:
-    print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
+    parts = __doc__.strip().split("\n\n")
+    print(parts[1] + "\n\n" + parts[-1], file=sys.stderr)
     return 2
 
 

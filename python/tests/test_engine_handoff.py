@@ -64,6 +64,14 @@ class PinnedEngines(unittest.TestCase):
                     [(r["kind"], r["records"]) for r in got["reads_as"]], [("books", rows)], got["reads_as"]
                 )
 
+    def test_the_usage_says_a_callers_quarter_ingest_bin_is_not_hash_checked(self):
+        done = subprocess.run(
+            [sys.executable, "-I", str(QUARTER)], capture_output=True, text=True, check=False, env=dict(os.environ)
+        )
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("If you set QUARTER_INGEST_BIN, they use that binary", done.stderr)
+        self.assertIn("its SHA-256 is not checked", done.stderr)
+
     def test_ingest_is_the_pinned_release_whatever_quarter_ingest_bin_says(self):
         done = quarter("ingest", "--version", env={"QUARTER_INGEST_BIN": "/nonexistent/quarter-ingest"})
         self.assertEqual(done.returncode, 0, done.stderr)
