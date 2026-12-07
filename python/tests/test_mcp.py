@@ -958,6 +958,12 @@ class ArgumentShapes(_Base):
         self.assertIn("object", self.text("proofs_journal", {"reconciliation": "x.csv", "accounts": "Cash"}))
         self.assertIn("object", self.text("proofs_tie_out", ["books.csv"]))
 
+    def test_the_file_tools_check_shapes_too(self):
+        # Before, a list path read as "that path is not a file", and list_files listed the whole folder.
+        for name in ("read_file", "check_file", "list_files"):
+            self.assertEqual(self.text(name, {"path": ["bank.csv"]}), "path takes one string, not a list", name)
+        self.assertFalse(self.call("read_file", {"path": "bank.csv"})["isError"])
+
     def test_the_right_shapes_still_run(self):
         self.sc(
             "proofs_books_bank", {"books": "bb/books.csv", "bank": ["bb/bank.csv"], "account": "Operating Checking"}

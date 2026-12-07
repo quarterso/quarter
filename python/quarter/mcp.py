@@ -1161,6 +1161,7 @@ class Server:
             args = msg.get("params", {}).get("arguments") or {}
             if name in {"list_files", "check_file", "read_file"}:
                 try:
+                    _shape(_TOOL[name], args)
                     return {"jsonrpc": "2.0", "id": msg_id, "result": self._proxy(name, args)}
                 except Refused as why:
                     return {"jsonrpc": "2.0", "id": msg_id, "result": _text_error(str(why))}
