@@ -5,8 +5,8 @@
   "tools": {
     "ingest": {
       "repo": "quarterso/ingest",
-      "version": "0.3.6",
-      "tag": "v0.3.6",
+      "version": "0.3.7",
+      "tag": "v0.3.7",
       "binaries": [
         "quarter-ingest"
       ],
@@ -14,9 +14,9 @@
       "schema_version": "0.1.0",
       "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
       "assets": {
-        "quarter-ingest-v0.3.6-aarch64-apple-darwin.tar.gz": "a3a6b5d0b148a714620ffb32368d498034f00dd260c6a40aeea90caf1be8111a",
-        "quarter-ingest-v0.3.6-x86_64-apple-darwin.tar.gz": "1a2927cab226c429fba963f7ae12e30f200921c1b6a674cef404bde38da77b0b",
-        "quarter-ingest-v0.3.6-x86_64-unknown-linux-gnu.tar.gz": "cd7eaae9f28e50d3eb9e2297f6ce7af3488bc3614c94390946479f963bbe7d0a"
+        "quarter-ingest-v0.3.7-aarch64-apple-darwin.tar.gz": "8e787fc4220b779f318d32ecbe036ddd06a7250a3e564a86fd43aa84ec3fac67",
+        "quarter-ingest-v0.3.7-x86_64-apple-darwin.tar.gz": "ff8bb6aeada46162bc7e6a727fa6f9442e5fe3e49eb80513371c4542f4cedc86",
+        "quarter-ingest-v0.3.7-x86_64-unknown-linux-gnu.tar.gz": "8f12b86854ed1420c0e2699d91d69ff4460dd573a97a976aa8a6c67c2bcac580"
       },
       "entry": "quarter-ingest",
       "attestation": {
@@ -25,31 +25,31 @@
       },
       "targets": {
         "aarch64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.6-aarch64-apple-darwin.tar.gz",
-          "engine_sha256": "f56eb114a7de333635653b885768e8e4e6be05c0a17ab331b1e2f1239a238444"
+          "asset": "quarter-ingest-v0.3.7-aarch64-apple-darwin.tar.gz",
+          "engine_sha256": "b2ac5f57c3fc28216aa5ded3a0ec257d54c47af5372e06e1b32dabdaeb05e152"
         },
         "x86_64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.6-x86_64-apple-darwin.tar.gz",
-          "engine_sha256": "de73dbfdc84235b7be7b2685b53544d07935aaad50e573edcbbe295767eeb505"
+          "asset": "quarter-ingest-v0.3.7-x86_64-apple-darwin.tar.gz",
+          "engine_sha256": "b61a701806c796525914ca06845b8d7ca85b17c5b6d09feed8f85fd818809822"
         },
         "x86_64-unknown-linux-gnu": {
-          "asset": "quarter-ingest-v0.3.6-x86_64-unknown-linux-gnu.tar.gz",
-          "engine_sha256": "262dfa8d37fa85893e474aabf70660e5b97b3356b36015933c434e3b7bcb70fb"
+          "asset": "quarter-ingest-v0.3.7-x86_64-unknown-linux-gnu.tar.gz",
+          "engine_sha256": "836922f080df883570d09ab685b97e3d06b72fa9c7df2582c5ce57a16b405eeb"
         }
       }
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.15",
-      "tag": "v0.3.15",
-      "note": "0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.15.tar.gz",
+      "version": "0.3.16",
+      "tag": "v0.3.16",
+      "note": "0.3.16 adds `aging` (the receivables aging summary against the A/R control account, in total and by customer, on the aging's own day; equal totals that only offset are never a tie) and reads through Ingest v0.3.7; 0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.16.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.15.tar.gz": "d074e02b67112ac74594ea892b8f423c1a9ff2966d4d89c1dbac2f88e13787d0"
+        "quarter-proofs-v0.3.16.tar.gz": "a0df63d586567f975b3216bd11113474d17ea41d5267e6a9e1815d99b1bcf6a9"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "ee8fc134f9e9f2b1d3ad10aca3d41d95495d70fa77a63e6d388497f26d960935",
+      "engine_sha256": "36a9218861591491de27f4b5bdd31fee9fe91a3c08206089b47e0f2171de6555",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"

@@ -227,6 +227,7 @@ class Protocol(unittest.TestCase):
                 "proofs_1099",
                 "proofs_schedule",
                 "proofs_payroll",
+                "proofs_aging",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",

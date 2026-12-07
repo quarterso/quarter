@@ -67,7 +67,7 @@ def _sandbox() -> Path:
     (f / "bb").mkdir()
     shutil.copy(PROOFS_EX / "books-bank/exports/books.csv", f / "bb/books.csv")
     shutil.copy(PROOFS_EX / "books-bank/exports/bank.csv", f / "bb/bank.csv")
-    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll"):
+    for name in ("feed", "tie-out", "anomalies", "close", "1099", "schedule", "payroll", "aging"):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
     (f / "ap").mkdir()
     shutil.copy(PROOFS_EX / "ap/exports/week-1.ach", f / "ap/week-1.ach")
@@ -149,7 +149,7 @@ class Protocol(_Base):
         self.assertEqual(a["result"]["serverInfo"]["name"], "quarter")
         self.assertIsNone(self.server.answer({"jsonrpc": "2.0", "method": "notifications/initialized"}))
 
-    def test_tools_list_names_all_twenty_three_read_only_tools(self):
+    def test_tools_list_names_all_twenty_four_read_only_tools(self):
         tools = self.server.answer({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]
         self.assertEqual(
             [t["name"] for t in tools],
@@ -173,6 +173,7 @@ class Protocol(_Base):
                 "proofs_1099",
                 "proofs_schedule",
                 "proofs_payroll",
+                "proofs_aging",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",
@@ -530,6 +531,88 @@ class ByteEqual(_Base):
             self.assertTrue(res["isError"])
             self.assertNotIn("structuredContent", res)
 
+    AR = "Accounts Receivable (A/R)"
+
+    def _aging(self, aging="aging.csv", account=AR):
+        return {"books": ["aging/books.csv"], "aging": f"aging/{aging}", "account": account}
+
+    def _aging_flags(self, aging="aging.csv", account=AR):
+        return ["--aging", str(self.folder / "aging" / aging), "--account", account]
+
+    def test_proofs_aging(self):
+        books = [str(self.folder / "aging/books.csv")]
+        sc = self._assert_proofs("proofs_aging", self._aging(), "aging", books, self._aging_flags())
+        self.assertEqual(sc["exit"], 1)
+        kinds = [a["kind"] for a in sc["answers"]]
+        self.assertEqual(kinds[0], "total_offset")
+        self.assertNotIn("total_tied", kinds)
+        self.assertNotIn("tied", kinds)
+        total = sc["answers"][0]
+        self.assertEqual((total["aging_minor"], total["ledger_minor"]), (240000, 240000))
+        self.assertEqual((total["over_minor"], total["under_minor"]), (60000, 60000))
+        self.assertIn("\nDoes not tie: USD total", sc["summary"])
+        for bad in (
+            {"books": []},
+            {"aging": None},
+            {"aging": "../outside.csv"},
+            {"account": None},
+            {"account": ""},
+            {"account": 12},
+            {"account": "--out=/x"},
+            {"opening": "../tb.csv"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_aging({**self._aging(), **bad})
+
+    def test_proofs_aging_refuses_what_the_command_line_refuses(self):
+        folder = self.folder / "aging"
+        text = (folder / "aging.csv").read_bytes().decode("utf-8")  # as written, with its CRLF line ends
+        dated = '"As of Nov 30, 2026",,,,,,\r\n'
+        self.assertEqual(text.count(dated), 1)
+        (folder / "noday.csv").write_text(text.replace(dated, ""), encoding="utf-8", newline="")
+
+        def cli(aging, account):
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(PROOFS),
+                    "aging",
+                    str(folder / "books.csv"),
+                    *self._aging_flags(aging, account),
+                    "--out",
+                    str(self.folder / "cli-out"),
+                ],
+                env=_ingest_env(),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        # An aging with no as-of day: no reader of Quarter Ingest reads it whole, and the tool says exactly what the
+        # command line says. Proofs asks Ingest for any reader, so Ingest's own reason (no As of day) is not shown.
+        done = cli("noday.csv", self.AR)
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        self.assertIn("noday.csv: no reader reads this file whole", done.stderr)
+        with self.assertRaises(mcp.Refused) as caught:
+            self.server.proofs_aging(self._aging("noday.csv"))
+        self.assertEqual(str(caught.exception), done.stderr.strip())
+        res = self.call("proofs_aging", self._aging("noday.csv"))
+        self.assertTrue(res["isError"])
+        self.assertNotIn("structuredContent", res)
+        # An account name that starts with a dash: the command line takes it for an option and refuses it; the tool
+        # refuses it before it reaches the command line, so it can never pass as a flag.
+        done = cli("aging.csv", "-Receivable")
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        self.assertIn("argument --account: expected one argument", done.stderr)
+        with self.assertRaises(mcp.Refused) as caught:
+            self.server.proofs_aging(self._aging(account="-Receivable"))
+        self.assertIn("must be a name, and not start with a dash", str(caught.exception))
+        res = self.call("proofs_aging", self._aging(account="-Receivable"))
+        self.assertTrue(res["isError"])
+        self.assertNotIn("structuredContent", res)
+        self.assertFalse((self.folder / "cli-out").exists())
+
     def test_proofs_verify_pack_says_whole_then_names_what_changed(self):
         pack = self.folder / "pack"
         done = subprocess.run(
@@ -793,8 +876,8 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.15")  # three verdicts fixed by the false-tie sweep
-        self.assertEqual(tools["ingest"]["version"], "0.3.6")  # party and transaction_type on ledger lines
+        self.assertEqual(tools["proofs"]["version"], "0.3.16")  # aging: the receivables aging against the A/R account
+        self.assertEqual(tools["ingest"]["version"], "0.3.7")  # reads the receivables aging summary
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -814,7 +897,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.15.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.16.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()

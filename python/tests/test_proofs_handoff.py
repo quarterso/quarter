@@ -71,6 +71,7 @@ class Handoff(unittest.TestCase):
             "verify-pack",
             "schedule",
             "payroll",
+            "aging",
             "1099",
             "flux",
             "anomalies",
