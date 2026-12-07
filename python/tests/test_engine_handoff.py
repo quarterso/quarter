@@ -4,8 +4,10 @@
 Each command finds its engine in the engines folder, checks its SHA-256 against tools.lock, and hands it the
 arguments. A missing or changed engine is refused with exit 2; there is nothing to fall back on.
 
-The fixtures: fixtures/ar holds two real accounts-receivable aging exports from public demo companies (the
-QuickBooks Online sample company and the Xero US demo company), not client data. fixtures/watch-personal is
+The fixtures: fixtures/ar holds two accounts-receivable aging summaries in the exact layouts QuickBooks Online and
+Xero export (rows, cell positions, total rows, Xero's ca="1" SUM formulas), with invented names and amounts; they are
+quarterso/ingest's fixtures of the same name. The vendors' own demo exports are read only when QUARTER_REAL_EXPORTS
+names a folder holding them. fixtures/watch-personal is
 quarterso/watch's examples/watch-personal at v0.3.5 (made-up statements), the example the old in-repo copy refused.
 
 These tests need the pinned engines (scripts/fetch-engines.py; CI fetches them). On CI a missing engine is a
@@ -26,9 +28,10 @@ ENGINES = Path(os.environ.get("QUARTER_ENGINES", ROOT / "engines"))
 QUARTER = ROOT / "python/bin/quarter"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 AR = (
-    FIXTURES / "ar/quickbooks-sample-ar-aging-summary-2026-12-06.csv",
-    FIXTURES / "ar/xero-demo-us-ar-aging-summary-2026-12-31.xlsx",
+    FIXTURES / "ar/quickbooks-ar-aging-summary.csv",
+    FIXTURES / "ar/xero-ar-aging-summary.xlsx",
 )
+REAL = ("quickbooks-sample-ar-aging-summary-2026-12-06.csv", "xero-demo-us-ar-aging-summary-2026-12-31.xlsx")
 
 
 def quarter(*args, cwd=None, env=None):
@@ -53,7 +56,7 @@ class PinnedEngines(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
 
-    def test_ingest_check_reads_both_real_aging_exports_with_no_problems(self):
+    def test_ingest_check_reads_both_aging_layouts_with_no_problems(self):
         for path, rows in zip(AR, (17, 6)):
             with self.subTest(path.name):
                 done = quarter("ingest", "check", path)
@@ -71,6 +74,18 @@ class PinnedEngines(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("If you set QUARTER_INGEST_BIN, they use that binary", done.stderr)
         self.assertIn("its SHA-256 is not checked", done.stderr)
+
+    def test_ingest_check_reads_the_real_demo_exports_when_given(self):
+        folder = os.environ.get("QUARTER_REAL_EXPORTS")
+        if not folder:
+            self.skipTest("set QUARTER_REAL_EXPORTS to the folder of real demo-company exports")
+        for name, rows in zip(REAL, (17, 6)):
+            with self.subTest(name):
+                done = quarter("ingest", "check", Path(folder) / name)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                got = json.loads(done.stdout)
+                self.assertEqual(got["problems"], [])
+                self.assertEqual([(r["kind"], r["records"]) for r in got["reads_as"]], [("books", rows)])
 
     def test_ingest_is_the_pinned_release_whatever_quarter_ingest_bin_says(self):
         done = quarter("ingest", "--version", env={"QUARTER_INGEST_BIN": "/nonexistent/quarter-ingest"})

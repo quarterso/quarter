@@ -11,9 +11,12 @@ Fails (exit 1) when a tracked file:
   - names a retired product or command (Cent, Nickel, Dime, Quarter Files, Quarter Pipelines, QUARTER_FILES_BIN,
     or a bare `quarter run`) anywhere but CHANGELOG.md, which keeps the history.
 Then lists, for a person to read, every run of 9 or more digits in fixtures/ (test files must hold invented numbers).
+With --strict (used for a release) it also asks GitHub for each tools.lock engine's latest published release and fails
+when the pin is older, unless that entry carries "held_back": "<reason>", which is printed. If GitHub cannot be reached
+it fails: a release is never cut on pins nobody compared. Without --strict that check is skipped, and it says so.
 Secrets are checked separately with gitleaks, as CI does: gitleaks dir . --no-banner --redact
 """
-import hashlib, json, re, subprocess, sys
+import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 CLOSED = re.compile(r"reqwest|tokio|api\.stripe\.com|mercury\.com|plaid\.com|api\.ramp\.com|\btieout\b|\btie_books\b|\bgraph::")
@@ -24,6 +27,47 @@ LONG = re.compile(r"\d{9,}")
 # The names retired before any announcement (renamed 2026-12-03). Case-sensitive, so ordinary words stay usable.
 RETIRED = re.compile(r"\b(Cent|Nickel|Dime)\b|Quarter Files|Quarter Pipelines|QUARTER_FILES_BIN|\bquarter (run|check|runs)\b")
 HISTORY = ("CHANGELOG.md", "scripts/release-check.py")
+
+
+def _version(tag):
+    """v0.3.17 as (0, 3, 17); None for a tag that is not three numbers."""
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", str(tag or "").strip())
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def latest_release(repo):
+    """The tag of repo's latest published release, from GitHub; raises OSError when it cannot be asked."""
+    if not shutil.which("gh"):
+        raise OSError("the gh CLI is not installed")
+    done = subprocess.run(["gh", "api", f"repos/{repo}/releases/latest", "-q", ".tag_name"], capture_output=True,
+                          text=True, check=False, timeout=60)
+    if done.returncode or not done.stdout.strip():
+        raise OSError(done.stderr.strip() or "no answer")
+    return done.stdout.strip()
+
+
+def pins_behind(tools, latest=latest_release):
+    """Each pin against its repo's latest release: (failures, lines to print). A pin behind fails unless held_back says
+    why. GitHub not answering is a failure too."""
+    bad, said = [], []
+    for name, spec in sorted(tools.items()):
+        pin = spec.get("tag") or f"v{spec.get('version')}"
+        try:
+            newest = latest(spec["repo"])
+        except Exception as e:  # noqa: BLE001 - any failure to ask is a failure to check
+            bad.append(f"tools.lock {name}: the latest release of {spec['repo']} could not be read ({e})")
+            continue
+        have, want = _version(pin), _version(newest)
+        if have is None or want is None:
+            bad.append(f"tools.lock {name}: cannot compare {pin} with the latest release {newest}")
+        elif have >= want:
+            said.append(f"pin {name}: {pin} is the latest release")
+        elif str(spec.get("held_back") or "").strip():
+            said.append(f"pin {name}: {pin} held back from {newest}: {spec['held_back'].strip()}")
+        else:
+            bad.append(f"tools.lock {name}: pins {pin}, but {spec['repo']} has released {newest}; pin it, or add "
+                       '"held_back": "<reason>" to the entry')
+    return bad, said
 
 
 def main():
@@ -82,6 +126,13 @@ def main():
         bad.append("the pinned Quarter Proofs engine is not fetched, so the Proofs copy was not checked")
     else:
         print("proofs copy: NOT CHECKED (no pinned engine; run scripts/fetch-engines.py, and use --strict for a release)")
+    if "--strict" in args:
+        lagging, said = pins_behind(json.loads(Path("tools.lock").read_text(encoding="utf-8"))["tools"])
+        for line in said:
+            print(line)
+        bad += lagging
+    else:
+        print("pins: NOT CHECKED against the latest releases (that needs GitHub; use --strict for a release)")
     for b in bad:
         print("FAIL", b)
     print("release check:", "FAILED" if bad else "passed")
