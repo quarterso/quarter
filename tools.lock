@@ -1,5 +1,5 @@
 {
-  "//": "The published Quarter engine releases the bundle pins (R2 section 3). scripts/fetch-engines.py picks this machine's target (aarch64-apple-darwin, x86_64-apple-darwin or x86_64-unknown-linux-gnu), downloads that target's pinned asset, checks its SHA-256 against assets[] and runs `gh attestation verify --repo quarterso/<tool> --signer-workflow quarterso/<tool>/.github/workflows/release.yml`, then unpacks it; it fails closed on any mismatch. The MCP server checks the engine it runs against that target's engine_sha256 before it runs it, and refuses on a mismatch (no network at runtime). Proofs and Watch run on any target; their engine_sha256 is one value.",
+  "//": "The published Quarter engine releases the bundle pins (R2 section 3). scripts/fetch-engines.py picks this machine's target (aarch64-apple-darwin, x86_64-apple-darwin or x86_64-unknown-linux-gnu), downloads that target's pinned asset, checks its SHA-256 against assets[] and runs `gh attestation verify --repo quarterso/<tool> --signer-workflow quarterso/<tool>/.github/workflows/release.yml`, then unpacks it; it fails closed on any mismatch. The MCP server checks the engine it runs against that target's engine_sha256 before it runs it, and refuses on a mismatch (no network at runtime). Proofs, Watch and Flows run on any target; their engine_sha256 is one value. The quarter command runs Ingest, Proofs, Watch and Flows from these engines too.",
   "lockfile_version": 2,
   "generated_for": "quarter one-plugin bundle (mcp-one)",
   "tools": {
@@ -121,14 +121,14 @@
     },
     "watch": {
       "repo": "quarterso/watch",
-      "version": "0.3.2",
-      "tag": "v0.3.2",
+      "version": "0.3.5",
+      "tag": "v0.3.5",
       "asset": "quarter-watch.pyz",
       "assets": {
-        "quarter-watch.pyz": "335e6c0d099994fea23e2223f765289d44558d6b7eda0806af3fac02ce493630"
+        "quarter-watch.pyz": "018c0a9c65c1e2c215f0aa9e91cc7b84c11e99bc9d2eb1b454dc95be66f3fc9c"
       },
       "entry": "quarter-watch.pyz",
-      "engine_sha256": "335e6c0d099994fea23e2223f765289d44558d6b7eda0806af3fac02ce493630",
+      "engine_sha256": "018c0a9c65c1e2c215f0aa9e91cc7b84c11e99bc9d2eb1b454dc95be66f3fc9c",
       "attestation": {
         "repo": "quarterso/watch",
         "signer_workflow": "quarterso/watch/.github/workflows/release.yml"
@@ -136,13 +136,16 @@
     },
     "flows": {
       "repo": "quarterso/flows",
-      "version": "0.3.2",
-      "tag": "v0.3.2",
-      "note": "pinned by the bundle; no MCP tool calls flows, so fetch-engines does not fetch it for this server.",
-      "asset": "quarter-flows-v0.3.2.tar.gz",
+      "version": "0.3.3",
+      "tag": "v0.3.3",
+      "note": "`quarter flows` runs this release: its package folder, run as `python3 -I -m quarter.pipeline` with only that folder on the path. engine_sha256 is the tree digest of python/quarter (every .py, sorted by path), as for the Proofs package.",
+      "asset": "quarter-flows-v0.3.3.tar.gz",
       "assets": {
-        "quarter-flows-v0.3.2.tar.gz": "9dfeaa7852b45b9373475461c2131a769db580a4d1a99d65a4f95b3026ec0143"
+        "quarter-flows-v0.3.3.tar.gz": "0e5280ab02540283bd9d272bed2ea4ec24f3d31b8bd7507265e561b17c6aa127"
       },
+      "entry": "python/quarter",
+      "engine": "tree",
+      "engine_sha256": "a319c5ddc1d4988cebda171c2212ff06a9cee4d3ba56b533abb37bc8d960b6ef",
       "attestation": {
         "repo": "quarterso/flows",
         "signer_workflow": "quarterso/flows/.github/workflows/release.yml"
@@ -154,7 +157,8 @@
     "proofs",
     "receipts",
     "guard",
-    "watch"
+    "watch",
+    "flows"
   ],
   "not_pinned": {}
 }

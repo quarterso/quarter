@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`quarter ingest ...` and `quarter receipts ...` hand their arguments to the Rust binaries, and return their exit code."""
+"""`quarter receipts ...` hands its arguments to the Rust binary, and returns its exit code. `quarter ingest` runs the pinned
+Ingest engine instead: see test_engine_handoff.py."""
 
 import os
 import stat
@@ -29,12 +30,6 @@ class Handoff(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
-
-    def test_ingest_hands_off_to_quarter_ingest(self):
-        b = echo_binary(self.dir, "quarter-ingest", 3)
-        with mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": str(b)}):
-            self.assertEqual(cli.main(["ingest", "check", "statement.ofx"]), 3)
-        self.assertEqual(Path(str(b) + ".args").read_text(), "check statement.ofx")
 
     def test_receipts_hands_off_to_quarter_receipt(self):
         b = echo_binary(self.dir, "quarter-receipt", 0)

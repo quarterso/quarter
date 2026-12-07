@@ -198,7 +198,14 @@ _ENGINES = {
     "guard": {"env": "QUARTER_GUARD_BIN", "rel": "guard/quarter-guard", "kind": "bin"},
     "watch": {"env": "QUARTER_WATCH_BIN", "rel": "watch/quarter-watch.pyz", "kind": "pyz"},
     "proofs": {"env": "QUARTER_PROOFS_BIN", "rel": "proofs/python/bin/quarter-proofs", "kind": "proofs"},
+    # Flows ships its source, with no launcher: the package folder is the entry, run as `-m quarter.pipeline`.
+    "flows": {"env": "QUARTER_FLOWS_DIR", "rel": "flows/python/quarter", "kind": "tree", "module": "quarter.pipeline"},
 }
+# Runs a package engine's module with only that engine's folder on the path: `-I` keeps this package off it.
+_TREE_LAUNCH = (
+    "import runpy, sys; sys.path.insert(0, sys.argv[1]); module = sys.argv[2]; sys.argv = [module, *sys.argv[3:]]; "
+    "runpy.run_module(module, run_name='__main__', alter_sys=True)"
+)
 
 
 def _load_lock() -> dict:
@@ -238,6 +245,8 @@ class Engines:
             raise Refused(f"engine {name} has no pinned SHA-256 in tools.lock")
         if _ENGINES[name]["kind"] == "proofs":
             got = _proofs_engine_sha(path, path.parent.parent / "quarter")
+        elif _ENGINES[name]["kind"] == "tree":
+            got = _proofs_tree_sha(path)
         else:
             got = hashlib.sha256(path.read_bytes()).hexdigest()
         if got != want:
@@ -247,10 +256,18 @@ class Engines:
         self._ok[name] = path
         return path
 
-    def run(self, name: str, args: list[str], *, extra_env: dict | None = None) -> subprocess.CompletedProcess:
+    def command(self, name: str, args: list[str]) -> list[str]:
+        """The command line that runs the engine, checked against tools.lock first."""
         path = self.path(name)
-        kind = _ENGINES[name]["kind"]
-        cmd = [str(path), *args] if kind == "bin" else [sys.executable, "-I", str(path), *args]
+        spec = _ENGINES[name]
+        if spec["kind"] == "bin":
+            return [str(path), *args]
+        if spec["kind"] == "tree":
+            return [sys.executable, "-I", "-c", _TREE_LAUNCH, str(path.parent), spec["module"], *args]
+        return [sys.executable, "-I", str(path), *args]
+
+    def run(self, name: str, args: list[str], *, extra_env: dict | None = None) -> subprocess.CompletedProcess:
+        cmd = self.command(name, args)
         env = {**os.environ, **(extra_env or {})}
         return subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
 
