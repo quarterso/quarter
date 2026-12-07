@@ -12,9 +12,9 @@ command line, byte for byte in its answer fields.
 
 | Tool | Job | Engine (pinned by tools.lock) |
 |---|---|---|
-| `list_files` | what is in this folder | ingest 0.3.8 (`quarter-ingest mcp`, proxied) |
-| `check_file` | what a file is and every problem | ingest 0.3.8 |
-| `read_file` | records, each citing its line | ingest 0.3.8 |
+| `list_files` | what is in this folder | ingest 0.3.9 (`quarter-ingest mcp`, proxied) |
+| `check_file` | what a file is and every problem | ingest 0.3.9 |
+| `read_file` | records, each citing its line | ingest 0.3.9 |
 | `proofs_payouts` | did every payout reach the bank | proofs 0.3.18 (`quarter-proofs payouts`) |
 | `proofs_gross_to_net` | what makes up each payout | proofs 0.3.18 (`quarter-proofs gross-to-net`) |
 | `proofs_webhooks` | missed or double-processed events | proofs 0.3.18 (`quarter-proofs webhooks`) |

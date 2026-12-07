@@ -5,8 +5,8 @@
   "tools": {
     "ingest": {
       "repo": "quarterso/ingest",
-      "version": "0.3.8",
-      "tag": "v0.3.8",
+      "version": "0.3.9",
+      "tag": "v0.3.9",
       "binaries": [
         "quarter-ingest"
       ],
@@ -14,9 +14,9 @@
       "schema_version": "0.1.0",
       "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
       "assets": {
-        "quarter-ingest-v0.3.8-aarch64-apple-darwin.tar.gz": "2cac71c363077bf42877c60da2e01df5961c2a7f8dca38612aa9bfe2644e55b9",
-        "quarter-ingest-v0.3.8-x86_64-apple-darwin.tar.gz": "ee49cda9dd84756df30d99afd7b8e76ffa7af5c67aef4d997a5155b7249abc4a",
-        "quarter-ingest-v0.3.8-x86_64-unknown-linux-gnu.tar.gz": "e2a402a74d4e5b07866a57f2e1f8cee84f094f93b2918ac780fa5332e84969b8"
+        "quarter-ingest-v0.3.9-aarch64-apple-darwin.tar.gz": "96b0e553fd547b46239174edaef85c2dcb93a3b9a0bda48ab32fee14a492f13c",
+        "quarter-ingest-v0.3.9-x86_64-apple-darwin.tar.gz": "beb195212f43f8f9dd77bd39138d4a6bb3d1ee6f8696482e014c813cfd8b1d21",
+        "quarter-ingest-v0.3.9-x86_64-unknown-linux-gnu.tar.gz": "e7455ce3bb201b481f9eb41f615953727147b19070d5528a57e359a4cffdf871"
       },
       "entry": "quarter-ingest",
       "attestation": {
@@ -25,16 +25,16 @@
       },
       "targets": {
         "aarch64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.8-aarch64-apple-darwin.tar.gz",
-          "engine_sha256": "7d737915f1f22ef150cdfcb49fa46cb1528f0eac2aa4ebb57cfe30bc29507de3"
+          "asset": "quarter-ingest-v0.3.9-aarch64-apple-darwin.tar.gz",
+          "engine_sha256": "37f22bd54ff38d35f55b5e0fec2c114842d8599f4c05e3e145f4aec15e9786cc"
         },
         "x86_64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.8-x86_64-apple-darwin.tar.gz",
-          "engine_sha256": "2f9b97104ef815246d91a3a65e966f934555dafbe4428a967258d80c53a8ed0b"
+          "asset": "quarter-ingest-v0.3.9-x86_64-apple-darwin.tar.gz",
+          "engine_sha256": "11f75f1ef533389bc00f8ce7fe487448d0c1d83533bce1d231d74aafbb80817a"
         },
         "x86_64-unknown-linux-gnu": {
-          "asset": "quarter-ingest-v0.3.8-x86_64-unknown-linux-gnu.tar.gz",
-          "engine_sha256": "0fc26b59d9428cf6204f46849e69d4551f2abec2a60d54339b98a1e87393b624"
+          "asset": "quarter-ingest-v0.3.9-x86_64-unknown-linux-gnu.tar.gz",
+          "engine_sha256": "5cd3906b7a984dec897858e32ea8e0500bcb2c415025732a61f08846e042baeb"
         }
       }
     },

@@ -994,7 +994,7 @@ class ToolsLock(unittest.TestCase):
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
         self.assertEqual(tools["proofs"]["version"], "0.3.18")  # ap-aging, review and --accounts
         self.assertEqual(
-            tools["ingest"]["version"], "0.3.8"
+            tools["ingest"]["version"], "0.3.9"
         )  # reads the current QuickBooks ledger with its Account List
         for name in data["mcp_engines"]:
             spec = tools[name]
