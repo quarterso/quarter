@@ -4,6 +4,8 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.17 (2026-12-07)
+
 - **`quarter mcp`: `proofs_after_close`, and tools.lock pins Proofs 0.3.19.** Did a closed month change after you
   closed it? `closed` and `later` are two trial balances at the same day; the tool runs the pinned engine's
   after-close check and answers as the command line does: every account `changed`, `new`, `gone` or `same`, with
