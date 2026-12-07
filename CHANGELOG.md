@@ -4,6 +4,13 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **`quarter mcp`: `proofs_after_close`, and tools.lock pins Proofs 0.3.19.** Did a closed month change after you
+  closed it? `closed` and `later` are two trial balances at the same day; the tool runs the pinned engine's
+  after-close check and answers as the command line does: every account `changed`, `new`, `gone` or `same`, with
+  both balances and both lines. Both exports must use the same basis (accrual or cash). The server now has
+  twenty-seven tools. The asset sum is the release's SHA256SUMS; engine_sha256 is computed from the unpacked
+  archive.
+
 - **`quarter mcp` says when an argument has the wrong shape.** A string where a tool takes a list (`"books":
   "ledger.csv"`) was read letter by letter and refused as "no such file in the shared folder". It now says
   `books takes a list, even for one: write ["ledger.csv"], not "ledger.csv"`. A list where one file belongs, and a
