@@ -4,6 +4,14 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- **The bundle now runs Quarter Proofs 0.3.17**, and so do `quarter proofs` and every proofs tool in `quarter mcp`.
+  Its fixes: before, two different files with the same name could drop or double amounts in twelve checks (ap,
+  spend, recurring, books-bank, feed, tie-out, flux, anomalies, schedule, aging, payroll and 1099). `close` could
+  call a month ready with files that stop before it. `1099` dropped a payment that names no one. `journal` left out
+  reconciliation rows that no entry holds. `recurring` told only part of a price rise, and one refund of several.
+  `flux` called a month whose lines cancel out empty. Quarter Ingest stays 0.3.7. The Proofs files this repository
+  carries did not change in 0.3.17.
+
 ## 0.3.13 (2026-12-06)
 
 - **`quarter mcp` serves twenty-four tools: `proofs_aging` on Proofs 0.3.16.** Does the receivables aging summary tie
