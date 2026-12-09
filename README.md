@@ -43,7 +43,7 @@ The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.m
 
 **Claude Desktop.** Download `quarter-mcp-v<version>.mcpb` from the [latest release](https://github.com/quarterso/quarter/releases) and open it. It bundles, for your platform, the published Quarter engines (Ingest, Proofs, Guard, Receipts, Watch), each verified against `tools.lock` when the release was built and checked again before it runs; on first run it asks for the one folder Quarter may read.
 
-**The release archive.** Unpack `quarter-v<version>-<target>.tar.gz`: `quarter.pyz` sits beside `tools.lock` and the verified `engines/`, so `python3 quarter.pyz mcp --root /path/to/exports` serves all fifteen tools with nothing else to set.
+**The release archive.** Unpack `quarter-v<version>-<target>.tar.gz`: `quarter.pyz` sits beside `tools.lock` and the verified `engines/`, so `python3 quarter.pyz mcp --root /path/to/exports` serves all twenty-seven tools with nothing else to set.
 
 **Cursor** (`.cursor/mcp.json`) **or VS Code** (`.vscode/mcp.json`), pointing at the unpacked archive:
 
