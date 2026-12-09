@@ -30,6 +30,7 @@ as --accounts, which QuickBooks Online's current general ledger (with a Distribu
     proofs_ap_aging                      Quarter Proofs    quarter-proofs ap-aging
     proofs_review                        Quarter Proofs    quarter-proofs review
     proofs_after_close                   Quarter Proofs    quarter-proofs after-close
+    proofs_cash                          Quarter Proofs    quarter-proofs cash
     proofs_verify_pack                   Quarter Proofs    quarter-proofs verify-pack
     guard_check                          Quarter Guard     quarter-guard check
     receipts_verify                      Quarter Receipts  quarter-receipt verify
@@ -652,6 +653,34 @@ _OTHER_TOOLS = [
         },
     ),
     _ro(
+        "proofs_cash",
+        "Reconciles one bank account's statements to the books, month by month, for your proof of cash: each month, "
+        "fiscal year and the trailing 12 months, and the tax return figures you type in. Every figure cites its lines.",
+        {
+            "type": "object",
+            "required": ["books", "bank", "account", "from", "to"],
+            "properties": {
+                "books": {"type": "array", "items": {"type": "string"}, "description": "General ledger exports."},
+                "bank": {"type": "array", "items": {"type": "string"}, "description": "Statements of the account."},
+                "account": {"type": "string", "description": "The books account that is this bank account."},
+                "from": {"type": "string", "description": "First month under review, YYYY-MM."},
+                "to": {"type": "string", "description": "Last month, YYYY-MM; at most 36 months from the first."},
+                "opening": {
+                    "type": "string",
+                    "description": "The bank balance at the start of the first month, as an amount (a bank CSV "
+                    "carries none).",
+                },
+                "map": {"type": "string", "description": "CSV of account,kind (bank, revenue, expense, other)."},
+                "classify": {
+                    "type": "string",
+                    "description": "TOML rules that class each bank line, first match wins.",
+                },
+                "tax": {"type": "string", "description": "CSV of fiscal_year,line,amount typed from the return."},
+                "fiscal_year_end": {"type": "string", "description": "Last month of the fiscal year, MM; default 12."},
+            },
+        },
+    ),
+    _ro(
         "proofs_verify_pack",
         "Is this close pack exactly what was written? Every file, the seal and the index, against each other.",
         {
@@ -714,6 +743,7 @@ _LEDGER_TOOLS = (
     "proofs_payroll",
     "proofs_aging",
     "proofs_ap_aging",
+    "proofs_cash",
 )
 for _tool in _OTHER_TOOLS:
     if _tool["name"] in _LEDGER_TOOLS:
@@ -778,7 +808,7 @@ _TOOL = {t["name"]: t for t in [*_FILE_TOOLS, *_OTHER_TOOLS]}
 
 
 class Server:
-    """Serve the twenty-seven tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
+    """Serve the twenty-eight tools under one folder. Nothing is written in the folder and nothing leaves the machine."""
 
     def __init__(self, root: Path, engines: Engines | None = None):
         self.root = root.resolve(strict=True)
@@ -1089,6 +1119,37 @@ class Server:
             raise Refused("after_close needs the closed trial balance and a later one")
         return self._proofs_job("after-close", [self.inside(a["closed"]), self.inside(a["later"])], [])
 
+    def proofs_cash(self, a: dict) -> dict:
+        books = a.get("books") or []
+        if not books:
+            raise Refused("cash needs at least one books export")
+        bank = a.get("bank") or []
+        if not bank:
+            raise Refused("cash needs at least one bank statement")
+        if not a.get("account"):
+            raise Refused("cash needs the books account that is this bank account")
+        flags = ["--bank", *[str(self.inside(b)) for b in bank], *_name("cash", a, "account")]
+        for key in ("from", "to"):
+            v = a.get(key)
+            if not (isinstance(v, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v)):
+                raise Refused(f"cash {key} must be a month written YYYY-MM")
+            flags += [f"--{key}", v]
+        v = a.get("opening")
+        if v is not None:
+            if not (isinstance(v, str) and re.fullmatch(r"-?[0-9][0-9,]*(\.[0-9]+)?", v)):
+                raise Refused("cash opening must be an amount, like 1000.00")
+            flags.append(f"--opening={v}")
+        for key in ("map", "classify", "tax"):
+            if a.get(key):
+                flags += [f"--{key}", str(self.inside(a[key]))]
+        flags += self._accounts(a)
+        v = a.get("fiscal_year_end")
+        if v is not None:
+            if not (isinstance(v, str) and re.fullmatch(r"(0[1-9]|1[0-2])", v)):
+                raise Refused("cash fiscal_year_end must be a month written MM")
+            flags += ["--fiscal-year-end", v]
+        return self._proofs_job("cash", [self.inside(b) for b in books], flags)
+
     def proofs_verify_pack(self, a: dict) -> dict:
         done = self.engines.run("proofs", ["verify-pack", str(self.inside(a.get("pack"))), "--json"])
         if done.returncode == 2:
@@ -1149,6 +1210,7 @@ class Server:
         "proofs_ap_aging": proofs_ap_aging,
         "proofs_review": proofs_review,
         "proofs_after_close": proofs_after_close,
+        "proofs_cash": proofs_cash,
         "proofs_verify_pack": proofs_verify_pack,
         "guard_check": guard_check,
         "receipts_verify": receipts_verify,

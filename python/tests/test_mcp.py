@@ -6,6 +6,8 @@ Runs against the verified engines under engines/ (populated by scripts/fetch-eng
 point elsewhere. These tests do no network: they run the local engine binaries only.
 """
 
+import csv
+import io
 import json
 import os
 import shutil
@@ -32,6 +34,8 @@ RECEIPT = ENG / "receipts/quarter-receipt"
 
 PROOFS_EX = ENG / "proofs/examples"
 PROOFS_FX = ENG / "proofs/fixtures"
+# The Proofs release carries the cash fixtures under python/tests; the hub reads them from the fetched engine.
+CASH_S1 = ENG / "proofs/python/tests/fixtures/cash/s1-clean"
 GUARD_EX = ENG / "guard/examples/stripe-payout"
 VECTORS = ROOT / "crates/receipt/vectors"
 VECTOR_KEY = "f04c348fd915e55b39a71fa1aad781b13a2df1e6fbf8a1a348239774b0c574b7"
@@ -80,6 +84,7 @@ def _sandbox() -> Path:
         "after-close",
     ):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
+    shutil.copytree(CASH_S1, f / "cash")
     # Invented in the exports' own layouts (no vendor file): a payables ledger and aging, and a QuickBooks Online
     # general ledger with a Distribution account column, read with its Account List.
     for name in ("ap-aging", "accounts"):
@@ -192,6 +197,7 @@ class Protocol(_Base):
                 "proofs_ap_aging",
                 "proofs_review",
                 "proofs_after_close",
+                "proofs_cash",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",
@@ -740,6 +746,58 @@ class ByteEqual(_Base):
             "proofs_after_close", {"closed": "after-close/closed.csv", "later": "after-close/closed.csv"}, done
         )
 
+    def _cash_args(self):
+        return {
+            "books": ["cash/books.csv"],
+            "bank": ["cash/bank.csv"],
+            "account": "Operating Checking",
+            "from": "2026-10",
+            "to": "2026-12",
+            "opening": "1000.00",
+            "map": "cash/map.csv",
+            "classify": "cash/classify.toml",
+            "tax": "cash/tax.csv",
+        }
+
+    def test_proofs_cash(self):
+        d = self.folder / "cash"
+        flags = [
+            "--bank",
+            str(d / "bank.csv"),
+            "--account",
+            "Operating Checking",
+            "--from",
+            "2026-10",
+            "--to",
+            "2026-12",
+            "--opening=1000.00",
+            "--map",
+            str(d / "map.csv"),
+            "--classify",
+            str(d / "classify.toml"),
+            "--tax",
+            str(d / "tax.csv"),
+        ]
+        sc = self._assert_proofs("proofs_cash", self._cash_args(), "cash", [str(d / "books.csv")], flags)
+        self.assertEqual(sc["exit"], 1)
+        with open(CASH_S1 / "answer-key.csv", newline="", encoding="utf-8") as f:
+            key = list(csv.DictReader(f))
+        rows = list(csv.DictReader(io.StringIO(sc["answers_csv"])))
+        self.assertEqual(rows, key)
+        for bad in (
+            {"books": []},
+            {"bank": []},
+            {"account": None},
+            {"account": "--out=/x"},
+            {"from": "2026-13"},
+            {"to": None},
+            {"opening": "a lot"},
+            {"fiscal_year_end": "13"},
+            {"tax": "../tax.csv"},
+        ):
+            with self.assertRaises(mcp.Refused, msg=bad):
+                self.server.proofs_cash({**self._cash_args(), **bad})
+
     def _list(self):
         return {"books": ["accounts/gl.csv"], "trial_balance": "accounts/tb.csv"}
 
@@ -987,6 +1045,11 @@ class ArgumentShapes(_Base):
     def test_a_string_where_a_list_belongs_says_so(self):
         msg = self.text("proofs_tie_out", {"books": "tie/books.csv", "trial_balance": "tie/tb.csv"})
         self.assertEqual(msg, 'books takes a list, even for one: write ["tie/books.csv"], not "tie/books.csv"')
+        msg = self.text(
+            "proofs_cash",
+            {"books": "cash/books.csv", "bank": ["cash/bank.csv"], "account": "A", "from": "2026-10", "to": "2026-12"},
+        )
+        self.assertEqual(msg, 'books takes a list, even for one: write ["cash/books.csv"], not "cash/books.csv"')
         self.assertIn("bank takes a list", self.text("proofs_books_bank", {"books": "bb/books.csv", "bank": "b.csv"}))
         self.assertEqual(self.text("guard_check", {"paths": 3}), "paths takes a list")
         self.assertEqual(self.text("proofs_flux", {"books": [{"path": "x"}]}), "books takes a list of strings")
@@ -1068,7 +1131,7 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.19")  # after-close
+        self.assertEqual(tools["proofs"]["version"], "0.3.20")  # cash
         self.assertEqual(
             tools["ingest"]["version"], "0.3.9"
         )  # reads the current QuickBooks ledger with its Account List
@@ -1091,7 +1154,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.19.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.20.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
