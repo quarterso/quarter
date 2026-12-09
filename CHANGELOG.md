@@ -4,6 +4,9 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+- Cargo.lock: serde, serde_core and serde_derive move from 1.0.229, which was yanked, to 1.0.230. No code
+  change; cargo-deny refused the yanked versions.
+
 ## 0.3.17 (2026-12-07)
 
 - **`quarter mcp`: `proofs_after_close`, and tools.lock pins Proofs 0.3.19.** Did a closed month change after you
