@@ -231,6 +231,7 @@ class Protocol(unittest.TestCase):
                 "proofs_ap_aging",
                 "proofs_review",
                 "proofs_after_close",
+                "proofs_cash",
                 "proofs_verify_pack",
                 "guard_check",
                 "receipts_verify",

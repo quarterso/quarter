@@ -43,7 +43,7 @@ The plugin: `claude --plugin-dir plugins/quarter`. See [plugins/quarter/README.m
 
 **Claude Desktop.** Download `quarter-mcp-v<version>.mcpb` from the [latest release](https://github.com/quarterso/quarter/releases) and open it. It bundles, for your platform, the published Quarter engines (Ingest, Proofs, Guard, Receipts, Watch), each verified against `tools.lock` when the release was built and checked again before it runs; on first run it asks for the one folder Quarter may read.
 
-**The release archive.** Unpack `quarter-v<version>-<target>.tar.gz`: `quarter.pyz` sits beside `tools.lock` and the verified `engines/`, so `python3 quarter.pyz mcp --root /path/to/exports` serves all twenty-seven tools with nothing else to set.
+**The release archive.** Unpack `quarter-v<version>-<target>.tar.gz`: `quarter.pyz` sits beside `tools.lock` and the verified `engines/`, so `python3 quarter.pyz mcp --root /path/to/exports` serves all twenty-eight tools with nothing else to set.
 
 **Cursor** (`.cursor/mcp.json`) **or VS Code** (`.vscode/mcp.json`), pointing at the unpacked archive:
 
@@ -73,7 +73,7 @@ For reading files only, without the payout proofs, point at the single Rust bina
 }
 ```
 
-Which server: use `quarter mcp` for all twenty-seven tools (files, payouts, gross to net, webhooks, recurring charges, spending, books against the bank, vendor payments, journal entries, flux, the bank feed, the trial balance tie-out, ledger anomalies, the month's close, the 1099 vendor list, a schedule against the ledger, the payroll register, the receivables aging against the A/R account, the payables aging against the A/P account, the trial balance review, what moved in a closed month, a close pack checked against itself, money code, receipts and alerts); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
+Which server: use `quarter mcp` for all twenty-eight tools (files, payouts, gross to net, webhooks, recurring charges, spending, books against the bank, vendor payments, journal entries, flux, the bank feed, the trial balance tie-out, ledger anomalies, the month's close, the 1099 vendor list, a schedule against the ledger, the payroll register, the receivables aging against the A/R account, the payables aging against the A/P account, the trial balance review, what moved in a closed month, a bank account's statements against the books month by month, a close pack checked against itself, money code, receipts and alerts); use `quarter-ingest mcp` for the file tools only (`list_files`, `check_file`, `read_file`).
 
 ## Honest limits
 
