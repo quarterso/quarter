@@ -4,8 +4,16 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.18 (2026-12-09)
+
+- **`quarter mcp`: `proofs_cash`, and tools.lock pins Proofs 0.3.20.** Reconciles one bank account's statements to the
+  books, month by month, for your proof of cash: each month, fiscal year and the trailing 12 months, and the tax
+  return figures you type in. Every figure cites its lines. The server now has twenty-eight tools. The asset sum is
+  the release's SHA256SUMS; engine_sha256 is computed from the unpacked, attestation-verified archive.
 - Cargo.lock: serde, serde_core and serde_derive move from 1.0.229, which was yanked, to 1.0.230. No code
   change; cargo-deny refused the yanked versions.
+- Not run on a demo ledger: Quarter Ingest 0.3.8 and 0.3.9 refuse the Xero demo company's ledger exports (General
+  Ledger Detail and Account Transactions), so `proofs_cash` was tested on synthetic files only.
 
 ## 0.3.17 (2026-12-07)
 
