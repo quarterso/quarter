@@ -5,8 +5,8 @@
   "tools": {
     "ingest": {
       "repo": "quarterso/ingest",
-      "version": "0.3.9",
-      "tag": "v0.3.9",
+      "version": "0.3.11",
+      "tag": "v0.3.11",
       "binaries": [
         "quarter-ingest"
       ],
@@ -14,9 +14,9 @@
       "schema_version": "0.1.0",
       "schema_sha256": "32d64fc9e696541b42a5eb7a483265e48dae780547a541769f37c9381833f145",
       "assets": {
-        "quarter-ingest-v0.3.9-aarch64-apple-darwin.tar.gz": "96b0e553fd547b46239174edaef85c2dcb93a3b9a0bda48ab32fee14a492f13c",
-        "quarter-ingest-v0.3.9-x86_64-apple-darwin.tar.gz": "beb195212f43f8f9dd77bd39138d4a6bb3d1ee6f8696482e014c813cfd8b1d21",
-        "quarter-ingest-v0.3.9-x86_64-unknown-linux-gnu.tar.gz": "e7455ce3bb201b481f9eb41f615953727147b19070d5528a57e359a4cffdf871"
+        "quarter-ingest-v0.3.11-aarch64-apple-darwin.tar.gz": "2c88103581fa2f08ad247cf0250214ef3d64460143e207b7dd3da93d5c1275e5",
+        "quarter-ingest-v0.3.11-x86_64-apple-darwin.tar.gz": "e66b1e869949a084a8471abb81534eaa94cc588417bb5813f9171be67ac3c8f6",
+        "quarter-ingest-v0.3.11-x86_64-unknown-linux-gnu.tar.gz": "7a370045a2621ad3185f689744e9a240f61912258ed7d0991ef08316e1211a4a"
       },
       "entry": "quarter-ingest",
       "attestation": {
@@ -25,31 +25,31 @@
       },
       "targets": {
         "aarch64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.9-aarch64-apple-darwin.tar.gz",
-          "engine_sha256": "37f22bd54ff38d35f55b5e0fec2c114842d8599f4c05e3e145f4aec15e9786cc"
+          "asset": "quarter-ingest-v0.3.11-aarch64-apple-darwin.tar.gz",
+          "engine_sha256": "8c2715914e16703b6ccb2c7fb95eebfcbd799654023b25ff3c35dc2c045bafa5"
         },
         "x86_64-apple-darwin": {
-          "asset": "quarter-ingest-v0.3.9-x86_64-apple-darwin.tar.gz",
-          "engine_sha256": "11f75f1ef533389bc00f8ce7fe487448d0c1d83533bce1d231d74aafbb80817a"
+          "asset": "quarter-ingest-v0.3.11-x86_64-apple-darwin.tar.gz",
+          "engine_sha256": "08e7cdfb9f1c59f36c4ca87bf15db7ee11853195aa74865fef328753d38d48f6"
         },
         "x86_64-unknown-linux-gnu": {
-          "asset": "quarter-ingest-v0.3.9-x86_64-unknown-linux-gnu.tar.gz",
-          "engine_sha256": "5cd3906b7a984dec897858e32ea8e0500bcb2c415025732a61f08846e042baeb"
+          "asset": "quarter-ingest-v0.3.11-x86_64-unknown-linux-gnu.tar.gz",
+          "engine_sha256": "9e44939d6fa4418f2d75d1e41d0c48ea450b0544e46e942425ae895f0b13ac4c"
         }
       }
     },
     "proofs": {
       "repo": "quarterso/proofs",
-      "version": "0.3.20",
-      "tag": "v0.3.20",
-      "note": "0.3.20 adds `cash`: reconciles one bank account's statements to the books month by month, for a proof of cash (each month, fiscal year and the trailing 12 months, and the tax return figures you type in). 0.3.19 adds `after-close` (two trial balances at the same day, the one closed on and one exported later: every account changed, new, gone or the same; both must use the same basis). 0.3.18 adds `ap-aging` (the payables aging against the A/P control account, in total and by vendor; a vendor's debit balance stays on its own row) and `--accounts` on every check that reads a ledger (QuickBooks Online's current general ledger is read with its Account List). It uses a ledger's own opening balances in tie-out, schedule, aging and ap-aging, and says so; when the ledger covers less than a year-to-date trial balance, an income or expense account is `periods_differ`, never tied. A line whose partner is unknown is never read as a whole entry (anomalies, 1099, flux), and tie-out reports the trial balance's own findings. It reads through Ingest v0.3.8. 0.3.17 fixes: two different files with the same name could drop or double amounts in twelve checks (ap, spend, recurring, books-bank, feed, tie-out, flux, anomalies, schedule, aging, payroll and 1099); `close` could call a month ready with files that stop before it; `1099` dropped a payment that names no one; `journal` left out rows no entry holds; `recurring` told part of a price rise and one refund of several; `flux` called a month whose lines cancel out empty. 0.3.16 adds `aging` (the receivables aging summary against the A/R control account, in total and by customer, on the aging's own day; equal totals that only offset are never a tie) and reads through Ingest v0.3.7; 0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
-      "asset": "quarter-proofs-v0.3.20.tar.gz",
+      "version": "0.3.21",
+      "tag": "v0.3.21",
+      "note": "0.3.21 reads through Ingest v0.3.11 (Xero's General Ledger Detail and Account Transactions exports): `cash` chains daily BAI2 or weekly camt.053 statements on their balances, so a weekend with no file is not a gap, and `tie-out` calls every account a one-sided Xero transaction touches `not_proved`, never `tied`. 0.3.20 adds `cash`: reconciles one bank account's statements to the books month by month, for a proof of cash (each month, fiscal year and the trailing 12 months, and the tax return figures you type in). 0.3.19 adds `after-close` (two trial balances at the same day, the one closed on and one exported later: every account changed, new, gone or the same; both must use the same basis). 0.3.18 adds `ap-aging` (the payables aging against the A/P control account, in total and by vendor; a vendor's debit balance stays on its own row) and `--accounts` on every check that reads a ledger (QuickBooks Online's current general ledger is read with its Account List). It uses a ledger's own opening balances in tie-out, schedule, aging and ap-aging, and says so; when the ledger covers less than a year-to-date trial balance, an income or expense account is `periods_differ`, never tied. A line whose partner is unknown is never read as a whole entry (anomalies, 1099, flux), and tie-out reports the trial balance's own findings. It reads through Ingest v0.3.8. 0.3.17 fixes: two different files with the same name could drop or double amounts in twelve checks (ap, spend, recurring, books-bank, feed, tie-out, flux, anomalies, schedule, aging, payroll and 1099); `close` could call a month ready with files that stop before it; `1099` dropped a payment that names no one; `journal` left out rows no entry holds; `recurring` told part of a price rise and one refund of several; `flux` called a month whose lines cancel out empty. 0.3.16 adds `aging` (the receivables aging summary against the A/R control account, in total and by customer, on the aging's own day; equal totals that only offset are never a tie) and reads through Ingest v0.3.7; 0.3.15 fixes three verdicts (a part-month bank statement gave a clear month; a payout the bank converted read as landed; gross-to-net skipped rows citing no payout); 0.3.14 adds seal.json and `verify-pack`; 0.3.13 adds `payroll` (the payroll register against the ledger, each component on its own side); 0.3.12 adds `schedule` (a schedule you keep against the ledger balance on one day; the schedule names the side); 0.3.11 adds `1099` (vendors paid at or over a threshold, and the W-9 list) and reads through Ingest v0.3.6; 0.3.10 adds `feed`, `tie-out`, `anomalies`, `close` and top movers on `flux`, and reads through Ingest v0.3.5; 0.3.9 adds `flux` (each account this month against another) and reads through Ingest v0.3.4; 0.3.8 adds `direction` to every recurring answer and read through Ingest v0.3.3 (card purchases written positive read as money out); 0.3.7 adds `books-bank`, `ap` and `journal`; 0.3.5 `spend`; 0.3.6 the zipapp fees fix; 0.3.4 `recurring` and the payouts-report refusal. engine_sha256 covers the python/quarter package AND the python/bin/quarter-proofs launcher that runs.",
+      "asset": "quarter-proofs-v0.3.21.tar.gz",
       "assets": {
-        "quarter-proofs-v0.3.20.tar.gz": "8d5c117d7f20057746285ccef06a969c092f39be9d7b241dd321cf58c4f83276"
+        "quarter-proofs-v0.3.21.tar.gz": "78c91c4534dc19ac76d037494590d5836172eb288558b36bbaf9cd402a31415b"
       },
       "entry": "python/bin/quarter-proofs",
       "package_dir": "python/quarter",
-      "engine_sha256": "30a29b9fefefdaeff1963edfea92e3c1dacc34a56f5b14c8e81a3b43e007ea70",
+      "engine_sha256": "b28c563bc853f1957a8f6ac9ed5d619d7078fbea124f0cb277685ef29f5b0558",
       "attestation": {
         "repo": "quarterso/proofs",
         "signer_workflow": "quarterso/proofs/.github/workflows/release.yml"

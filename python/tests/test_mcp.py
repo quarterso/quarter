@@ -1131,10 +1131,10 @@ class ToolsLock(unittest.TestCase):
         data = json.loads((ROOT / "tools.lock").read_text(encoding="utf-8"))
         tools = data["tools"]
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
-        self.assertEqual(tools["proofs"]["version"], "0.3.20")  # cash
+        self.assertEqual(tools["proofs"]["version"], "0.3.21")  # cash statement chains, Xero ledgers
         self.assertEqual(
-            tools["ingest"]["version"], "0.3.9"
-        )  # reads the current QuickBooks ledger with its Account List
+            tools["ingest"]["version"], "0.3.11"
+        )  # reads Xero's General Ledger Detail and Account Transactions
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
@@ -1154,7 +1154,7 @@ class ToolsLock(unittest.TestCase):
         self.assertIn("aarch64-apple-darwin", asset)
         with self.assertRaises(mcp.Refused):
             mcp.pinned(lock["ingest"], "riscv64-unknown-linux-gnu")
-        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.20.tar.gz")
+        self.assertEqual(mcp.pinned(lock["proofs"], None)[0], "quarter-proofs-v0.3.21.tar.gz")
 
     def test_a_changed_proofs_launcher_is_refused_at_runtime(self):
         engines = Path(tempfile.mkdtemp()).resolve()
