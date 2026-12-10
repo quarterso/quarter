@@ -12,9 +12,9 @@ command line, byte for byte in its answer fields.
 
 | Tool | Job | Engine (pinned by tools.lock) |
 |---|---|---|
-| `list_files` | what is in this folder | ingest 0.3.11 (`quarter-ingest mcp`, proxied) |
-| `check_file` | what a file is and every problem | ingest 0.3.11 |
-| `read_file` | records, each citing its line | ingest 0.3.11 |
+| `list_files` | what is in this folder | ingest 0.3.12 (`quarter-ingest mcp`, proxied) |
+| `check_file` | what a file is and every problem | ingest 0.3.12 |
+| `read_file` | records, each citing its line, with a head of the file's warnings | ingest 0.3.12 |
 | `proofs_payouts` | did every payout reach the bank | proofs 0.3.21 (`quarter-proofs payouts`) |
 | `proofs_gross_to_net` | what makes up each payout | proofs 0.3.21 (`quarter-proofs gross-to-net`) |
 | `proofs_webhooks` | missed or double-processed events | proofs 0.3.21 (`quarter-proofs webhooks`) |
@@ -51,6 +51,12 @@ The file tools are proxied to the ingest binary's own MCP server, so their answe
 engine's own. The proofs tools run the proofs release into a throwaway folder and return the summary and the
 answers; nothing is written in the shared folder. `guard_check`, `receipts_verify` and `watch_alerts` run their
 release binaries and return the output. Every answer is masked.
+
+`read_file` returns a `head` beside the records, passed through as the engine wrote it. It holds the file's warnings:
+one-sided transactions (the other side is not in the file), merged transactions (the file does not show which lines
+belong together), and accounts whose opening balance or totals the file does not state. For a bank file it also lists
+the statements: each one's account number masked to its last four digits, its currency, opening and closing balances,
+and the dates it covers.
 
 ## Engines: pinned, fetched and verified
 

@@ -36,6 +36,10 @@ PROOFS_EX = ENG / "proofs/examples"
 PROOFS_FX = ENG / "proofs/fixtures"
 # The Proofs release carries the cash fixtures under python/tests; the hub reads them from the fetched engine.
 CASH_S1 = ENG / "proofs/python/tests/fixtures/cash/s1-clean"
+# Synthetic Xero General Ledger Detail workbooks and a daily BAI2 file, from the same place.
+XERO_FX = ENG / "proofs/python/tests/fixtures/xero"
+BAI2_DAY = ENG / "proofs/python/tests/fixtures/chain/s6-daily-bai2/bank/2026-11-02.bai"
+BAI2_ACCOUNT = "7730012345"  # the file's own (invented) account number; read_file shows only its last four
 GUARD_EX = ENG / "guard/examples/stripe-payout"
 VECTORS = ROOT / "crates/receipt/vectors"
 VECTOR_KEY = "f04c348fd915e55b39a71fa1aad781b13a2df1e6fbf8a1a348239774b0c574b7"
@@ -85,6 +89,11 @@ def _sandbox() -> Path:
     ):
         shutil.copytree(PROOFS_EX / name / "exports", f / name)
     shutil.copytree(CASH_S1, f / "cash")
+    (f / "xero").mkdir()
+    for name in ("gl-one-sided-payment.xlsx", "gl-two-invoices-shared-tax-reference.xlsx"):
+        shutil.copy(XERO_FX / name, f / "xero" / name)
+    (f / "bai").mkdir()
+    shutil.copy(BAI2_DAY, f / "bai/operating.bai")
     # Invented in the exports' own layouts (no vendor file): a payables ledger and aging, and a QuickBooks Online
     # general ledger with a Distribution account column, read with its Account List.
     for name in ("ap-aging", "accounts"):
@@ -929,7 +938,8 @@ class ByteEqual(_Base):
         verify = self.sc("watch_alerts", {"folder": "watch", "verify": True})
         self.assertIn("chain intact", verify["stdout"])
 
-    def test_read_file_equals_the_ingest_engines_own_answer(self):
+    def _engine_read_file(self, path):
+        """The ingest engine's own read_file answer, from its own MCP server on the same folder."""
         child = subprocess.Popen(
             [str(ING), "mcp", "--root", str(self.folder), "--ephemeral-key"],
             stdin=subprocess.PIPE,
@@ -945,18 +955,62 @@ class ByteEqual(_Base):
                 "jsonrpc": "2.0",
                 "id": 1,
                 "method": "tools/call",
-                "params": {"name": "read_file", "arguments": {"path": "bank.csv"}},
+                "params": {"name": "read_file", "arguments": {"path": path}},
             }
             child.stdin.write(json.dumps(req) + "\n")
             child.stdin.flush()
-            engine = json.loads(child.stdout.readline())["result"]
+            return json.loads(child.stdout.readline())["result"]
         finally:
             child.stdin.close()
             child.stdout.close()
             child.terminate()
             child.wait(timeout=5)
+
+    def test_read_file_equals_the_ingest_engines_own_answer(self):
+        engine = self._engine_read_file("bank.csv")
         mine = self.call("read_file", {"path": "bank.csv"})
         self.assertEqual(mine["structuredContent"], engine["structuredContent"])
+
+    def _head(self, path):
+        """read_file through `quarter mcp`: the head is the engine's own, unchanged, and the text says the same."""
+        mine = self.call("read_file", {"path": path})
+        self.assertFalse(mine["isError"], mine)
+        self.assertEqual(mine, self._engine_read_file(path))
+        self.assertEqual(json.loads(mine["content"][0]["text"]), mine["structuredContent"])
+        self.assertIn("records", mine["structuredContent"])  # the head sits beside the records
+        return mine["structuredContent"]["head"]
+
+    def test_read_file_carries_the_one_sided_head(self):
+        head = self._head("xero/gl-one-sided-payment.xlsx")
+        self.assertEqual(head["format"], "xero-general-ledger-detail")
+        self.assertEqual(len(head["one_sided"]), 1)
+        one = head["one_sided"][0]
+        self.assertEqual(one["rows"], [8])
+        self.assertEqual(one["note"], "the other side of this transaction is not in the file")
+        self.assertEqual(one["account"], "Checking Account")
+        self.assertEqual(head["merged"], [])
+        self.assertTrue(all("totals not stated" in a["says"] for a in head["accounts"]))
+
+    def test_read_file_carries_the_merged_head(self):
+        head = self._head("xero/gl-two-invoices-shared-tax-reference.xlsx")
+        self.assertEqual(head["one_sided"], [])
+        self.assertEqual(len(head["merged"]), 1)
+        merged = head["merged"][0]
+        self.assertEqual(merged["rows"], [8, 9, 16, 17, 24, 25])
+        self.assertEqual(merged["source"], "Receivable Invoice")
+        self.assertIn("note", merged)
+
+    def test_read_file_carries_a_bank_files_statements_masked(self):
+        self.assertIn(BAI2_ACCOUNT, (self.folder / "bai/operating.bai").read_text(encoding="utf-8"))
+        head = self._head("bai/operating.bai")
+        self.assertEqual(len(head["statements"]), 1)
+        st = head["statements"][0]
+        self.assertEqual(st["account"], "****" + BAI2_ACCOUNT[-4:])
+        self.assertEqual(st["currency"], "USD")
+        self.assertEqual((st["opening_minor"], st["closing_minor"]), (500000, 500000))
+        self.assertEqual((st["coverage"]["from"], st["coverage"]["through"]), ("2026-11-02", "2026-11-02"))
+        self.assertNotIn(BAI2_ACCOUNT, json.dumps(head))
+        self.assertNotIn(BAI2_ACCOUNT[:-4], json.dumps(head))
 
 
 class FailClosed(_Base):
@@ -1133,8 +1187,8 @@ class ToolsLock(unittest.TestCase):
         self.assertTrue({"ingest", "proofs", "receipts", "guard", "watch"} <= set(tools))
         self.assertEqual(tools["proofs"]["version"], "0.3.21")  # cash statement chains, Xero ledgers
         self.assertEqual(
-            tools["ingest"]["version"], "0.3.11"
-        )  # reads Xero's General Ledger Detail and Account Transactions
+            tools["ingest"]["version"], "0.3.12"
+        )  # read_file's head: one-sided and merged transactions, a bank file's statements
         for name in data["mcp_engines"]:
             spec = tools[name]
             pins = list(spec["targets"].values()) if "targets" in spec else [spec]
