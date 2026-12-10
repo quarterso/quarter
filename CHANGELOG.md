@@ -4,6 +4,16 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.3.19 (2026-12-09)
+
+- **tools.lock pins Quarter Proofs 0.3.21 and Quarter Ingest 0.3.12.** `proofs_cash` now chains daily and weekly bank
+  statements into months on their balances, and the ledger checks read Xero's General Ledger Detail and Account
+  Transactions exports. `read_file` returns the read's head beside its records: the format, transactions whose other
+  side is not in the file, entries whose lines the file does not tell apart, accounts whose opening or totals are not
+  stated, and a bank file's statements with the account masked to its last four digits. Over MCP an agent now sees the
+  same warnings the command line prints. No new tools (twenty-eight). The asset sums are the releases' SHA256SUMS;
+  engine_sha256 is computed from the unpacked, attestation-verified archives.
+
 ## 0.3.18 (2026-12-09)
 
 - **`quarter mcp`: `proofs_cash`, and tools.lock pins Proofs 0.3.20.** Reconciles one bank account's statements to the

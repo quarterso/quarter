@@ -6,12 +6,12 @@
     "url": "https://github.com/quarterso/quarter",
     "source": "github"
   },
-  "version": "0.3.18",
+  "version": "0.3.19",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/quarterso/quarter/releases/download/v0.3.18/quarter-mcp-v0.3.18.mcpb",
-      "version": "0.3.18",
+      "identifier": "https://github.com/quarterso/quarter/releases/download/v0.3.19/quarter-mcp-v0.3.19.mcpb",
+      "version": "0.3.19",
       "fileSha256": "SET_AT_PUBLISH_FROM_THE_RELEASE_SHA256SUMS",
       "transport": { "type": "stdio" }
     }
