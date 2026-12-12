@@ -4,7 +4,7 @@
 set -eu
 export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
 out=$(mktemp -d)
-quarter="python3 -I $PWD/python/bin/quarter"
+quarter="python3 -I $PWD/python/bin/quarter-money"
 events=fixtures/events/stripe-events.jsonl
 log=fixtures/events/processed-events.csv
 # Not every event was processed once and in order, so the command exits 1 and names the ones that need a look.

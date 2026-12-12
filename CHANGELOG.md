@@ -4,6 +4,20 @@ Changes to the crates in this repository are listed here. Versions follow semant
 
 ## Unreleased
 
+## 0.4.0 (2026-12-12)
+
+- **The command is now `quarter-money`.** It was `quarter`. The release has `quarter-money.pyz`, and a clone has
+  `python/bin/quarter-money`. The old `quarter.pyz` and `python/bin/quarter` still work: they print one warning on
+  stderr and run the same command, with the same output and exit code. They go away in 0.5.0, at least 30 days after
+  this release. Why: a separate Quarter tool is taking the name `quarter`.
+- **If you use the Claude Code plugin with its default setting, change one thing.** The plugin starts a command found
+  on your PATH, and its default name is now `quarter-money`. Put `quarter-money` on your PATH, or set the plugin's
+  Quarter command to the full path of `quarter-money.pyz`.
+- If a script, an alias or an MCP setting names `quarter.pyz`, change it to `quarter-money.pyz`. The Claude Desktop
+  bundle needs no change.
+- Not changed: every job, its output and its exit codes, the MCP server's name, tools and answers, `quarter-ingest`,
+  `quarter-guard`, `quarter-receipt`, and the engines tools.lock pins.
+
 ## 0.3.19 (2026-12-09)
 
 - **tools.lock pins Quarter Proofs 0.3.21 and Quarter Ingest 0.3.12.** `proofs_cash` now chains daily and weekly bank

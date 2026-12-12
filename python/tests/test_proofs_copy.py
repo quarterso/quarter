@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The Proofs files this repository carries must be the pinned Quarter Proofs release's own files, byte for byte.
 
-Quarter Flows' pipeline steps and `quarter proofs` import them in process, so a fix in Quarter Proofs reaches them
+Quarter Flows' pipeline steps and `quarter-money proofs` import them in process, so a fix in Quarter Proofs reaches them
 only when the copy moves with the pin. This test fails the moment the pin moves without the copy, or the copy is
 edited here. It needs the pinned engine (scripts/fetch-engines.py; CI fetches it).
 """

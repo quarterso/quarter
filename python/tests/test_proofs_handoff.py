@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`quarter proofs` is the pinned Quarter Proofs release: every job it has, the same answers, the same exit code.
+"""`quarter-money proofs` is the pinned Quarter Proofs release: every job it has, the same answers, the same exit code.
 
 There is one Proofs command, not two. These run the real pinned engines (scripts/fetch-engines.py; CI fetches them).
 """

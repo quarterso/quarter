@@ -4,7 +4,7 @@
 set -eu
 export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
 out=$(mktemp -d)
-quarter="python3 -I $PWD/python/bin/quarter"
+quarter="python3 -I $PWD/python/bin/quarter-money"
 F=fixtures/processor/gross-to-net
 # Six payouts tie, one is off by 10.00, one has no rows, and one payout's rows have no payout, so it exits 1.
 if $quarter proofs gross-to-net "$F/payout-reconciliation.csv" "$F/payouts.csv" --out "$out/answers" > "$out/summary.txt"; then

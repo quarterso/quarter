@@ -3,7 +3,7 @@
 
 One read-only front door to every Quarter engine, over stdio:
 
-    quarter mcp --root FOLDER
+    quarter-money mcp --root FOLDER
 
 One JSON-RPC 2.0 message a line (protocol `2025-06-18`). Every tool is read only, confined to the folder, opens no
 network at runtime, and masks the text it returns (card numbers, grouped account numbers, runs of six or more digits,

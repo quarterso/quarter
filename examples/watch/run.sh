@@ -7,7 +7,7 @@ export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-inges
 root=$PWD
 here=$(mktemp -d)
 cp -R "$root/examples/watch/." "$here/"
-quarter="python3 -I $PWD/python/bin/quarter"
+quarter="python3 -I $PWD/python/bin/quarter-money"
 cd "$here"
 mkdir -p out
 

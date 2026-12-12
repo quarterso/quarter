@@ -4,7 +4,7 @@ Export your processor's events (JSON lines from its CLI or API) and your app's p
 `event_id` and `processed_at`), then:
 
 ```sh
-quarter proofs webhooks events.jsonl processed-events.csv
+quarter-money proofs webhooks events.jsonl processed-events.csv
 ```
 
 Every event gets one answer: processed, pending (the processor's retries may still deliver it), missed, at risk

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The hero: `quarter proofs payouts PAYOUTS BANK`, with no pipeline file. From strategy/hero-proofs (Quarter memory)."""
+"""The hero: `quarter-money proofs payouts PAYOUTS BANK`, with no pipeline file. From strategy/hero-proofs (Quarter memory)."""
 
 import contextlib
 import csv

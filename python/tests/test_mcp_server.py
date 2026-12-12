@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Lane F gate tests: the Python `quarter mcp --root FOLDER` server over stdio JSON-RPC (spec f-mcp-real-server).
+"""Lane F gate tests: the Python `quarter-money mcp --root FOLDER` server over stdio JSON-RPC (spec f-mcp-real-server).
 
 Black-box: the real server process is spawned and driven over stdin/stdout with JSON-RPC, exactly as Claude Desktop,
-Cursor or VS Code would. Expectations come from the Lane F spec and the `quarter proofs payouts` CLI contract, not from
+Cursor or VS Code would. Expectations come from the Lane F spec and the `quarter-money proofs payouts` CLI contract, not from
 reading python/quarter/mcp.py. The server proxies file reading to the real quarter-ingest binary (QUARTER_INGEST_BIN),
 so the whole module is skipped unless that binary is named, like RealBinary in test_files.py.
 
@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-QUARTER = Path(__file__).resolve().parent.parent / "bin" / "quarter"
+QUARTER = Path(__file__).resolve().parent.parent / "bin" / "quarter-money"
 # The server runs only the pinned, attested ingest release (it refuses any other binary), so these tests use that one,
 # fetched by scripts/fetch-engines.py, for the server and for the CLI it is compared with.
 _PINNED_INGEST = (
@@ -67,7 +67,7 @@ def answers_of(reply) -> list:
 
 
 class MCPServer:
-    """Spawns `quarter mcp --root ROOT`, does the initialize handshake, and speaks JSON-RPC over stdio."""
+    """Spawns `quarter-money mcp --root ROOT`, does the initialize handshake, and speaks JSON-RPC over stdio."""
 
     def __init__(self, root):
         env = dict(os.environ)

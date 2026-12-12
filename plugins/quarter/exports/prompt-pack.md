@@ -227,7 +227,7 @@ Follow these rules for this task (Tie Stripe payouts to the transactions inside 
 
 # Reconcile payouts
 
-Part of Quarter Guard, Quarter's money skills. Quarter Proofs (`quarter proofs payouts`) checks payouts against the bank; until then
+Part of Quarter Guard, Quarter's money skills. Quarter Proofs (`quarter-money proofs payouts`) checks payouts against the bank; until then
 this skill walks through the same checks by hand.
 
 ## The three links

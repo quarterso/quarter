@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The gate for `quarter mcp`: the stdio protocol, byte-equal answers against the released CLIs on their released
+"""The gate for `quarter-money mcp`: the stdio protocol, byte-equal answers against the released CLIs on their released
 examples, a wrong-version engine refused (fail closed), confinement, no network at runtime, and masking.
 
 Runs against the verified engines under engines/ (populated by scripts/fetch-engines.py). Set QUARTER_ENGINES to
@@ -972,7 +972,7 @@ class ByteEqual(_Base):
         self.assertEqual(mine["structuredContent"], engine["structuredContent"])
 
     def _head(self, path):
-        """read_file through `quarter mcp`: the head is the engine's own, unchanged, and the text says the same."""
+        """read_file through `quarter-money mcp`: the head is the engine's own, unchanged, and the text says the same."""
         mine = self.call("read_file", {"path": path})
         self.assertFalse(mine["isError"], mine)
         self.assertEqual(mine, self._engine_read_file(path))

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Independent spec tests for `quarter proofs gross-to-net`.
+"""Independent spec tests for `quarter-money proofs gross-to-net`.
 
 Written by the test-writer agent from the F3 spec, fixtures/processor/gross-to-net/{expected.json,README.md}
 and the documented CLI contract ONLY. The gross-to-net implementation was never read. Expected values come
