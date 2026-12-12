@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -147,6 +148,7 @@ def main(argv: list[str]) -> int:
                     f"{(hero.stdout + hero.stderr).strip()[:300]}"
                 )
             print(f"smoke: {archive.name}: {version}; quarter-money proofs payouts exit {hero.returncode}")
+            shutil.rmtree(d / "answers", ignore_errors=True)  # a job refuses an output folder that is not empty
             old = run([sys.executable, "-I", str(q / "quarter.pyz"), *hero.args[3:]], cwd=d)
             if (old.returncode, old.stdout) != (hero.returncode, hero.stdout) or "is now quarter-money.pyz" not in old.stderr:
                 fails.append(f"{archive.name}: quarter.pyz does not answer as quarter-money.pyz does, with the warning")
