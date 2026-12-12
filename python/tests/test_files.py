@@ -108,7 +108,7 @@ class Reads(unittest.TestCase):
             beside = folder / "quarter-ingest"
             beside.write_text("#!/bin/sh\n")
             beside.chmod(0o755)
-            pyz = folder / "quarter.pyz"
+            pyz = folder / "quarter-money.pyz"
             with (
                 mock.patch.object(files.sys, "argv", [str(pyz)]),
                 mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": ""}),
@@ -117,7 +117,7 @@ class Reads(unittest.TestCase):
                 with mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": "/opt/q/quarter-ingest"}):
                     self.assertEqual(files.binary(), "/opt/q/quarter-ingest")
             with (
-                mock.patch.object(files.sys, "argv", [str(folder / "elsewhere" / "quarter.pyz")]),
+                mock.patch.object(files.sys, "argv", [str(folder / "elsewhere" / "quarter-money.pyz")]),
                 mock.patch.dict(os.environ, {"QUARTER_INGEST_BIN": ""}),
                 mock.patch.object(files.shutil, "which", return_value="/usr/local/bin/quarter-ingest"),
             ):

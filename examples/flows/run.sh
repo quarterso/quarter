@@ -5,7 +5,7 @@ set -eu
 export QUARTER_INGEST_BIN="${QUARTER_INGEST_BIN:-$PWD/target/debug/quarter-ingest}"
 here=$(mktemp -d)
 cp -R examples/flows/. "$here/"
-quarter="python3 -I $PWD/python/bin/quarter"
+quarter="python3 -I $PWD/python/bin/quarter-money"
 cd "$here"
 $quarter flows check pipeline.toml > /dev/null
 # The missing payout fails its check, so the run exits 1 with the rows named.

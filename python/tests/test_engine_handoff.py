@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`quarter ingest`, `quarter watch` and `quarter flows` run the engines tools.lock pins, never a copy in this repo.
+"""`quarter-money ingest`, `quarter-money watch` and `quarter-money flows` run the engines tools.lock pins, never a copy in this repo.
 
 Each command finds its engine in the engines folder, checks its SHA-256 against tools.lock, and hands it the
 arguments. A missing or changed engine is refused with exit 2; there is nothing to fall back on.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ENGINES = Path(os.environ.get("QUARTER_ENGINES", ROOT / "engines"))
-QUARTER = ROOT / "python/bin/quarter"
+QUARTER = ROOT / "python/bin/quarter-money"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 AR = (
     FIXTURES / "ar/quickbooks-ar-aging-summary.csv",
@@ -114,7 +114,7 @@ class PinnedEngines(unittest.TestCase):
                 done = quarter(name, *args, env={"QUARTER_ENGINES": str(empty)})
                 self.assertEqual((done.returncode, done.stdout), (2, ""))
                 self.assertIn(f"engine {name} not found", done.stderr)
-                self.assertIn(f"`quarter {name}` runs the pinned Quarter", done.stderr)
+                self.assertIn(f"`quarter-money {name}` runs the pinned Quarter", done.stderr)
 
     def test_each_hand_off_refuses_a_changed_engine(self):
         engines = self.tmp / "engines"

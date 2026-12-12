@@ -63,4 +63,4 @@ That is the shape Cursor (`.cursor/mcp.json`) and Claude Desktop use. VS Code (`
 
 ## Names
 
-The tools run under one `quarter` command: Quarter Ingest (`quarter ingest`, these file readers), Quarter Flows (`quarter flows`), Quarter Proofs (`quarter proofs`), Quarter Guard (these skills), Quarter Receipts (`quarter receipts`). Quarter Watch (monitoring) and Quarter Data (public data over MCP) are not in this repository yet.
+The tools run under one `quarter-money` command: Quarter Ingest (`quarter-money ingest`, these file readers), Quarter Flows (`quarter-money flows`), Quarter Proofs (`quarter-money proofs`), Quarter Guard (these skills), Quarter Receipts (`quarter-money receipts`). Quarter Watch (monitoring) and Quarter Data (public data over MCP) are not in this repository yet.

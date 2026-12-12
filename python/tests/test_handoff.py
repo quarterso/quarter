@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""`quarter receipts ...` hands its arguments to the Rust binary, and returns its exit code. `quarter ingest` runs the pinned
+"""`quarter-money receipts ...` hands its arguments to the Rust binary, and returns its exit code. `quarter-money ingest` runs the pinned
 Ingest engine instead: see test_engine_handoff.py."""
 
 import os
@@ -40,7 +40,7 @@ class Handoff(unittest.TestCase):
     def test_a_missing_binary_is_exit_2_and_says_where_it_looked(self):
         with (
             mock.patch.dict(os.environ, {"QUARTER_RECEIPT_BIN": ""}),
-            mock.patch.object(files.sys, "argv", [str(self.dir / "quarter.pyz")]),
+            mock.patch.object(files.sys, "argv", [str(self.dir / "quarter-money.pyz")]),
             mock.patch.object(files.shutil, "which", return_value=None),
         ):
             self.assertEqual(cli.main(["receipts", "verify", "r.json"]), 2)

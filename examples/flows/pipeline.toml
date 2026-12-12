@@ -1,5 +1,5 @@
 # Payouts against the bank: did every payout reach the bank account, on time and in full?
-# Run from this folder: quarter flows run pipeline.toml (see README.md).
+# Run from this folder: quarter-money flows run pipeline.toml (see README.md).
 
 [pipeline]
 name = "payouts-vs-bank"

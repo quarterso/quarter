@@ -54,7 +54,7 @@ jobs:
       # Lists what would be uploaded. It uploads nothing, and publish = false refuses an upload.
       - run: cargo package --locked --no-verify --exclude-lockfile -p schema -p receipt
 
-  # quarter mcp as a user gets it, on a clean macOS runner: the release archive layout (quarter.pyz beside tools.lock
+  # quarter mcp as a user gets it, on a clean macOS runner: the release archive layout (quarter-money.pyz beside tools.lock
   # and engines/) and the .mcpb server layout, each started as a client starts it, one tool per engine. The engines
   # are the pinned, attested releases, verified by fetch-engines.py (SHA-256 and the signer workflow), failing closed.
   package-smoke:
@@ -77,9 +77,12 @@ jobs:
           set -eu
           a="$RUNNER_TEMP/archive"
           mkdir "$a"
-          python3 -I scripts/build-pyz.py "$a/quarter.pyz"
+          python3 -I scripts/build-pyz.py "$a/quarter-money.pyz"
           cp tools.lock "$a/"
           cp -R "$RUNNER_TEMP/engines" "$a/engines"
+          python3 -I scripts/smoke-mcp.py --engines "$a/engines" -- python3 -I "$a/quarter-money.pyz" mcp --root {root}
+          # The old name, until 0.5.0: the same server, with a warning on stderr only.
+          python3 -I scripts/build-pyz.py --old-name "$a/quarter.pyz"
           python3 -I scripts/smoke-mcp.py --engines "$a/engines" -- python3 -I "$a/quarter.pyz" mcp --root {root}
       - name: the .mcpb server layout
         run: |

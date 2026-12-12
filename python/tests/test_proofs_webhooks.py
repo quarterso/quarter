@@ -2,7 +2,7 @@
 """Quarter Proofs webhooks, written from the F3 spec before the code: did the app process every event the processor
 sent, once and in order?
 
-    quarter proofs webhooks EVENTS LOG [--as-of TIME] [--out DIR]
+    quarter-money proofs webhooks EVENTS LOG [--as-of TIME] [--out DIR]
 
 EVENTS is the processor's event export (one JSON event per line, read as the reader kind stripe-events); LOG is the
 app's processed-event log (CSV with event_id and processed_at, read as events-log). One answer per event:
@@ -242,7 +242,7 @@ class Rules(unittest.TestCase):
 
 
 class Command(unittest.TestCase):
-    """`quarter proofs webhooks EVENTS LOG`, with a stand-in reader printing the fixtures' records."""
+    """`quarter-money proofs webhooks EVENTS LOG`, with a stand-in reader printing the fixtures' records."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

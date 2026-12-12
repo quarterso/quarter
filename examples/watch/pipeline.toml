@@ -1,7 +1,7 @@
 [pipeline]
 name = "watch-example"
 
-# Run once a day. `quarter watch run` loops on this in the foreground; nothing runs by itself.
+# Run once a day. `quarter-money watch run` loops on this in the foreground; nothing runs by itself.
 # A cron entry or launchd job to drive it unattended is yours to add (see README).
 [schedule]
 every = "1d"

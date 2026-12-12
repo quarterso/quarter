@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "quarter",
   "display_name": "Quarter",
-  "version": "0.3.19",
+  "version": "0.4.0",
   "icon": "icon.png",
   "description": "One read-only front door to every Quarter engine: read, check and list finance exports, prove payouts against the bank, and verify receipts, all confined to one folder, offline, with cards and e-mails masked.",
   "long_description": "Quarter gives an assistant one MCP server with one tool per job, each running the published, pinned engine (tools.lock, verified by SHA-256 and attestation). list_files, check_file and read_file read bank and payment exports through Quarter Ingest. proofs_payouts, proofs_gross_to_net, proofs_webhooks and proofs_recurring run Quarter Proofs. guard_check runs Quarter Guard on money code. receipts_verify checks a receipt chain offline. watch_alerts lists a pipeline's alerts. Every tool is read-only, confined to one folder (no path escape, no symlink out), opens no network at runtime, and masks long digit runs, card numbers and e-mails. The engines are fetched and verified at install by scripts/fetch-engines.py; the server re-checks each engine's SHA-256 against tools.lock before it runs it and refuses a wrong version.",
@@ -18,7 +18,7 @@
   },
   "server": {
     "type": "binary",
-    "entry_point": "quarter",
+    "entry_point": "quarter-money",
     "mcp_config": {
       "command": "${user_config.quarter_bin}",
       "args": ["mcp", "--root", "${user_config.root}"],
@@ -68,8 +68,8 @@
     "quarter_bin": {
       "type": "string",
       "title": "Quarter command",
-      "description": "The quarter command, a name on PATH or a full path (the release bundle ships quarter.pyz).",
-      "default": "quarter",
+      "description": "The quarter-money command, a name on PATH or a full path (the release archive ships quarter-money.pyz). It was quarter before 0.4.0.",
+      "default": "quarter-money",
       "required": false
     },
     "engines_dir": {

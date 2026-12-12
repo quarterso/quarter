@@ -4,7 +4,7 @@ Fixed-clock scenarios that Quarter Watch v1 is built and tested against. They co
 
 ## Layout
 
-- `inputs/`: synthetic payouts reports and bank CSVs, shared by the scenarios. Each pair was read through Quarter Flows (`quarter flows run` with the `payout_missing` and `payout_late` checks) when these fixtures were written. The pairs give:
+- `inputs/`: synthetic payouts reports and bank CSVs, shared by the scenarios. Each pair was read through Quarter Flows (`quarter-money flows run` with the `payout_missing` and `payout_late` checks) when these fixtures were written. The pairs give:
 
   | Payouts file | Bank file | Answers |
   |---|---|---|

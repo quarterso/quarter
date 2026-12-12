@@ -5,12 +5,12 @@
     python3 -I scripts/verify-release.py v0.3.1 [--repo quarterso/quarter]
 
 It downloads every asset into a new temporary folder and fails (exit 1) unless:
-  - every archive and quarter.pyz is listed in SHA256SUMS with a matching SHA-256;
+  - every archive, quarter-money.pyz and quarter.pyz is listed in SHA256SUMS with a matching SHA-256;
   - every one of them has a build attestation from this repository's release workflow (gh attestation verify);
   - the archive for this machine (macOS arm64 or x86_64, Linux x86_64) unpacks, its quarter-ingest reports the
-    tag's version, `quarter.pyz proofs payouts` answers "landed" on two small made-up files beside it, and
-    `quarter.pyz watch run` on quarterso/watch's examples/watch-personal, at the tag the archive's tools.lock pins,
-    fires new-subscriptions.
+    tag's version, `quarter-money.pyz proofs payouts` answers "landed" on two small made-up files beside it, and
+    `quarter-money.pyz watch run` on quarterso/watch's examples/watch-personal, at the tag the archive's tools.lock pins,
+    fires new-subscriptions. `quarter.pyz`, the old name until 0.5.0, gives the same stdout and exit code, and warns.
 Nothing it downloads is installed or kept; the folder is removed at the end.
 """
 
@@ -46,7 +46,7 @@ def target() -> str | None:
 
 
 def watch_personal(q: Path, d: Path) -> str | None:
-    """Run the archive's `quarter watch` on quarterso/watch's examples/watch-personal at the pinned Watch tag. None when
+    """Run the archive's `quarter-money watch` on quarterso/watch's examples/watch-personal at the pinned Watch tag. None when
     new-subscriptions fires, else what went wrong."""
     tag = json.loads((q / "tools.lock").read_text(encoding="utf-8"))["tools"]["watch"]["tag"]
     tarball = d / "watch-src.tar.gz"
@@ -62,11 +62,11 @@ def watch_personal(q: Path, d: Path) -> str | None:
     if not (example / "pipeline.toml").is_file():
         return f"quarterso/watch {tag} has no examples/watch-personal"
     done = run(
-        [sys.executable, "-I", str(q / "quarter.pyz"), "watch", "run", "pipeline.toml", "--at", "2026-12-01T06:00:00Z"],
+        [sys.executable, "-I", str(q / "quarter-money.pyz"), "watch", "run", "pipeline.toml", "--at", "2026-12-01T06:00:00Z"],
         cwd=example,
     )
     if done.returncode != 0 or "new-subscriptions=firing" not in done.stdout:
-        return f"quarter watch run on watch-personal exit {done.returncode}: {(done.stdout + done.stderr).strip()[:300]}"
+        return f"quarter-money watch run on watch-personal exit {done.returncode}: {(done.stdout + done.stderr).strip()[:300]}"
     return None
 
 
@@ -131,7 +131,7 @@ def main(argv: list[str]) -> int:
                 [
                     sys.executable,
                     "-I",
-                    str(q / "quarter.pyz"),
+                    str(q / "quarter-money.pyz"),
                     "proofs",
                     "payouts",
                     "payouts.csv",
@@ -143,15 +143,18 @@ def main(argv: list[str]) -> int:
             )
             if hero.returncode != 0 or "1 landed" not in hero.stdout:
                 fails.append(
-                    f"{archive.name}: quarter proofs payouts exit {hero.returncode}: "
+                    f"{archive.name}: quarter-money proofs payouts exit {hero.returncode}: "
                     f"{(hero.stdout + hero.stderr).strip()[:300]}"
                 )
-            print(f"smoke: {archive.name}: {version}; quarter proofs payouts exit {hero.returncode}")
+            print(f"smoke: {archive.name}: {version}; quarter-money proofs payouts exit {hero.returncode}")
+            old = run([sys.executable, "-I", str(q / "quarter.pyz"), *hero.args[3:]], cwd=d)
+            if (old.returncode, old.stdout) != (hero.returncode, hero.stdout) or "is now quarter-money.pyz" not in old.stderr:
+                fails.append(f"{archive.name}: quarter.pyz does not answer as quarter-money.pyz does, with the warning")
             watched = watch_personal(q, d)
             if watched:
                 fails.append(f"{archive.name}: {watched}")
             else:
-                print(f"smoke: {archive.name}: quarter watch run on watch-personal: new-subscriptions=firing")
+                print(f"smoke: {archive.name}: quarter-money watch run on watch-personal: new-subscriptions=firing")
     for f in fails:
         print(f"FAIL {f}")
     print("release verified" if not fails else f"release NOT verified: {len(fails)} problem(s)")

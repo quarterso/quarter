@@ -1,7 +1,7 @@
 # Run the quarter MCP server in any client
 
-The server is one command: `quarter mcp --root FOLDER`, read only and offline at runtime. Point each client at the
-`quarter` command (the release bundle ships `quarter.pyz`) and set the folder it may read.
+The server is one command: `quarter-money mcp --root FOLDER`, read only and offline at runtime. Point each client at the
+`quarter-money` command (the release archive ships `quarter-money.pyz`) and set the folder it may read.
 
 ## Engines: fetched and verified at install (the decision)
 
@@ -32,7 +32,7 @@ command and the engines folder.
 {
   "mcpServers": {
     "quarter": {
-      "command": "quarter",
+      "command": "quarter-money",
       "args": ["mcp", "--root", "/absolute/path/to/your/exports"],
       "env": {
         "QUARTER_ENGINES": "/absolute/path/to/engines"
@@ -53,7 +53,7 @@ command and the engines folder.
   "context_servers": {
     "quarter": {
       "command": {
-        "path": "quarter",
+        "path": "quarter-money",
         "args": ["mcp", "--root", "/absolute/path/to/your/exports"],
         "env": {"QUARTER_ENGINES": "/absolute/path/to/engines"}
       }

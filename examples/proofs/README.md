@@ -3,7 +3,7 @@
 Export your processor's Payouts report and your bank statement as CSV, then:
 
 ```sh
-quarter proofs payouts payouts.csv bank.csv
+quarter-money proofs payouts payouts.csv bank.csv
 ```
 
 Every payout gets one answer: landed, late (with how many business days), short, over, missing, failed, or not

@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""quarter: open tools for money in software, on your machine. One command, a subcommand per product.
+"""quarter-money: open tools for money in software, on your machine. One command, a subcommand per product.
 
-    quarter flows check PIPELINE.toml   Quarter Flows: check a pipeline file; nothing is read or run
-    quarter flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
-    quarter flows runs FOLDER           list a folder's runs and check their receipt chain
-    quarter proofs JOB ...              Quarter Proofs: every check of the pinned release (payouts, close, ...)
-    quarter watch run PIPELINE.toml     Quarter Watch: monitor a pipeline's outputs; alerts with receipts
-    quarter watch alerts FOLDER         list the alerts beside a pipeline's runs (verify checks the chain)
-    quarter ingest ...                  Quarter Ingest: read, check and clean bank and payment files
-    quarter receipts ...                Quarter Receipts: verify a receipt, manage a key
-    quarter mcp --root FOLDER           Quarter MCP: one read-only front door to every engine, over stdio
+    quarter-money flows check PIPELINE.toml   Quarter Flows: check a pipeline file; nothing is read or run
+    quarter-money flows run PIPELINE.toml     run it: outputs, a run record under runs/ and a receipt
+    quarter-money flows runs FOLDER           list a folder's runs and check their receipt chain
+    quarter-money proofs JOB ...              Quarter Proofs: every check of the pinned release (payouts, close, ...)
+    quarter-money watch run PIPELINE.toml     Quarter Watch: monitor a pipeline's outputs; alerts with receipts
+    quarter-money watch alerts FOLDER         list the alerts beside a pipeline's runs (verify checks the chain)
+    quarter-money ingest ...                  Quarter Ingest: read, check and clean bank and payment files
+    quarter-money receipts ...                Quarter Receipts: verify a receipt, manage a key
+    quarter-money mcp --root FOLDER           Quarter MCP: one read-only front door to every engine, over stdio
 
 Exit 0 when the run is ok, 1 when a step or check failed, 2 when the input is refused.
 
@@ -17,7 +17,7 @@ Ingest, Proofs, Watch and Flows are their own releases. Each command runs the re
 its SHA-256, with the same arguments and exit code. There is no second copy here to fall back on.
 
 Watch and Flows read their sources through Quarter Ingest. If you set QUARTER_INGEST_BIN, they use that binary
-instead of the pinned Ingest, and its SHA-256 is not checked: your choice, for that one binary. `quarter ingest`
+instead of the pinned Ingest, and its SHA-256 is not checked: your choice, for that one binary. `quarter-money ingest`
 itself always runs the pinned release.
 """
 
@@ -56,15 +56,15 @@ def _handoff(name: str, setting: str, rest: list[str]) -> int:
     try:
         path = files.find(name, setting)
     except files.BinaryMissing as e:
-        print(f"quarter: {e}", file=sys.stderr)
+        print(f"quarter-money: {e}", file=sys.stderr)
         return 2
     return subprocess.run([path, *rest], check=False).returncode
 
 
 def _refused(name: str, why) -> int:
     print(
-        f"quarter: {why}. `quarter {name}` runs the pinned Quarter {name.capitalize()} release: use the release "
-        "archive, which carries tools.lock and engines/ beside quarter.pyz, or set QUARTER_TOOLS_LOCK and "
+        f"quarter-money: {why}. `quarter-money {name}` runs the pinned Quarter {name.capitalize()} release: use the release "
+        "archive, which carries tools.lock and engines/ beside quarter-money.pyz, or set QUARTER_TOOLS_LOCK and "
         "QUARTER_ENGINES to a checkout's tools.lock and a folder scripts/fetch-engines.py filled.",
         file=sys.stderr,
     )
@@ -73,7 +73,7 @@ def _refused(name: str, why) -> int:
 
 def _pinned(name: str, rest: list[str]) -> int:
     """Run the Ingest, Watch or Flows release tools.lock pins, after checking its SHA-256, with the same arguments, and
-    return its exit code. Its output is passed straight through, so `quarter watch run` on a schedule streams. The
+    return its exit code. Its output is passed straight through, so `quarter-money watch run` on a schedule streams. The
     engine is found in the engines folder only, never through QUARTER_INGEST_BIN or the like, and there is no copy of
     the command here to fall back on. Watch and Flows read sources through Quarter Ingest: QUARTER_INGEST_BIN when it
     is set, else the pinned Ingest."""
@@ -101,8 +101,8 @@ def _proofs(rest: list[str]) -> int:
     except (mcp.Refused, OSError, ValueError, KeyError) as e:  # no tools.lock, no engine, or the wrong engine
         why = e if isinstance(e, mcp.Refused) else f"tools.lock could not be read ({type(e).__name__})"
         print(
-            f"quarter: {why}. `quarter proofs` runs the pinned Quarter Proofs release: use the release archive, "
-            "which carries tools.lock and engines/ beside quarter.pyz, or set QUARTER_TOOLS_LOCK and QUARTER_ENGINES "
+            f"quarter-money: {why}. `quarter-money proofs` runs the pinned Quarter Proofs release: use the release archive, "
+            "which carries tools.lock and engines/ beside quarter-money.pyz, or set QUARTER_TOOLS_LOCK and QUARTER_ENGINES "
             "to a checkout's tools.lock and a folder scripts/fetch-engines.py filled.",
             file=sys.stderr,
         )

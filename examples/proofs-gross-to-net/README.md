@@ -1,6 +1,6 @@
 # Quarter Proofs: gross to net
 
-Does each payout equal the itemized rows that make it up? This runs `quarter proofs gross-to-net` on two synthetic
+Does each payout equal the itemized rows that make it up? This runs `quarter-money proofs gross-to-net` on two synthetic
 files under [`fixtures/processor/gross-to-net`](../../fixtures/processor/gross-to-net): the processor's itemized
 payout reconciliation report and its Payouts report.
 

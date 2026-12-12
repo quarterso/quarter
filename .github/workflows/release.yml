@@ -1,6 +1,6 @@
 name: release
 
-# On a version tag only. Builds the Python command (quarter.pyz) and, per platform, an archive holding it beside the
+# On a version tag only. Builds the Python command (quarter-money.pyz, and quarter.pyz, its old name until 0.5.0) and, per platform, an archive holding it beside the
 # quarter-ingest and quarter-receipt binaries and the verified engines quarter mcp runs (tools.lock, engines/), smoke-tested as a user would run it. Attaches SHA-256 checksums and
 # build attestations, and opens a DRAFT release: a person reads it and publishes it by hand. Uses GITHUB_TOKEN only.
 on:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   pyz:
-    name: python command (quarter.pyz)
+    name: python command (quarter-money.pyz)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -37,12 +37,18 @@ jobs:
       - name: build
         run: |
           set -eu
-          python3 -I scripts/build-pyz.py quarter.pyz
-          python3 -I quarter.pyz flows check examples/flows/pipeline.toml
+          python3 -I scripts/build-pyz.py quarter-money.pyz
+          python3 -I scripts/build-pyz.py --old-name quarter.pyz
+          python3 -I quarter-money.pyz flows check examples/flows/pipeline.toml > new.txt
+          python3 -I quarter.pyz flows check examples/flows/pipeline.toml > old.txt 2> warning.txt
+          cmp new.txt old.txt
+          grep -q '^quarter.pyz is now quarter-money.pyz' warning.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pyz
-          path: quarter.pyz
+          path: |
+            quarter-money.pyz
+            quarter.pyz
           if-no-files-found: error
 
   # The engines quarter mcp runs: the published tool releases tools.lock pins, fetched for each target in a job with
@@ -111,13 +117,13 @@ jobs:
           set -eu
           name="quarter-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
-          cp target/${{ matrix.target }}/release/quarter-ingest target/${{ matrix.target }}/release/quarter-receipt quarter.pyz "$name/"
+          cp target/${{ matrix.target }}/release/quarter-ingest target/${{ matrix.target }}/release/quarter-receipt quarter-money.pyz quarter.pyz "$name/"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           cp LICENSE NOTICE README.md tools.lock "$name/"
-          # quarter mcp finds tools.lock and engines/ beside quarter.pyz.
+          # quarter-money mcp finds tools.lock and engines/ beside quarter-money.pyz.
           tar -xzf "engines-${{ matrix.target }}.tgz" -C "$name"
           tar -czf "$name.tar.gz" "$name"
-      # The archive, unpacked fresh as a user would: quarter.pyz finds quarter-ingest beside it, with nothing set and nothing
+      # The archive, unpacked fresh as a user would: quarter-money.pyz finds quarter-ingest beside it, with nothing set and nothing
       # installed. The x86_64 macOS build runs on an arm64 runner, so it is built and packaged but not run here.
       - name: smoke test from the archive
         if: matrix.target != 'x86_64-apple-darwin'
@@ -129,17 +135,17 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf "$dir.tar.gz" -C "$RUNNER_TEMP/unpacked"
           q="$RUNNER_TEMP/unpacked/$dir"
-          python3 -I "$q/quarter.pyz" ingest check fixtures/bankfiles/operating.ofx > /dev/null
+          python3 -I "$q/quarter-money.pyz" ingest check fixtures/bankfiles/operating.ofx > /dev/null
           out="$RUNNER_TEMP/proofs"
           code=0
-          python3 -I "$q/quarter.pyz" proofs payouts examples/flows/exports/payouts.csv examples/flows/exports/bank.csv \
+          python3 -I "$q/quarter-money.pyz" proofs payouts examples/flows/exports/payouts.csv examples/flows/exports/bank.csv \
             --out "$out" > "$RUNNER_TEMP/summary.txt" || code=$?
           test "$code" -eq 1
           head -1 "$RUNNER_TEMP/summary.txt" | grep -q '^3 payouts against the bank (2026-11-02 to 2026-11-20): 1 landed, 1 late, 1 missing\.$'
           test "$(wc -l < "$out/receipts.jsonl" | tr -d ' ')" -eq 3
           "$q/quarter-receipt" --help > /dev/null
           # quarter mcp from the unpacked archive, one tool per engine, over stdio as a client would start it.
-          python3 -I scripts/smoke-mcp.py --engines "$q/engines" -- python3 -I "$q/quarter.pyz" mcp --root {root}
+          python3 -I scripts/smoke-mcp.py --engines "$q/engines" -- python3 -I "$q/quarter-money.pyz" mcp --root {root}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bin-${{ matrix.target }}

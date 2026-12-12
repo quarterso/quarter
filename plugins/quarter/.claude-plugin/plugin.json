@@ -1,7 +1,7 @@
 {
   "name": "quarter",
   "displayName": "Quarter",
-  "version": "0.3.19",
+  "version": "0.4.0",
   "icon": "./logo.png",
   "description": "Quarter for everyone in finance, in Claude. One read-only MCP server over every Quarter tool: read bank and payment files (list_files, check_file, read_file), check that payouts reached the bank, what makes up a payout, missed Stripe webhooks, recurring charges, spending, books against the bank, vendor payments and journal entries (proofs_payouts, proofs_gross_to_net, proofs_webhooks, proofs_recurring, proofs_spend, proofs_books_bank, proofs_ap, proofs_journal), money mistakes in code (guard_check), receipts (receipts_verify) and alerts (watch_alerts). Every engine is a published, attested release checked before it runs. Confined to one folder, no network, and cards, long digit runs and e-mails in text are masked; amounts are not. Plus the money skills for writing payment code. Read-only. Local only.",
   "author": {
@@ -25,8 +25,8 @@
     "quarter_bin": {
       "type": "string",
       "title": "Quarter command",
-      "description": "The quarter command, a name on PATH or a full path (the release bundle ships quarter.pyz).",
-      "default": "quarter"
+      "description": "The quarter-money command, a name on PATH or a full path (the release archive ships quarter-money.pyz). It was quarter before 0.4.0.",
+      "default": "quarter-money"
     },
     "engines_dir": {
       "type": "directory",

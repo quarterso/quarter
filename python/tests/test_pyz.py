@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""quarter.pyz, built by scripts/build-pyz.py as the release builds it, exits with main()'s code: 0, 1 or 2.
+"""quarter-money.pyz, built by scripts/build-pyz.py as the release builds it, exits with main()'s code: 0, 1 or 2.
 
 A pyz built with zipapp's -m option exited 0 even when a payout was late or missing (found by the R1 archive smoke)."""
 
@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -32,7 +33,7 @@ class Pyz(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name).resolve()
-        cls.pyz = _builder().build(cls.dir / "quarter.pyz")
+        cls.pyz = _builder().build(cls.dir / "quarter-money.pyz")
         (cls.dir / "payouts.csv").write_text("payouts report bytes")
         (cls.dir / "bank.csv").write_text("bank statement bytes")
 
@@ -52,7 +53,7 @@ class Pyz(unittest.TestCase):
             )
 
     def setUp(self):
-        # `quarter proofs` runs the pinned Quarter Proofs release, so these need the engines. A guard that passes
+        # `quarter-money proofs` runs the pinned Quarter Proofs release, so these need the engines. A guard that passes
         # by not running is no guard: on CI a missing engine fails; only a local run may skip.
         if not (ENGINES / "proofs").is_dir():
             if os.environ.get("CI"):
@@ -81,6 +82,20 @@ class Pyz(unittest.TestCase):
             run.stdout.splitlines()[0],
             "3 payouts against the bank (2026-11-02 to 2026-11-20): 1 landed, 1 late, 1 missing.",
         )
+
+    def test_the_old_name_gives_the_same_answer_and_exit_code(self):
+        """quarter.pyz, until 0.5.0: the pinned engine's own answer, byte for byte, after one warning."""
+        old = _builder().build(self.dir / "quarter.pyz", old_name=True)
+        for out, payouts, code in (("same-late", PAYOUTS, 1), ("same-landed", LANDED, 0)):
+            new = self.proofs(out, payouts=payouts)
+            with mock.patch.object(self, "pyz", old):
+                was = self.proofs(out + "-old", payouts=payouts)
+            self.assertEqual((was.returncode, was.stdout.replace(out + "-old", out)), (code, new.stdout))
+            self.assertEqual(new.returncode, code)
+            self.assertEqual(was.stderr.replace(out + "-old", out).split("\n", 1)[1], new.stderr)
+            self.assertIn("quarter.pyz is now quarter-money.pyz", was.stderr)
+            files = [sorted((f.name, f.read_bytes()) for f in (self.dir / d).iterdir()) for d in (out, out + "-old")]
+            self.assertEqual([n for n, _ in files[0]], [n for n, _ in files[1]])
 
     def test_exit_0_when_every_payout_landed(self):
         run = self.proofs("landed", payouts=LANDED)

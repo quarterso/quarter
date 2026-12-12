@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""quarter mcp: one read-only MCP server over stdio, one front door to every Quarter engine, confined to one folder.
+"""quarter-money mcp: one read-only MCP server over stdio, one front door to every Quarter engine, confined to one folder.
 
-    quarter mcp --root FOLDER
+    quarter-money mcp --root FOLDER
 
 One JSON-RPC 2.0 message a line. Every tool is read-only, confined to the folder (no ``..``, no absolute path, no
 symlink that leads out), opens no network at runtime, and has its text masked (long digit runs, cards and e-mails keep
@@ -686,7 +686,7 @@ _OTHER_TOOLS = [
         {
             "type": "object",
             "required": ["pack"],
-            "properties": {"pack": {"type": "string", "description": "A folder `quarter proofs close` wrote."}},
+            "properties": {"pack": {"type": "string", "description": "A folder `quarter-money proofs close` wrote."}},
         },
     ),
     _ro(
@@ -1309,16 +1309,16 @@ def serve(root: Path, stdin=None, stdout=None) -> int:
 
 
 def main(args: list[str]) -> int:
-    """quarter mcp --root FOLDER."""
+    """quarter-money mcp --root FOLDER."""
     if len(args) == 2 and args[0] == "--root":
         root = Path(args[1])
     elif len(args) == 1 and args[0] not in ("-h", "--help"):
         root = Path(args[0])
     else:
-        print("usage: quarter mcp --root FOLDER", file=sys.stderr)
+        print("usage: quarter-money mcp --root FOLDER", file=sys.stderr)
         return 2
     try:
         return serve(root)
     except (FileNotFoundError, NotADirectoryError) as e:
-        print(f"quarter: {e}", file=sys.stderr)
+        print(f"quarter-money: {e}", file=sys.stderr)
         return 2

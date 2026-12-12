@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Smoke-test a packaged `quarter mcp` as a user would start it: over stdio, one tool per engine.
+"""Smoke-test a packaged `quarter-money mcp` as a user would start it: over stdio, one tool per engine.
 
     python3 -I scripts/smoke-mcp.py --engines ENGINES -- COMMAND...
 
 COMMAND starts the server for one folder, with {root} where the folder goes, for example
-`python3 -I dist/quarter.pyz mcp --root {root}` (the release archive) or
+`python3 -I dist/quarter-money.pyz mcp --root {root}` (the release archive) or
 `python3 -I bundle/server/quarter/__main__.py mcp --root {root}` (the unpacked .mcpb). ENGINES is the engines folder
 that package ships; the sample files come from the engines' own published examples, so nothing here is invented.
 

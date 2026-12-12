@@ -22,24 +22,24 @@ from an empty folder at the same clock is byte-identical.
 ## The commands
 
 ```sh
-quarter watch check pipeline.toml              # check the file, its monitors and its schedule
-quarter watch run pipeline.toml                # run on the [schedule] in the foreground, one line a run
-quarter watch run pipeline.toml --at TIME      # run once at a fixed UTC instant (used here)
-quarter watch alerts .                         # list the alerts beside the runs
-quarter watch alerts . --open                  # only monitors still firing
-quarter watch alerts verify .                  # re-check the chain; a changed or removed line fails it
-quarter watch dashboard .                      # one static HTML page of what ran and what fired
-quarter watch mute . payouts-missing --for 7d --why "vendor outage, tracked in OPS-123"
-quarter watch unmute . payouts-missing
+quarter-money watch check pipeline.toml              # check the file, its monitors and its schedule
+quarter-money watch run pipeline.toml                # run on the [schedule] in the foreground, one line a run
+quarter-money watch run pipeline.toml --at TIME      # run once at a fixed UTC instant (used here)
+quarter-money watch alerts .                         # list the alerts beside the runs
+quarter-money watch alerts . --open                  # only monitors still firing
+quarter-money watch alerts verify .                  # re-check the chain; a changed or removed line fails it
+quarter-money watch dashboard .                      # one static HTML page of what ran and what fired
+quarter-money watch mute . payouts-missing --for 7d --why "vendor outage, tracked in OPS-123"
+quarter-money watch unmute . payouts-missing
 ```
 
 ## Running it unattended
 
-`quarter watch run` runs in the foreground and stops with Ctrl-C; nothing runs by itself. To drive it
+`quarter-money watch run` runs in the foreground and stops with Ctrl-C; nothing runs by itself. To drive it
 on a timer, add a cron entry of your own, for example once a day at 06:00:
 
 ```cron
-0 6 * * * cd /path/to/folder && QUARTER_INGEST_BIN=/path/to/quarter-ingest quarter watch run pipeline.toml --at "$(date -u +\%Y-\%m-\%dT\%H:00:00Z)" >> watch.log 2>&1
+0 6 * * * cd /path/to/folder && QUARTER_INGEST_BIN=/path/to/quarter-ingest quarter-money watch run pipeline.toml --at "$(date -u +\%Y-\%m-\%dT\%H:00:00Z)" >> watch.log 2>&1
 ```
 
 Hosted scheduled runs are Quarter Cloud, not this tool.
