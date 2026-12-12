@@ -1,8 +1,8 @@
-<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. AI-native finance. Open tools for money in software; every answer shows its source. Quarter Proofs, Ingest, Flows, Guard and Receipts. quarterfi.com"></a>
+<a href="https://quarterfi.com"><img src="docs/poster.png" width="100%" alt="Quarter. Tools for people who build. Open source. Runs on your machine. Shows its source. Quarter Proofs, Ingest, Flows, Guard and Receipts. quarterfi.com"></a>
 
 # Quarter
 
-AI-native finance. Open tools for people who write money software, and every answer shows its source.
+Tools for people who build. The tools here are for money software, and every answer shows its source.
 
 Everything here runs on your machine and reads files only. It opens no network connection, stores nothing and never moves money.
 
